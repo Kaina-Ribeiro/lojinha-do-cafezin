@@ -85,10 +85,10 @@ export default defineConfig([
   },
 
   // D3.5 + D3.2: lib/ is shared and small. It imports no feature and, except for the two
-  // infrastructure modules below, never the database.
+  // infrastructure modules below (and integration tests, which set up rows), never the database.
   {
     files: ['src/lib/**'],
-    ignores: ['src/lib/rate-limit.ts', 'src/lib/health.ts'],
+    ignores: ['src/lib/rate-limit.ts', 'src/lib/health.ts', 'src/lib/**/*.int.test.ts'],
     rules: {
       'no-restricted-imports': [
         'error',
@@ -106,7 +106,7 @@ export default defineConfig([
     },
   },
   {
-    files: ['src/lib/rate-limit.ts', 'src/lib/health.ts'],
+    files: ['src/lib/rate-limit.ts', 'src/lib/health.ts', 'src/lib/**/*.int.test.ts'],
     rules: {
       'no-restricted-imports': [
         'error',
@@ -124,9 +124,10 @@ export default defineConfig([
   },
 
   // D3.6: only src/lib/env.ts reads process.env, so every variable is validated in one place.
+  // Test infrastructure (src/test/) is exempt: it prepares the environment the app then reads.
   {
     files: ['src/**'],
-    ignores: ['src/lib/env.ts'],
+    ignores: ['src/lib/env.ts', 'src/test/**'],
     rules: {
       'no-restricted-properties': [
         'error',

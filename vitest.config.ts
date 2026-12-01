@@ -27,6 +27,18 @@ export default defineConfig({
           env: { DATABASE_URL: 'postgres://unit:unit@127.0.0.1:1/unit' },
         },
       },
+      {
+        extends: true,
+        test: {
+          name: 'integration',
+          include: ['src/**/*.int.test.ts'],
+          // Recreates `lojinha_test`, migrates it and sets DATABASE_URL (see the file).
+          globalSetup: ['src/test/integration-setup.ts'],
+          // Files share one database: run them one after another.
+          fileParallelism: false,
+          testTimeout: 15_000,
+        },
+      },
     ],
   },
 })
