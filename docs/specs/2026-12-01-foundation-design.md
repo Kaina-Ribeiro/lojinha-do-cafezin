@@ -3,7 +3,7 @@
 Date: 2026-12-01 · Status: **waiting for Gabriel's approval** · Covers: task 1.1 of
 `docs/plans/site-v1.md` and the conventions every later phase builds on.
 
-Product spec and decisions 1 to 26 stay in `docs/dia-0.md` (Portuguese, approved). This document
+Product spec and decisions 1 to 27 stay in `docs/dia-0.md` (Portuguese, approved). This document
 does not reopen them. It decides **how the code is laid out, named, checked and documented**.
 
 ## Intent
@@ -77,7 +77,8 @@ B also matches the layout Gabriel already uses in `comanda_app/apps/menu-web`
 | API routes: `/api/health`, `/api/cron`, `/api/orders/[number]/messages`, `/api/webhooks/mercadopago` | `docs/dia-0.md`, `docs/SPEC-telas-comprador.md` and `docs/plans/site-v1.md` (approved with the client) |
 
 [My proposal, not objected to] Page URLs and filter values stay Portuguese because the buyer reads
-them. The catalog feature maps URL values to the English enums in one place
+them. When a second game server opens, the dia 0 proposes a prefix (`/classico/itens`); because
+pages are thin (D3), that is moving route folders, not rewriting features. The catalog feature maps URL values to the English enums in one place
 (`features/catalog/domain/filters.ts`).
 
 Postgres names are `snake_case`; TypeScript names are `camelCase` (Drizzle `casing: 'snake_case'`).
@@ -114,7 +115,8 @@ Postgres names are `snake_case`; TypeScript names are `camelCase` (Drizzle `casi
 ```
 
 **Features planned** (each created by the phase that needs it, not now):
-`catalog` (items, kits, categories, stock), `media` (image upload and URLs), `settings`,
+`game-servers` (the DDTank servers the store sells on, D11), `catalog` (items, kits, categories,
+stock), `media` (image upload and URLs), `settings`,
 `auth` (session, roles, access rules), `orders`, `payments`, `chat`, `notifications`, `reviews`,
 `admin` (panel screens).
 
@@ -140,12 +142,14 @@ This replaces the "Interfaces entre fases" table of the plan. Portuguese name �
 
 | Was (plan) | Now | Where |
 |---|---|---|
-| `usuarios` · `papel` (`comprador`/`vendedor`/`dona`) · `ultimoNick` | `users` · `role` (`buyer`/`seller`/`owner`) · `lastNick` | `src/db/schema` |
-| `vendedores`, `categorias`, `items` (`tipo`), peças do kit | `sellers`, `categories`, `items` (`kind`: `item`/`kit`), `kit_pieces` | `src/db/schema` |
+| `usuarios` · `papel` (`comprador`/`vendedor`/`dona`) | `users` · `role` (`buyer`/`seller`/`owner`) | `src/db/schema` |
+| `servidores` (servidor do jogo) · `ultimos_nicks` | `game_servers` · `last_nicks` (one nick per user per game server) | `src/db/schema` |
+| `getServidorAtual()` | `getCurrentGameServer()` | `features/game-servers/server/queries.ts` |
+| `vendedores`, `categorias`, `items` (`tipo`, `servidor`), peças do kit | `sellers`, `categories`, `items` (`kind`: `item`/`kit`, `gameServerId`; `slug` unique per game server), `kit_pieces` | `src/db/schema` |
 | `qualidade`: `comum`, `raro`, `excelente`, `epico` | `quality`: `common`, `rare`, `excellent`, `epic` | `src/db/schema` |
 | `precoCentavos`, `totalCentavos`, `estoque`, `ativo`, `precoSeparadoCentavos` | `priceCents`, `totalCents`, `stock`, `active`, `separatePriceCents` | `src/db/schema` |
 | `configuracoes` · `getConfiguracoes()` | `settings` · `getSettings()` | `features/settings/server/queries.ts` |
-| `pedidos`, `mensagens`, `avaliacoes` | `orders`, `messages`, `reviews` | `src/db/schema` |
+| `pedidos` (`servidor` copiado do item), `mensagens`, `avaliacoes` | `orders` (`gameServerId` copied from the item), `messages`, `reviews` | `src/db/schema` |
 | `StatusPedido`: `aguardando_pagamento`, `pago`, `pago_sem_estoque`, `enviado`, `entregue`, `expirado`, `cancelado` | `OrderStatus`: `awaiting_payment`, `paid`, `paid_out_of_stock`, `shipped`, `delivered`, `expired`, `cancelled` | `features/orders/domain/order-status.ts` |
 | `transicionar(...)` | `transitionOrder(...)` | `features/orders/server/transition.ts` |
 | `db` (`lib/db.ts`) | `db` | `src/db/client.ts` |
@@ -212,7 +216,8 @@ Environment variable names from the dia 0 are already English and do not change.
 - Server Components by default. A Client Component only where the user interacts (theme button,
   filters, the Kit animation).
 - Home, catalog, item and Kit data are cached and revalidated by tag when an item changes
-  (dia 0: "páginas geradas e revalidadas quando o item muda"). ⚠️ Use the caching API that is
+  (dia 0: "páginas geradas e revalidadas quando o item muda"). Cache keys and tags carry the
+  game server id (D11), so a second game server never serves the first one's cached list. ⚠️ Use the caching API that is
   **stable** in 16.4 (verify `use cache` + tags in the docs; fall back to time-based revalidation).
 - React Compiler on, if stable in 16.4 (verify).
 - Plus Jakarta Sans through `next/font` (self-hosted, no layout shift).
@@ -260,9 +265,33 @@ deploy, which the release-kit health check detects).
 - `CLAUDE.md`: commands, conventions and the language rule, for AI sessions.
 - Every exported function and type has a TSDoc comment saying what it is for and why. Every
   module starts with a short header comment explaining its role.
-- `docs/dia-0.md` gets decisions 27 (code in English), 28 (folders by feature) and 29 (app at
+- `docs/dia-0.md` gets decisions 28 (code in English), 29 (folders by feature) and 30 (app at
   the root), and its glossary column "No código" switches to the English names.
   `docs/plans/site-v1.md` gets the new paths and the D4 table. Both stay in Portuguese.
+
+### D11 · Game server (decision 27 of the dia 0, added 2026-12-01)
+
+The store is not tied to one DDTank server: every item and every order belongs to a game server,
+and the last nick is kept per game server. v1 ships with one ("DD Clássico") and no switch screen.
+What that means for the foundation:
+
+1. **The word "server" alone is reserved for the machine and for Next.js** (`server/` folders,
+   `server-only`, Server Components). The DDTank server is **always** `gameServer` /
+   `game_servers` / "game server" in code, comments and docs. Never `server`, `servers` or
+   `serverId` for the entity. This is the English version of the dia 0 rule ("sempre servidor do
+   jogo").
+2. **Item queries cannot forget the game server.** Every function in
+   `features/catalog/server/` that lists or finds items takes `gameServerId` as a required
+   argument. Pages get it from `getCurrentGameServer()`. Listing items without it does not
+   compile, which turns the plan rule "nunca liste itens sem ele" into a type error.
+3. `getCurrentGameServer()` is the **only** place that decides which game server is in use. In
+   v1 it returns the single active one. With a switch screen, only it, the header and the route
+   folders change.
+4. A slug identifies an item only together with its game server: lookups are always
+   `(gameServerId, slug)`.
+5. Settings stay global in v1. If the client says rules differ per game server (open question in
+   the dia 0), they move from `settings` to `game_servers`; `getSettings()` callers are few and
+   all in `server/` folders.
 
 ## Left to the builder
 
