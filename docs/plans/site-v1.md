@@ -30,7 +30,7 @@
 |---|---|---|
 | 1 | 1.1 Projeto limpo (Next.js + Drizzle), Postgres no Docker, CI | ✅ |
 | 1 | 1.2 Tabelas `users`, `game_servers`, `sellers`, `categories`, `items`, `settings`, o armazenamento local no Docker e o envio de imagens | ⏳ |
-| 1 | 1.3 Seed: Neru, 9 categorias, os 24 itens e o Kit Bakufu do protótipo, uma conta por papel | ⏳ |
+| 1 | 1.3 Seed: Neru, 10 categorias, os 24 itens e o Kit Bakufu do protótipo, uma conta por papel | ⏳ |
 | 1 | 1.4 Tokens, tema claro/escuro, cabeçalho e rodapé | ⏳ |
 | 1 | 1.5 Home (desktop responsiva + celular) | ⏳ |
 | 1 | 1.6 Página do item, página do Kit, catálogo com filtros | ⏳ |
@@ -72,10 +72,10 @@
   - a v1 **não** tem tela de troca nem mostra o nome do servidor: nada muda no visual aprovado.
 - **Valores da loja** (respondidos pela Café em 2026-12-01; dia 0, decisões 31 a 37):
   - leia de `getSettings()`, nunca fixe no código;
-  - o padrão do seed: prazo do Pix 15 min, valor mínimo R$ 5,00 (500 centavos), prazo de entrega "até 30 minutos, das 9h às 23h", horário "das 9h às 23h" e o rodapé com os dados do MEI do dia 0 (decisão 37). Os links do WhatsApp e do Discord e os textos legais ainda não chegaram: ficam vazios ou com texto de exemplo marcado como exemplo.
+  - o padrão do seed: prazo do Pix 15 min, valor mínimo R$ 5,00 (500 centavos), prazo de entrega "Entrega em até 30 minutos, das 9h às 23h. Fora desse horário, a partir das 9h.", horário "todos os dias, das 9h às 23h", aviso do chat fora do horário "Respondemos a partir das 9h", confirmação automática em 3 dias e o rodapé com os dados do MEI do dia 0 (decisões 37 e 48 a 50). Os links do WhatsApp e do Discord e os textos legais ainda não chegaram: ficam vazios ou com texto de exemplo marcado como exemplo.
 - **Tema:** abre claro; o sol/lua troca `data-theme`. Nada de corpo todo escuro no claro, site marrom, neon, cara de bet ou visual infantil.
 - **Kit:** a animação aprovada do Kit não muda. As peças do kit são itens comuns e o kit não tem estoque próprio (dia 0, decisão 45): o que resta do kit é o menor estoque entre as peças, e vender o kit baixa o estoque de cada peça.
-- **Entregue:** só o comprador marca, em "Confirmar que recebi" (decisão 35). A vendedora marca só "enviado"; a dona pode marcar como suporte.
+- **Entregue:** só o comprador marca, em "Confirmar que recebi" (decisão 35). A vendedora marca só "enviado"; a dona pode marcar como suporte. Um pedido `shipped` há 3 dias vira `delivered` sozinho (decisão 50), pela rotina interna.
 - **Responsivo:** conferir 375, 768, 1024 e 1440 nos dois temas, sem rolagem lateral, com foco visível e "reduzir movimento" respeitado.
 - **Git:**
   - branch por tarefa, PR para `release/v0.1`;
@@ -134,7 +134,7 @@ Os nomes que as outras fases usam são estes (em inglês, decisão 28); não mud
 | `src/features/payments/server/index.ts` | `createPixCharge(order): Promise<{ provider, providerPaymentId, qrCode, copyPasteCode, expiresAt }>` · `fetchPayment(providerPaymentId)` | a peça trocável do Pix (decisão 23). A única implementação na v1 é `features/payments/server/mercadopago.ts`, portada da Checkpoint Geek |
 | `src/features/notifications/server/notify-seller.ts` | `notifySeller(order): Promise<void>` | manda a mensagem no Discord da Neru (`DISCORD_WEBHOOK_PEDIDOS`); uma falha aqui nunca desfaz o pagamento |
 | `src/app/api/orders/[number]/messages/route.ts` | `GET ?after=<ISO>` → mensagens novas · `POST { text }` | o chat consulta a cada 4 s com a página aberta |
-| `src/app/api/cron/route.ts` | `POST` com `Authorization: Bearer <CRON_SECRET>` | expira Pix vencidos; também roda por uma rotina interna a cada 60 s (`src/instrumentation.ts`), segura em mais de uma cópia do app |
+| `src/app/api/cron/route.ts` | `POST` com `Authorization: Bearer <CRON_SECRET>` | expira Pix vencidos e marca como entregue o pedido enviado há 3 dias (decisão 50); também roda por uma rotina interna a cada 60 s (`src/instrumentation.ts`), segura em mais de uma cópia do app |
 | `src/app/api/health/route.ts` | `GET` → 200 `{ ok, db }` (503 sem banco) | "no ar e saudável" |
 ---
 
@@ -159,13 +159,14 @@ Os nomes que as outras fases usam são estes (em inglês, decisão 28); não mud
 **1.2 Tabelas** conforme a tabela "Modelo de dados" do dia 0, com estes nomes exatos:
 - `users`, `game_servers` (os servidores do jogo, decisão 27), `sellers`, `categories`, `items` (inclui `kind: 'item' | 'kit'`), `kit_pieces` (liga um kit às suas peças, que são itens comuns do mesmo servidor do jogo; decisão 45), e `settings` (uma linha só);
 - todo item tem `gameServerId`, e o `slug` é único dentro do servidor;
+- `items.rankingPosition` (vazio, ou a posição que a dona escolheu para o ranking; decisão 52) e `settings.autoConfirmDays` e `settings.offHoursNotice` (decisões 49 e 50);
 - `quality` é uma lista fixa: `common`, `rare`, `excellent`, `epic`.
 - Escreva a migração com o drizzle-kit.
 - `features/media/server/images.ts`: envio para o armazenamento S3 com miniaturas (sharp). ⚠️ O Cubeship ainda não tem armazenamento configurado: criar o do itodev entra na fase 6.
 - **Teste:** criar um item e um kit pelo Drizzle; o kit expõe `separatePriceCents` como a soma dos preços das peças e o estoque como o menor estoque entre elas (uma peça com estoque 0 deixa o kit esgotado). Dois itens com o mesmo `slug` convivem em servidores diferentes e, no mesmo servidor, o segundo é recusado.
 
 **1.3 Seed** (`pnpm seed`, roda de novo sem duplicar):
-- o servidor do jogo "DD Clássico", a vendedora Neru e as 9 categorias com os ícones do protótipo;
+- o servidor do jogo "DD Clássico", a vendedora Neru e as 9 categorias com os ícones do protótipo, mais a categoria "Roupas" (decisão 51), que ainda não tem ícone aprovado e fica escondida enquanto não tiver item ativo;
 - os 24 itens da vitrine e o Kit Bakufu Feminino Completo (R$ 69,99, separado R$ 90,00, resta 1), com os dados das pranchetas (imagens em `local/blobs` do protótipo ou baixadas do canvas). As 3 peças do kit (Roupa, Chapéu, Arma) entram como itens inativos, com estoque 1 e R$ 30,00 cada [valor inventado para a demo, soma os R$ 90,00; o preço real é a pergunta 26 do dia 0];
 - a linha de `settings` com os padrões das Regras para todas as fases;
 - as contas `dona@lojinha.test`, `neru@lojinha.test` e `comprador@lojinha.test`, com as senhas no `.env.example` e um login de teste por e-mail e senha que só liga com `DEMO_MODE=1` (local e itodev), nunca em produção.
@@ -179,7 +180,7 @@ Os nomes que as outras fases usam são estes (em inglês, decisão 28); não mud
 
 **1.5 Home:**
 - a seção `Main.dc.html` com as regras responsivas aprovadas (até 1199, até 999, até 767) e a `HomeCelular.dc.html` para até 430;
-- os dados vêm do banco: a vitrine e o ranking de verdade (decisão 40), com "vendas na semana" e "subiu ou desceu" contados pelos pedidos pagos dos últimos 7 dias contra os 7 anteriores. Na fase 1 ainda não existe `orders`: o ranking lê de uma função em `features/catalog/server` que devolve a ordem do seed, e passa a contar pedidos na tarefa 3.2;
+- os dados vêm do banco: a vitrine e o ranking de verdade (decisão 40), com "vendas na semana" e "subiu ou desceu" contados pelos pedidos pagos dos últimos 7 dias contra os 7 anteriores. Na fase 1 ainda não existe `orders`: o ranking lê de uma função em `features/catalog/server` que devolve a ordem do seed, e passa a contar pedidos na tarefa 3.2. Sem vendas, o ranking mostra os itens com `rankingPosition` (decisão 52); o que a linha mostra no lugar de "vendas na semana" está em A confirmar no dia 0;
 - a animação do Kit é copiada igual.
 - **Teste:** e2e com Playwright em 375 e 1440 (sem rolagem lateral; "Pérolas" filtra a vitrine).
 
@@ -264,14 +265,14 @@ Os nomes que as outras fases usam são estes (em inglês, decisão 28); não mud
 
 **4.2 Telas** (pranchetas `Pedido`, `PedidoCelular`, `Compras`, `ComprasCelular`):
 - rotas `/pedido/[numero]` e `/minhas-compras`;
-- "Confirmar que recebi" leva de `shipped` para `delivered`;
+- "Confirmar que recebi" leva de `shipped` para `delivered`; sem o clique, a rotina interna faz o mesmo 3 dias depois do envio (decisão 50), com uma mensagem de sistema no chat. **Teste:** `entrega automática` (enviado há 3 dias vira entregue uma vez só; enviado há 2 dias não muda);
 - o estado vazio de Minhas compras.
 - **Teste:** e2e do comprador mandando uma mensagem e vendo a resposta da vendedora.
 
 **4.3 Painel** (rota `/painel`; **o único painel**, feito à mão; o `(painel)` da Checkpoint Geek serve de referência de tom e de organização; escrito para quem "não entende de tecnologia"):
 - a vendedora vê os próprios itens e kits (cria, edita, desativa, envia a foto por `features/media/server/images.ts`) e os pedidos com o chat;
 - botão "Marcar como enviado no correio do jogo";
-- a dona vê tudo, edita `settings`, dá o papel de vendedor ou dona a um usuário, desativa usuário, cancela ou reembolsa, e vê o alerta de `paid_out_of_stock`.
+- a dona vê tudo, edita `settings`, escolhe os itens do ranking (decisão 52), dá o papel de vendedor ou dona a um usuário, desativa usuário, cancela ou reembolsa, e vê o alerta de `paid_out_of_stock`.
 - **Teste:** a vendedora não vê pedido de outro vendedor (mesmo que a v1 só tenha a Neru).
 
 **4.4 Aviso no Discord** (decisão 24):
