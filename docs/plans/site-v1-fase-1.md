@@ -13,21 +13,22 @@
 **Scope:** task 1.1 only. Tasks 1.2 to 1.6 get their own sections in this file when their turn comes (1.2 and 1.3 need the data model of the dia 0; 1.4 to 1.6 need the prototype boards read first).
 
 **Moved out of 1.1, on purpose:**
+
 - The local S3-compatible storage container → task 1.2, where `features/media` is its first user.
 - `error.tsx` and `not-found.tsx` in Portuguese → task 1.4, where the header, footer and approved texts exist.
 - `pnpm seed` → task 1.3.
 
 ## Status
 
-| Task | Status |
-|---|---|
-| 1 Skeleton, tooling and `formatBRL` | ⏳ |
-| 2 Architecture rules as lint + tests | ⏳ |
-| 3 Environment validation | ⏳ |
-| 4 Database, migrations and rate limit | ⏳ |
-| 5 Health, security headers, boot and e2e smoke | ⏳ |
-| 6 Docker image and CI | ⏳ |
-| 7 Documentation and PR | ⏳ |
+| Task                                           | Status |
+| ---------------------------------------------- | ------ |
+| 1 Skeleton, tooling and `formatBRL`            | ✅     |
+| 2 Architecture rules as lint + tests           | ⏳     |
+| 3 Environment validation                       | ⏳     |
+| 4 Database, migrations and rate limit          | ⏳     |
+| 5 Health, security headers, boot and e2e smoke | ⏳     |
+| 6 Docker image and CI                          | ⏳     |
+| 7 Documentation and PR                         | ⏳     |
 
 ## Global Constraints
 
@@ -59,11 +60,13 @@ Failure modes the design implies and that are easy to miss. Each has a test in t
 ### Task 1: Skeleton, tooling and `formatBRL`
 
 **Files:**
+
 - Create: `package.json`, `pnpm-workspace.yaml`, `.node-version`, `.gitignore`, `.gitattributes`, `.editorconfig`, `.prettierrc.json`, `.prettierignore`, `eslint.config.mjs`, `tsconfig.json`, `next.config.ts`, `vitest.config.ts`
 - Create: `src/app/layout.tsx`, `src/app/page.tsx`, `src/test/empty.ts`
 - Create: `src/lib/money.ts` · Test: `src/lib/money.test.ts`
 
 **Interfaces:**
+
 - Produces: `formatBRL(cents: number): string` in `src/lib/money.ts`; the scripts `dev`, `build`, `start`, `lint`, `typecheck`, `format`, `format:check`, `test`, `test:unit`, `check`; the alias `@/` → `src/`.
 
 - [ ] **Step 1: Create the branch.** `git switch release/v0.1 && git pull && git switch -c feat/foundation`
@@ -99,6 +102,7 @@ Failure modes the design implies and that are easy to miss. Each has a test in t
 - [ ] **Step 5: Placeholder app.** `src/app/layout.tsx` with `<html lang="pt-BR">` and metadata title `Lojinha do Cafezin`; `src/app/page.tsx` rendering only `<h1>Lojinha do Cafezin</h1>` (replaced in task 1.5).
 
 - [ ] **Step 6: Write the failing test** `src/lib/money.test.ts`:
+
   ```ts
   const nbsp = ' ' // Intl puts a non-breaking space after "R$": the price never wraps
   it.each([
@@ -109,7 +113,8 @@ Failure modes the design implies and that are easy to miss. Each has a test in t
     [123456789, `R$${nbsp}1.234.567,89`],
   ])('formats %i cents as %s', (cents, text) => expect(formatBRL(cents)).toBe(text))
   it.each([18.5, -1, NaN, Infinity])('rejects %s', (bad) =>
-    expect(() => formatBRL(bad)).toThrow(RangeError))
+    expect(() => formatBRL(bad)).toThrow(RangeError),
+  )
   ```
 
 - [ ] **Step 7: Run it.** `pnpm test:unit` → FAIL, `formatBRL` not found.
@@ -125,32 +130,34 @@ Failure modes the design implies and that are easy to miss. Each has a test in t
 ### Task 2: Architecture rules as lint + tests
 
 **Files:**
+
 - Modify: `eslint.config.mjs`
 - Test: `tests/architecture.test.ts`
 
 **Interfaces:**
+
 - Produces: ESLint errors for every forbidden import of design D3 and for `process.env` outside `src/lib/env.ts`; a test that every server-only module starts with `import 'server-only'`.
 
 Convention the rules rely on: **inside a feature, import siblings with relative paths; `@/features/<other>/…` is only for another feature.**
 
 - [ ] **Step 1: Write the failing tests** in `tests/architecture.test.ts`. Use the ESLint Node API (`new ESLint().lintText(code, { filePath })`) with virtual file paths, and assert on `ruleId`:
 
-  | File path | Code | Expect |
-  |---|---|---|
-  | `src/app/page.tsx` | `import { db } from '@/db/client'` | `no-restricted-imports` |
-  | `src/features/catalog/components/Card.tsx` | `import { db } from '@/db/client'` | `no-restricted-imports` |
-  | `src/features/catalog/domain/filters.ts` | `import { db } from '@/db/client'` | `no-restricted-imports` |
-  | `src/features/catalog/domain/filters.ts` | `import { headers } from 'next/headers'` | `no-restricted-imports` |
-  | `src/features/catalog/domain/filters.ts` | `import { x } from '@/features/orders/server/queries'` | `no-restricted-imports` |
-  | `src/features/orders/server/actions.ts` | `import { Card } from '@/features/catalog/components/Card'` | `no-restricted-imports` |
-  | `src/lib/money.ts` | `import { x } from '@/features/catalog/domain/filters'` | `no-restricted-imports` |
-  | `src/lib/money.ts` | `import { db } from '@/db/client'` | `no-restricted-imports` |
-  | `src/features/catalog/domain/filters.ts` | `export const x = process.env.X` | `no-restricted-properties` |
-  | `src/features/catalog/server/queries.ts` | `import { db } from '@/db/client'` | no error |
-  | `src/features/orders/server/actions.ts` | `import { x } from '@/features/catalog/server/stock'` | no error |
-  | `src/features/orders/domain/order-status.ts` | `import { x } from '@/features/catalog/domain/filters'` | no error |
-  | `src/lib/rate-limit.ts`, `src/lib/health.ts` | `import { db } from '@/db/client'` | no error |
-  | `src/lib/env.ts` | `export const x = process.env.X` | no error |
+  | File path                                    | Code                                                        | Expect                     |
+  | -------------------------------------------- | ----------------------------------------------------------- | -------------------------- |
+  | `src/app/page.tsx`                           | `import { db } from '@/db/client'`                          | `no-restricted-imports`    |
+  | `src/features/catalog/components/Card.tsx`   | `import { db } from '@/db/client'`                          | `no-restricted-imports`    |
+  | `src/features/catalog/domain/filters.ts`     | `import { db } from '@/db/client'`                          | `no-restricted-imports`    |
+  | `src/features/catalog/domain/filters.ts`     | `import { headers } from 'next/headers'`                    | `no-restricted-imports`    |
+  | `src/features/catalog/domain/filters.ts`     | `import { x } from '@/features/orders/server/queries'`      | `no-restricted-imports`    |
+  | `src/features/orders/server/actions.ts`      | `import { Card } from '@/features/catalog/components/Card'` | `no-restricted-imports`    |
+  | `src/lib/money.ts`                           | `import { x } from '@/features/catalog/domain/filters'`     | `no-restricted-imports`    |
+  | `src/lib/money.ts`                           | `import { db } from '@/db/client'`                          | `no-restricted-imports`    |
+  | `src/features/catalog/domain/filters.ts`     | `export const x = process.env.X`                            | `no-restricted-properties` |
+  | `src/features/catalog/server/queries.ts`     | `import { db } from '@/db/client'`                          | no error                   |
+  | `src/features/orders/server/actions.ts`      | `import { x } from '@/features/catalog/server/stock'`       | no error                   |
+  | `src/features/orders/domain/order-status.ts` | `import { x } from '@/features/catalog/domain/filters'`     | no error                   |
+  | `src/lib/rate-limit.ts`, `src/lib/health.ts` | `import { db } from '@/db/client'`                          | no error                   |
+  | `src/lib/env.ts`                             | `export const x = process.env.X`                            | no error                   |
 
   Plus one file-system test: every existing file matching `src/features/*/server/**/*.ts` (not `*.test.ts`), and `src/lib/env.ts`, `src/lib/rate-limit.ts`, `src/lib/health.ts`, `src/db/client.ts`, `src/db/migrate.ts` when they exist, has `import 'server-only'` as its first import.
 
@@ -167,9 +174,11 @@ Convention the rules rely on: **inside a feature, import siblings with relative 
 ### Task 3: Environment validation
 
 **Files:**
+
 - Create: `src/lib/env.ts`, `.env.example` · Test: `src/lib/env.test.ts`
 
 **Interfaces:**
+
 - Produces:
   ```ts
   export type AppEnv = 'local' | 'itodev' | 'production'
@@ -213,6 +222,7 @@ Variables: `DATABASE_URL` (required, `postgres://` or `postgresql://`), `APP_ENV
 ### Task 4: Database, migrations and rate limit
 
 **Files:**
+
 - Create: `docker-compose.yml`, `drizzle.config.ts`, `scripts/migrate.ts`
 - Create: `src/db/client.ts`, `src/db/migrate.ts`, `src/db/schema/index.ts`, `src/db/schema/rate-limits.ts`, `src/db/migrations/` (generated)
 - Create: `src/lib/rate-limit.ts`, `src/test/integration-setup.ts`
@@ -220,6 +230,7 @@ Variables: `DATABASE_URL` (required, `postgres://` or `postgresql://`), `APP_ENV
 - Test: `src/db/migrate.int.test.ts`, `src/lib/rate-limit.int.test.ts`
 
 **Interfaces:**
+
 - Consumes: `env.databaseUrl` (Task 3).
 - Produces:
   ```ts
@@ -272,27 +283,34 @@ Reference to port (read, do not copy): `checkpoint-geek/apps/web/src/lib/rate-li
 ### Task 5: Health, security headers, boot and e2e smoke
 
 **Files:**
+
 - Create: `src/lib/health.ts`, `src/lib/security-headers.ts`, `src/app/api/health/route.ts`, `src/instrumentation.ts`, `scripts/copy-standalone-assets.mjs`, `playwright.config.ts`, `e2e/global-setup.ts`, `e2e/smoke.spec.ts`
 - Modify: `next.config.ts`, `package.json` (dev `@playwright/test 1.65.1`; `"e2e": "playwright test"`; the full `build` script of Task 1), `.gitignore`
 - Test: `src/lib/health.int.test.ts`, `src/lib/security-headers.test.ts`, `e2e/smoke.spec.ts`
 
 **Interfaces:**
+
 - Consumes: `pool`, `runMigrations`, `env`, `AppEnv`.
 - Produces:
   ```ts
   // src/lib/health.ts
   export function checkDatabase(target?: Pool, timeoutMs?: number): Promise<boolean> // defaults: shared pool, 2000
   // src/lib/security-headers.ts  (pure: imported by next.config.ts, so no 'server-only' and no '@/' alias)
-  export function buildSecurityHeaders(opts: { appEnv: AppEnv; dev: boolean }): { key: string; value: string }[]
+  export function buildSecurityHeaders(opts: {
+    appEnv: AppEnv
+    dev: boolean
+  }): { key: string; value: string }[]
   ```
 - `GET /api/health` → 200 `{ "ok": true, "db": true }` or 503 `{ "ok": false, "db": false }`, always `Cache-Control: no-store`.
 
 - [ ] **Step 1: Decide the CSP mechanism.** Read `node_modules/next/dist/docs/01-app/02-guides/content-security-policy.md`. If it documents a hash- or SRI-based policy that keeps static rendering **and** is not marked experimental, use it. Otherwise use the static policy below. Never a per-request nonce (it would make every page dynamic, against design D7). Write the choice and the reason in a comment above the policy.
+
   ```
   default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline';
   img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; object-src 'none';
   base-uri 'self'; form-action 'self'; frame-ancestors 'none'
   ```
+
   With `dev: true`, add `'unsafe-eval'` to `script-src` and `ws:` to `connect-src`.
 
 - [ ] **Step 2: Write the failing tests.**
@@ -328,9 +346,11 @@ Reference to port (read, do not copy): `checkpoint-geek/apps/web/src/lib/rate-li
 ### Task 6: Docker image and CI
 
 **Files:**
+
 - Create: `Dockerfile`, `.dockerignore`, `.github/workflows/ci.yml`
 
 **Interfaces:**
+
 - Consumes: `pnpm build` (standalone output with assets and migrations), `/api/health`.
 - Produces: an image that runs as a non-root user, migrates on boot and reports healthy; a CI workflow `CI` with jobs `test` and `docker`.
 
@@ -341,6 +361,7 @@ Reference to port (read, do not copy): `checkpoint-geek/apps/web/src/lib/rate-li
   - `.dockerignore`: `.git`, `node_modules`, `.next`, `.env*`, `prototipo`, `docs`, `e2e`, `test-results`.
 
 - [ ] **Step 2: Verify the image locally** (this is the task's test):
+
   ```bash
   docker build -t lojinha:local --build-arg NEXT_PUBLIC_SITE_URL=http://localhost:3000 .
   docker run -d --name lojinha-smoke --network host -e APP_ENV=local \
@@ -352,6 +373,7 @@ Reference to port (read, do not copy): `checkpoint-geek/apps/web/src/lib/rate-li
   # expected: exits non-zero, log contains "DEMO_MODE=1 is not allowed when APP_ENV=production"
   docker rm -f lojinha-smoke
   ```
+
   On Windows, `--network host` needs Docker Desktop's host networking; otherwise use `host.docker.internal` in `DATABASE_URL`. Record the build time and `docker stats --no-stream` memory of the idle container: Task 7 writes them into the dia 0.
 
 - [ ] **Step 3: `.github/workflows/ci.yml`.** `on: pull_request`, `permissions: contents: read`, `concurrency` cancelling older runs of the same ref. Use the current major of `actions/checkout`, `pnpm/action-setup` and `actions/setup-node` (`node-version-file: .node-version`, `cache: pnpm`).
@@ -365,6 +387,7 @@ Reference to port (read, do not copy): `checkpoint-geek/apps/web/src/lib/rate-li
 ### Task 7: Documentation and PR
 
 **Files:**
+
 - Create: `docs/ARCHITECTURE.md`, `CLAUDE.md`
 - Modify: `README.md`, `docs/dia-0.md`, `docs/plans/site-v1.md`, this file (status table)
 
