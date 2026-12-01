@@ -1,6 +1,6 @@
 # Foundation design · Lojinha do Cafezin
 
-Date: 2026-12-01 · Status: **waiting for Gabriel's approval** · Covers: task 1.1 of
+Date: 2026-12-01 · Status: **approved by Gabriel on 2026-12-01** · Covers: task 1.1 of
 `docs/plans/site-v1.md` and the conventions every later phase builds on.
 
 Product spec and decisions 1 to 27 stay in `docs/dia-0.md` (Portuguese, approved). This document

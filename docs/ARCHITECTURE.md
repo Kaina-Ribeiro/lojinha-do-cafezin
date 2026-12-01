@@ -1,0 +1,164 @@
+# Architecture
+
+How the code is laid out, which imports are allowed, and how to add to it safely. The decisions
+behind this page are in [specs/2026-12-01-foundation-design.md](specs/2026-12-01-foundation-design.md)
+(D1 to D11); the product rules are in [dia-0.md](dia-0.md).
+
+## Folder map
+
+```
+src/
+├─ app/                 ROUTES ONLY: thin pages, layouts and route handlers
+│  └─ api/health/       GET /api/health (Docker healthcheck, deploy check)
+├─ features/<feature>/  ONE FOLDER PER SUBJECT (created by the phase that needs it)
+│  ├─ components/       React components (+ CSS Modules when needed)
+│  ├─ domain/           pure rules and types: no database, no Next.js
+│  └─ server/           server-only: queries.ts (reads), actions.ts (writes)
+├─ db/                  Drizzle client (client.ts), schema/, migrations/, migrate.ts
+├─ lib/                 SHARED AND SMALL: env, money, rate-limit, health, security-headers
+├─ test/                test helpers (vitest setup, throwaway database URLs)
+├─ instrumentation.ts   server start hook → instrumentation-node.ts (boot checks)
+e2e/                    Playwright tests
+scripts/                migrate, standalone assets, Docker smoke test
+tests/                  repository-wide tests (architecture rules)
+```
+
+Planned features: `game-servers`, `catalog`, `media`, `settings`, `auth`, `orders`, `payments`,
+`chat`, `notifications`, `reviews`, `admin`.
+
+## Import rules
+
+ESLint enforces them (`eslint.config.mjs`) and `tests/architecture.test.ts` proves it. Inside a
+feature, import siblings with relative paths; `@/features/<other>/…` is only for another feature.
+No barrel `index.ts` files (they blur the server/client boundary); the one exception is
+`src/db/schema/index.ts`, because Drizzle needs one schema object.
+
+| #   | Rule                                                                                                                                                      | Allowed                                                                                | Forbidden (lint error)                                                                           |
+| --- | --------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| 1   | `app/` imports `features/` and `lib/`; no business rule, no database                                                                                      | `src/app/page.tsx`: `import { getItems } from '@/features/catalog/server/queries'`     | `src/app/page.tsx`: `import { db } from '@/db/client'`                                           |
+| 2   | Only server-only modules import `@/db`: `features/*/server/**`, `lib/rate-limit.ts`, `lib/health.ts`, `scripts/`. Each starts with `import 'server-only'` | `features/catalog/server/queries.ts`: `import { db } from '@/db/client'`               | `features/catalog/components/Card.tsx`: `import { db } from '@/db/client'`                       |
+| 3   | `features/*/domain/**` is pure: only other `domain/` folders and `lib/`                                                                                   | `features/orders/domain/x.ts`: `import … from '@/features/catalog/domain/filters'`     | `features/catalog/domain/filters.ts`: `import { headers } from 'next/headers'`                   |
+| 4   | A feature uses another feature only through its `domain/` and `server/`, never its `components/`                                                          | `features/orders/server/actions.ts`: `import … from '@/features/catalog/server/stock'` | `features/orders/server/actions.ts`: `import { Card } from '@/features/catalog/components/Card'` |
+| 5   | `lib/` imports from no feature; it holds only what several features share                                                                                 | `lib/rate-limit.ts`: `import { db } from '@/db/client'`                                | `lib/money.ts`: `import … from '@/features/catalog/domain/filters'`                              |
+| 6   | Only `lib/env.ts` reads `process.env`                                                                                                                     | `import { env } from '@/lib/env'` then `env.siteUrl`                                   | `features/catalog/domain/filters.ts`: `process.env.X`                                            |
+
+Exemptions, on purpose: `src/test/**` may read and set `process.env` (it prepares the test
+environment); `src/lib/**/*.int.test.ts` may import `@/db` to set up rows; `src/instrumentation.ts`
+reads `process.env.NEXT_RUNTIME` (set by Next.js, not app configuration) with an inline
+`eslint-disable` that says so. Config files at the repository root may read `process.env`.
+
+## How a request flows
+
+```
+page (src/app) → feature server function (features/x/server) → access check → database (src/db)
+```
+
+The page only calls the function and renders the result. The server function checks who is
+asking, validates the input, runs the query and returns only the columns the page needs.
+
+## How to add a feature
+
+1. Create `src/features/<feature>/` with the folders you need: `components/`, `domain/`,
+   `server/`. Name it in English, after the subject (`orders`, not `pedidos`).
+2. Put pure rules and types in `domain/` (for example `order-status.ts`). No database, no
+   `next/*`. Unit test next to the file: `order-status.test.ts`.
+3. Put reads in `server/queries.ts` and writes in `server/actions.ts`. Both start with
+   `import 'server-only'`. Integration test next to the file: `queries.int.test.ts` (runs
+   against the real Postgres, never a mock).
+4. New table? Add `src/db/schema/<table>.ts`, re-export it from `src/db/schema/index.ts`, run
+   `pnpm db:generate`, commit the generated SQL as is.
+5. Put React components in `components/`. They receive data as props from the page; they never
+   import `@/db` or another feature's `components/`.
+6. Add the route in `src/app/` (Portuguese URL segment, for example `src/app/(store)/itens/`).
+   The page calls the `server/` function and renders the components.
+7. Run `pnpm check`. If you got a boundary wrong, `no-restricted-imports` names the rule and
+   where the code belongs; a missing `import 'server-only'` fails `tests/architecture.test.ts`.
+
+## Naming
+
+- English everywhere in code, files, tables, comments and docs. Portuguese only for text shown
+  on screen (the prototype's exact words) and page URLs the buyer sees (`/itens`,
+  `/pedido/[numero]`, filter values like `?categoria=perolas`).
+- **The word "server" alone** means the machine or the Next.js server side (`server/` folders,
+  `server-only`, Server Components). The DDTank server is always **`gameServer`** /
+  `game_servers` / "game server". Never `server`, `servers` or `serverId` for it.
+- Postgres names are `snake_case`, TypeScript names are `camelCase`; Drizzle maps them
+  (`casing: 'snake_case'`), so `resetAt` in a schema file is `reset_at` in the database.
+- Money is always whole cents (`priceCents: 1800`) and is printed with `formatBRL(cents)`.
+
+## Glossary (Portuguese → English)
+
+| Portuguese (dia 0, plan)                                                      | English (code)                                                                                                  | Where                                            |
+| ----------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- | ------------------------------------------------ |
+| `usuarios` · `papel` (`comprador`/`vendedor`/`dona`)                          | `users` · `role` (`buyer`/`seller`/`owner`)                                                                     | `src/db/schema`                                  |
+| `servidores` (servidor do jogo) · `ultimos_nicks`                             | `game_servers` · `last_nicks`                                                                                   | `src/db/schema`                                  |
+| `getServidorAtual()`                                                          | `getCurrentGameServer()`                                                                                        | `features/game-servers/server/queries.ts`        |
+| `vendedores`, `categorias`, `items` (`tipo`, `servidor`), peças do kit        | `sellers`, `categories`, `items` (`kind`, `gameServerId`), `kit_pieces`                                         | `src/db/schema`                                  |
+| `qualidade`: `comum`, `raro`, `excelente`, `epico`                            | `quality`: `common`, `rare`, `excellent`, `epic`                                                                | `src/db/schema`                                  |
+| `precoCentavos`, `totalCentavos`, `estoque`, `ativo`, `precoSeparadoCentavos` | `priceCents`, `totalCents`, `stock`, `active`, `separatePriceCents`                                             | `src/db/schema`                                  |
+| `configuracoes` · `getConfiguracoes()`                                        | `settings` · `getSettings()`                                                                                    | `features/settings/server/queries.ts`            |
+| `pedidos`, `mensagens`, `avaliacoes`                                          | `orders`, `messages`, `reviews`                                                                                 | `src/db/schema`                                  |
+| `StatusPedido` (`aguardando_pagamento` … `cancelado`)                         | `OrderStatus` (`awaiting_payment`, `paid`, `paid_out_of_stock`, `shipped`, `delivered`, `expired`, `cancelled`) | `features/orders/domain/order-status.ts`         |
+| `transicionar(...)`                                                           | `transitionOrder(...)`                                                                                          | `features/orders/server/transition.ts`           |
+| `formatarReais(centavos)`                                                     | `formatBRL(cents)`                                                                                              | `src/lib/money.ts`                               |
+| `getUsuarioAtual()` · `exigirPapel(u, papeis)`                                | `getCurrentUser()` · `requireRole(user, roles)`                                                                 | `features/auth/server/session.ts`                |
+| `souDona`, `souVendedorDoItem`, `souVendedorDoPedido`, `souCompradorDoPedido` | `isOwner`, `isSellerOfItem`, `isSellerOfOrder`, `isBuyerOfOrder`                                                | `features/auth/domain/access.ts`                 |
+| `salvarImagem(arquivo)` · `urlDaImagem(chave, tamanho)`                       | `saveImage(file)` · `imageUrl(key, size)`                                                                       | `features/media/server/images.ts`                |
+| `reservar(itemId, qtd)` · `devolver(itemId, qtd)`                             | `reserveStock(itemId, qty)` · `releaseStock(itemId, qty)`                                                       | `features/catalog/server/stock.ts`               |
+| `criarPix(pedido)` · `buscarPagamento(id)`                                    | `createPixCharge(order)` · `fetchPayment(id)`                                                                   | `features/payments/server/`                      |
+| `avisarVendedor(pedido)`                                                      | `notifySeller(order)`                                                                                           | `features/notifications/server/notify-seller.ts` |
+
+## Checklist for a new server action or route
+
+Server actions and route handlers are public endpoints, whoever the page was meant for.
+
+1. **Authenticate**: get the current user; refuse if the action needs one and there is none.
+2. **Authorize**: check the user may do this to this record (owner, seller of the item, buyer of
+   the order). A redirect in `proxy.ts` is never the only check.
+3. **Validate** every input with Zod, including ids from the URL.
+4. **Rate limit** public endpoints: declare a `RateLimit` constant in the feature and call
+   `hit(limit, await clientIp())` from `@/lib/rate-limit`.
+5. **Return only the columns needed**: select explicit columns; never send a whole row that
+   carries an e-mail or a token.
+
+## Security baseline
+
+- `src/lib/env.ts` validates every variable at boot; `DEMO_MODE=1` is refused when
+  `APP_ENV=production`; outside `local` the site URL must be https.
+- Security headers on every route (`src/lib/security-headers.ts`, wired in `next.config.ts`):
+  a static Content Security Policy (no per-request nonce, so pages stay cacheable; the reason is
+  written above the policy), `X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy`,
+  HSTS on itodev and production, no `X-Powered-By`.
+- The rate limiter trusts `X-Real-IP` (set by Cubeship's proxy), then the last
+  `X-Forwarded-For` hop; earlier hops can be forged by the client.
+- The Docker image runs as the `node` user, migrates on boot (with an advisory lock, so two
+  copies never race) and exits when a boot check fails, so a broken deploy is visible.
+
+## Tests
+
+| Kind         | Files                        | Runs against                                                                                       | Command          |
+| ------------ | ---------------------------- | -------------------------------------------------------------------------------------------------- | ---------------- |
+| Unit         | `*.test.ts` next to the file | nothing (pure code)                                                                                | `pnpm test:unit` |
+| Integration  | `*.int.test.ts` next to file | real Postgres, database `lojinha_test` (recreated and migrated by `src/test/integration-setup.ts`) | `pnpm test`      |
+| Architecture | `tests/architecture.test.ts` | ESLint API + file system                                                                           | `pnpm test:unit` |
+| End to end   | `e2e/*.spec.ts`              | the production build booted on an empty `lojinha_e2e` database, at 375 and 1440 px                 | `pnpm e2e`       |
+| Image        | `scripts/docker-smoke.sh`    | the Docker image                                                                                   | CI job `docker`  |
+
+Tests are written before the code. Never SQLite, never a mocked database.
+
+## Adding an environment variable
+
+1. Add it to the Zod schema in `src/lib/env.ts` (trimmed, empty means unset) and to the `Env`
+   type with a TSDoc line; give it a default only if a local default is safe.
+2. Add a case to `src/lib/env.test.ts`.
+3. Add it to `.env.example` with a one-line comment and no real secret.
+4. Read it as `env.yourName` from `@/lib/env`, never from `process.env`.
+5. Set it on itodev and production (Cubeship) before the deploy that needs it.
+
+## Next.js version notes
+
+Before deciding a Next.js detail, read the docs shipped with the installed version:
+`node_modules/next/dist/docs/`. Options used and why they are safe: `output: 'standalone'`,
+`reactCompiler` and `typedRoutes` are stable in 16.4; `next typegen` generates route types for
+`pnpm typecheck`; `agentRules: false` stops `next dev` from writing an `AGENTS.md` (this repo
+keeps those rules in `CLAUDE.md`).
