@@ -1,0 +1,356 @@
+{
+  "v": 3,
+  "attachments": {},
+  "boards": {
+    "Item.dc.html": {
+      "expand": "fill",
+      "h": 3500,
+      "is_interactive": true,
+      "page": "comprador",
+      "title": "Página do item · desktop (janela de couro + ficha de pergaminho)",
+      "w": 1440,
+      "x": 0,
+      "y": 0
+    },
+    "ItemCelular.dc.html": {
+      "expand": "fill",
+      "h": 5331,
+      "is_interactive": true,
+      "page": "comprador",
+      "title": "Página do item · celular 375",
+      "w": 375,
+      "x": 1520,
+      "y": 0
+    },
+    "Main.dc.html": {
+      "expand": "fill",
+      "h": 5685,
+      "is_interactive": true,
+      "title": "Home · modo claro (aprovada)",
+      "w": 1440,
+      "x": 0,
+      "y": 0
+    },
+    "MainEscuro.dc.html": {
+      "expand": "fill",
+      "h": 5685,
+      "is_interactive": true,
+      "title": "Home · modo escuro (paleta da Noite)",
+      "w": 1440,
+      "x": 1600,
+      "y": 0
+    },
+    "HomeCelular.dc.html": {
+      "expand": "fill",
+      "h": 9896,
+      "is_interactive": true,
+      "page": "comprador",
+      "title": "Home · celular 375 (fase 2, Kit opção A)",
+      "w": 375,
+      "x": 2135,
+      "y": 0
+    },
+    "Kit.dc.html": {
+      "expand": "fill",
+      "h": 3718,
+      "is_interactive": true,
+      "page": "comprador",
+      "title": "Página do Kit · desktop",
+      "w": 1440,
+      "x": 3135,
+      "y": 0
+    },
+    "KitCelular.dc.html": {
+      "expand": "fill",
+      "h": 6004,
+      "is_interactive": true,
+      "page": "comprador",
+      "title": "Página do Kit · celular 375",
+      "w": 375,
+      "x": 4655,
+      "y": 0
+    },
+    "Catalogo.dc.html": {
+      "expand": "fill",
+      "h": 3372,
+      "is_interactive": true,
+      "page": "comprador",
+      "title": "Catálogo (busca e Ver todos os itens) · desktop",
+      "w": 1440,
+      "x": 5110,
+      "y": 0
+    },
+    "CatalogoCelular.dc.html": {
+      "expand": "fill",
+      "h": 6859,
+      "is_interactive": true,
+      "page": "comprador",
+      "title": "Catálogo · celular 375",
+      "w": 375,
+      "x": 6630,
+      "y": 0
+    },
+    "Entrar.dc.html": {
+      "expand": "fill",
+      "h": 1196,
+      "is_interactive": true,
+      "page": "comprador",
+      "title": "Entrar · desktop",
+      "w": 1440,
+      "x": 7110,
+      "y": 0
+    },
+    "EntrarCelular.dc.html": {
+      "expand": "fill",
+      "h": 2179,
+      "is_interactive": true,
+      "page": "comprador",
+      "title": "Entrar · celular 375",
+      "w": 375,
+      "x": 8630,
+      "y": 0
+    },
+    "Checkout.dc.html": {
+      "expand": "fill",
+      "h": 1555,
+      "is_interactive": true,
+      "page": "comprador",
+      "title": "Checkout · desktop (Tweaks: erros, texto do nível 20)",
+      "w": 1440,
+      "x": 9085,
+      "y": 0
+    },
+    "CheckoutCelular.dc.html": {
+      "expand": "fill",
+      "h": 2741,
+      "is_interactive": true,
+      "page": "comprador",
+      "title": "Checkout · celular 375",
+      "w": 375,
+      "x": 10605,
+      "y": 0
+    },
+    "Pix.dc.html": {
+      "expand": "fill",
+      "h": 1398,
+      "is_interactive": true,
+      "page": "comprador",
+      "title": "Pagamento Pix · desktop (Tweaks: aprovado, vencido)",
+      "w": 1440,
+      "x": 11060,
+      "y": 0
+    },
+    "PixCelular.dc.html": {
+      "expand": "fill",
+      "h": 3061,
+      "is_interactive": true,
+      "page": "comprador",
+      "title": "Pagamento Pix · celular 375",
+      "w": 375,
+      "x": 12580,
+      "y": 0
+    },
+    "Pedido.dc.html": {
+      "expand": "fill",
+      "h": 1729,
+      "is_interactive": true,
+      "page": "comprador",
+      "title": "Pedido com chat · desktop (Tweak: estado)",
+      "w": 1440,
+      "x": 13035,
+      "y": 0
+    },
+    "PedidoCelular.dc.html": {
+      "expand": "fill",
+      "h": 3108,
+      "is_interactive": true,
+      "page": "comprador",
+      "title": "Pedido com chat · celular 375",
+      "w": 375,
+      "x": 14555,
+      "y": 0
+    },
+    "Compras.dc.html": {
+      "expand": "fill",
+      "h": 1256,
+      "is_interactive": true,
+      "page": "comprador",
+      "title": "Minhas compras · desktop (Tweak: vazio)",
+      "w": 1440,
+      "x": 15010,
+      "y": 0
+    },
+    "ComprasCelular.dc.html": {
+      "expand": "fill",
+      "h": 2253,
+      "is_interactive": true,
+      "page": "comprador",
+      "title": "Minhas compras · celular 375",
+      "w": 375,
+      "x": 16530,
+      "y": 0
+    },
+    "Termos.dc.html": {
+      "expand": "fill",
+      "h": 2862,
+      "is_interactive": true,
+      "page": "comprador",
+      "title": "Termos de compra · desktop",
+      "w": 1440,
+      "x": 16985,
+      "y": 0
+    },
+    "TermosCelular.dc.html": {
+      "expand": "fill",
+      "h": 3825,
+      "is_interactive": true,
+      "page": "comprador",
+      "title": "Termos de compra · celular 375",
+      "w": 375,
+      "x": 18505,
+      "y": 0
+    },
+    "Reembolso.dc.html": {
+      "expand": "fill",
+      "h": 2046,
+      "is_interactive": true,
+      "page": "comprador",
+      "title": "Política de reembolso · desktop",
+      "w": 1440,
+      "x": 18960,
+      "y": 0
+    },
+    "ReembolsoCelular.dc.html": {
+      "expand": "fill",
+      "h": 2805,
+      "is_interactive": true,
+      "page": "comprador",
+      "title": "Política de reembolso · celular 375",
+      "w": 375,
+      "x": 20480,
+      "y": 0
+    },
+    "Privacidade.dc.html": {
+      "expand": "fill",
+      "h": 2243,
+      "is_interactive": true,
+      "page": "comprador",
+      "title": "Privacidade · desktop",
+      "w": 1440,
+      "x": 20935,
+      "y": 0
+    },
+    "PrivacidadeCelular.dc.html": {
+      "expand": "fill",
+      "h": 3054,
+      "is_interactive": true,
+      "page": "comprador",
+      "title": "Privacidade · celular 375",
+      "w": 375,
+      "x": 22455,
+      "y": 0
+    }
+  },
+  "createdOnFiles": {
+    "at": "2026-11-17T22:00:00Z",
+    "v": 1
+  },
+  "designSystems": [],
+  "launch": {
+    "view": "canvas"
+  },
+  "notes": {
+    "fase1": {
+      "kind": "title1",
+      "maxW": 1895,
+      "page": "comprador",
+      "text": "Fase 1 · Página do item",
+      "w": 240,
+      "x": 0,
+      "y": -300
+    },
+    "fase2": {
+      "kind": "title1",
+      "maxW": 900,
+      "page": "comprador",
+      "text": "Fase 2 · Home no celular",
+      "w": 240,
+      "x": 2135,
+      "y": -300
+    },
+    "fase3": {
+      "kind": "title1",
+      "maxW": 3870,
+      "page": "comprador",
+      "text": "Fase 3 · Página do Kit e Catálogo",
+      "w": 240,
+      "x": 3135,
+      "y": -300
+    },
+    "fase4": {
+      "kind": "title1",
+      "maxW": 5925,
+      "page": "comprador",
+      "text": "Fase 4 · Entrar, Checkout e Pagamento Pix",
+      "w": 240,
+      "x": 7110,
+      "y": -300
+    },
+    "fase5": {
+      "kind": "title1",
+      "maxW": 3950,
+      "page": "comprador",
+      "text": "Fase 5 · Pedido com chat e Minhas compras",
+      "w": 240,
+      "x": 13035,
+      "y": -300
+    },
+    "fase6": {
+      "kind": "title1",
+      "maxW": 5845,
+      "page": "comprador",
+      "text": "Fase 6 · Termos, Reembolso e Privacidade",
+      "w": 240,
+      "x": 16985,
+      "y": -300
+    }
+  },
+  "order": [
+    "Main.dc.html",
+    "MainEscuro.dc.html",
+    "Item.dc.html",
+    "ItemCelular.dc.html",
+    "HomeCelular.dc.html",
+    "Kit.dc.html",
+    "KitCelular.dc.html",
+    "Catalogo.dc.html",
+    "CatalogoCelular.dc.html",
+    "Entrar.dc.html",
+    "EntrarCelular.dc.html",
+    "Checkout.dc.html",
+    "CheckoutCelular.dc.html",
+    "Pix.dc.html",
+    "PixCelular.dc.html",
+    "Pedido.dc.html",
+    "PedidoCelular.dc.html",
+    "Compras.dc.html",
+    "ComprasCelular.dc.html",
+    "Termos.dc.html",
+    "TermosCelular.dc.html",
+    "Reembolso.dc.html",
+    "ReembolsoCelular.dc.html",
+    "Privacidade.dc.html",
+    "PrivacidadeCelular.dc.html"
+  ],
+  "pages": [
+    {
+      "id": "home",
+      "name": "Home"
+    },
+    {
+      "id": "comprador",
+      "name": "Telas do comprador"
+    }
+  ],
+  "title": "Lojinha do Cafezin — Home (Direção 3)"
+}

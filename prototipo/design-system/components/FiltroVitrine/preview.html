@@ -1,0 +1,23 @@
+<!-- @dsCard group="Vitrine" height=470 width=1200 -->
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Filtro da vitrine</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&amp;display=swap">
+<style>
+html,body{margin:0;background:var(--surface-page) !important}
+.pv{padding:24px;min-height:100vh;box-sizing:border-box;background:var(--surface-page)}
+.cap{margin:22px 0 8px;font-size:13px;font-weight:700;color:var(--ink-3)}.cap:first-child{margin-top:0}.vmorebar{justify-content:flex-start;margin-top:0}.vempty{margin-top:0}
+</style>
+</head>
+<body>
+<div class="pv">
+
+<p class="cap">Sem filtro</p><section class="vit" data-f="all" data-all="0"><div class="vhead"><div><h2 style="margin: 0; font-weight: 800; font-size: 36px; letter-spacing: -0.035em; color: var(--ink)">Itens à venda</h2><p style="margin: 6px 0 0; font-size: 17px; color: var(--ink-2)">Escolha uma categoria acima para filtrar. Passe o mouse sobre um item para ver qualidade e atributos.</p></div><div class="vright"><span class="vpill" hidden><b></b><button type="button" data-f="all" aria-label="Tirar o filtro e ver todos os itens"><svg width="12" height="12" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="3" stroke-linecap="round"></path></svg></button></span><span class="vcount">24 itens à venda</span></div></div></section>
+<p class="cap">Filtrando por Pérolas (clique no × para ver tudo)</p><section class="vit" data-f="perolas"><div class="vhead"><div><h2 style="margin: 0; font-weight: 800; font-size: 36px; letter-spacing: -0.035em; color: var(--ink)">Itens à venda</h2><p style="margin: 6px 0 0; font-size: 17px; color: var(--ink-2)">Escolha uma categoria acima para filtrar. Passe o mouse sobre um item para ver qualidade e atributos.</p></div><div class="vright"><span class="vpill"><b>Pérolas</b><button type="button" data-f="all" aria-label="Tirar o filtro e ver todos os itens"><svg width="12" height="12" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="3" stroke-linecap="round"></path></svg></button></span><span class="vcount">3 itens à venda</span></div></div></section>
+<p class="cap">Mais itens</p><section class="vit" data-f="all" data-all="0"><div class="vmorebar"><button type="button" class="vmore" data-more="1">Ver todos os 24 itens</button></div></section>
+<p class="cap">Categoria sem estoque</p><section class="vit" data-f="cartas"><div class="vempty"><strong style="color: var(--ink)">Nenhum item desse tipo à venda agora.</strong><span style="color: var(--ink-2)">Os vendedores repõem o estoque toda semana.</span><button type="button" class="vchip all" data-f="all">Ver todos os itens</button></div></section>
+</div>
+</body>
+</html>
