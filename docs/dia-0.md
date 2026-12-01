@@ -1,6 +1,6 @@
 # Dia 0 · Lojinha do Cafezin
 
-Data: 2026-12-01 · Tamanho: **G** · Status: **rascunho (aguardando aprovação do Gabriel)**
+Data: 2026-12-01 · Tamanho: **G** · Status: **aprovado (Gabriel, 2026-12-01)**
 
 > Repositório privado (`Kaina-Ribeiro/lojinha-do-cafezin`): todas as seções ficam aqui.
 
@@ -170,14 +170,15 @@ Estimativa minha, ❓ a confirmar com a Café: 50 a 500 pedidos por mês.
 | 10 | Só a Neru vende na v1 ("em breve abrimos vagas para novos vendedores") | — | Café | 2026-11-18 | — |
 | 11 | Não esperar as respostas da Café: o que está pendente entra como dado editável no painel, com um padrão | Velocidade | Gabriel | 2026-12-01 | `a-modelagem/04-dado-vs-codigo` |
 | 12 | Tema claro (padrão) e escuro, com o botão sol/lua | Protótipo | Gabriel | 2026-11-18 | — |
+| 13 | Dinheiro em centavos inteiros | Sem erro de arredondamento no total | Gabriel | 2026-12-01 | `a-modelagem/05-tipos-dinheiro-datas` |
+| 14 | Chat do pedido atualiza a cada 4 s, sem tempo real | Simples e suficiente no volume previsto | Gabriel | 2026-12-01 | `c-arquitetura/10-volume-e-desempenho` |
+| 15 | Kit é um `item` com `tipo = kit` e peças dentro | Um caminho só para checkout, Pix e pedido | Gabriel | 2026-12-01 | `a-modelagem/01-entidades-e-ids` |
+| 16 | Hospedagem: itodev e lançamento no Cubeship atual; AWS São Paulo acima de ~1.000 pedidos por mês | Custo marginal quase zero, lançamento mais rápido | Gabriel | 2026-12-01 | `c-arquitetura/11-custo-e-hospedagem` |
+| 17 | "Perguntas" públicas na página do item ficam fora da v1 | O chat do pedido cobre as dúvidas | Gabriel | 2026-12-01 | — |
 
 ## A confirmar
 | Suposição | Quem confirma | O que fica bloqueado |
 |---|---|---|
-| Dinheiro em centavos inteiros (a Checkpoint Geek usa decimal) | Gabriel | Modelo de `items` e `pedidos` (fase 1) |
-| Chat atualiza a cada 4 s, sem tempo real | Gabriel | Fase do chat |
-| Kit é um `item` com `tipo = kit` e peças dentro | Gabriel | Modelo de `items` (fase 1) |
-| Onde fica a produção (Cubeship, Contabo ou AWS; ver Custo) | Gabriel | Só o deploy de produção |
 | Domínio (ex.: lojinhadocafezin.com.br) | Gabriel / Café | Login Discord/Google em produção (as URLs de retorno dependem do domínio) |
 | Conta do Mercado Pago em nome de quem (CPF ou CNPJ da Café) | Café | Pix real em produção (o itodev usa o sandbox) |
 | ⚠️ O Mercado Pago aceita venda de itens virtuais de jogo nessa conta | Gabriel (ler os termos do MP) | Produção. Se não aceitar, trocar o provedor do Pix (Asaas, Efí) |
@@ -187,7 +188,6 @@ Estimativa minha, ❓ a confirmar com a Café: 50 a 500 pedidos por mês.
 | A vendedora vê o e-mail do comprador? | Café | Permissão em `pedidos` (pode ficar oculto até ela responder) |
 | Aviso de pedido novo para a Neru: e-mail, Discord ou só no painel | Café | Notificação (fica só no painel até a resposta) |
 | Volume (50 a 500 pedidos por mês) | Café | Nada agora; muda a hospedagem se for bem maior |
-| "Perguntas" públicas na página do item ficam fora da v1 (o protótipo tinha exemplos) | Gabriel | Seção Perguntas da página do item |
 
 ## Perguntas ao cliente
 As perguntas 1 a 12 já foram enviadas em 26/11 (`docs/mensagem-cafe-pendencias.md`). Faltam estas:
@@ -215,7 +215,7 @@ As perguntas 1 a 12 já foram enviadas em 26/11 (`docs/mensagem-cafe-pendencias.
 - Cartão de crédito, carrinho com vários itens, cupom de desconto.
 - Entrega automática pelo jogo (não há integração com o DDTank).
 - Aplicativo, notificação push.
-- Perguntas públicas na página do item (❓ A confirmar).
+- Perguntas públicas na página do item (decisão 17).
 
 ## Custo para manter
 **O que precisa rodar:**
