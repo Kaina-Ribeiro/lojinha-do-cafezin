@@ -1,6 +1,6 @@
 # Dia 0 · Lojinha do Cafezin
 
-Data: 2026-12-01 · Tamanho: **G** · Status: **aprovado (Gabriel, 2026-12-01)**
+Data: 2026-12-01 · Tamanho: **G** · Status: **aprovado (Gabriel, 2026-12-01)** · Arquitetura revista e fechada no mesmo dia (decisões 19 a 26)
 
 > Repositório privado (`Kaina-Ribeiro/lojinha-do-cafezin`): todas as seções ficam aqui.
 
@@ -23,7 +23,7 @@ Loja online de itens do DDTank (servidor DD Clássico), da Café (nick Neru). O 
 | Protótipo aprovado (canvas, fases 1 a 6): https://claude.ai/artifact/LbSoS1tPm8U91nd676Uisf | Gabriel | Fonte do visual e dos textos. Cada tela tem uma prancheta `.dc.html`. |
 | SPEC das telas do comprador (`docs/SPEC-telas-comprador.md`) | Gabriel | Comportamento de cada tela e as propostas já aprovadas |
 | Design system: https://claude.ai/artifact/Q45QcRaVFWcDEiRK7Cm4vW | Gabriel | Tokens (cores claro/escuro, tipografia, espaçamento) e componentes |
-| Checkpoint Geek (`Kaina-Ribeiro/geek-store`): Next.js 16 + Payload 3 + Postgres + Pix do Mercado Pago, já no ar no Cubeship | Gabriel | Base técnica: copiar a estrutura, o checkout Pix, o webhook, a proteção de estoque e a expiração do Pix. Não é dependência: o código é copiado e adaptado. |
+| Checkpoint Geek (`Kaina-Ribeiro/geek-store`): Next.js 16 + Payload 3 + Postgres + Pix do Mercado Pago, já no ar no Cubeship | Gabriel | Referência, não base (decisões 20 e 21). Portamos, reescrevendo aqui sem o Payload: o Pix, o webhook, a proteção de estoque, os estados do pedido, a expiração do Pix e o limite de requisições. A estrutura do projeto e o Payload não são copiados. |
 | Release-kit (`Kaina-Ribeiro/release-kit`) | Gabriel | Fluxo de branches, CI e release, igual aos outros repositórios |
 | Como a Café vende hoje (Discord? WhatsApp?) e se há lista de clientes | Café | ❓ Ver A confirmar. Não há dado para importar na v1. |
 
@@ -42,7 +42,7 @@ Loja online de itens do DDTank (servidor DD Clássico), da Café (nick Neru). O 
 | Correio do jogo | Onde o vendedor envia o item dentro do DDTank | texto, não há integração com o jogo |
 | Chat do pedido | Conversa entre comprador e vendedor dentro do pedido, com os avisos de cada passo | `mensagens` |
 | Avaliação | Estrelas de 1 a 5 e comentário, depois de entregue | `avaliacoes` |
-| Painel | A área de administração (Payload) da Neru e da dona | `/painel` |
+| Painel | A área de administração da Neru e da dona: um painel só, feito à mão (decisão 20) | `/painel` |
 
 ## Modelo de dados
 ```mermaid
@@ -64,10 +64,14 @@ erDiagram
 | `vendedores` | Perfil de quem vende | `nome` ("Neru"), `usuario`, `ativo` | 1:N itens; 1:N pedidos |
 | `categorias` | As 9 categorias e o ícone | `nome`, `slug`, `icone`, `ordem` | 1:N itens |
 | `items` | Item ou kit à venda | `tipo` (item · kit), `vendedor`, `categoria`, `nome`, `slug`, `qualidade`, `nivel`, `atributos[]` (rótulo, valor), `unidadeVenda` ("pacote com 1.000", "unidade"), `precoCentavos`, `estoque`, `imagem`, `pecas[]` (só kit: papel Roupa/Chapéu/Arma, nome, imagem, atributos), `ativo` | N:1 vendedor, N:1 categoria |
-| `pedidos` | Uma compra | `numero` (sequencial, ex.: 1187), `comprador`, `vendedor`, `item` + **cópia** do nome, preço e imagem no momento da compra, `quantidade`, `totalCentavos`, `nick`, `nivel20ConfirmadoEm`, `termosAceitos` (versão + data), `status`, `pagamento` (`mpId`, `qrCode`, `copiaECola`, `expiraEm`, `pagoEm`), `enviadoEm`, `entregueEm` | N:1 usuário, N:1 item, N:1 vendedor, 1:N mensagens, 0..1 avaliação |
+| `pedidos` | Uma compra | `numero` (sequencial, ex.: 1187), `comprador`, `vendedor`, `item` + **cópia** do nome, preço e imagem no momento da compra, `quantidade`, `totalCentavos`, `nick`, `nivel20ConfirmadoEm`, `termosAceitos` (versão + data), `status`, `pagamento` (`provedor`, `idNoProvedor`, `qrCode`, `copiaECola`, `expiraEm`, `pagoEm`), `enviadoEm`, `entregueEm` | N:1 usuário, N:1 item, N:1 vendedor, 1:N mensagens, 0..1 avaliação |
 | `mensagens` | Chat do pedido | `pedido`, `autor` (comprador · vendedor · sistema), `texto`, `criadaEm`, `lidaPeloOutroEm` | N:1 pedido |
 | `avaliacoes` | Estrelas e comentário | `pedido` (único), `item`, `comprador`, `estrelas` (1 a 5), `comentario`, `visivel` | 1:1 pedido |
 | `configuracoes` (global) | Textos e regras que a dona muda sem programador | `prazoEntregaTexto`, `valorMinimoCentavos`, `prazoPixMinutos`, `horarioAtendimento`, `whatsappUrl`, `discordUrl`, `dadosLegais` (razão social, CNPJ/CPF, cidade, e-mail), `termos`, `reembolso`, `privacidade` (texto + versão + data) | — |
+
+**Login (decisão 20):** as tabelas de sessão e de contas ligadas (Discord, Google) são as do Better Auth. `discordId` e `googleId` passam a morar nelas; `usuarios` guarda o papel e o `ultimoNick`. O desenho exato fica na fase 2.
+
+**Pagamento (decisão 23):** `provedor` + `idNoProvedor` no lugar de um campo só do Mercado Pago, para o provedor poder mudar sem migrar os pedidos.
 
 **Pode ter mais de um?**
 - Itens num pedido: **não**. É um item ou kit por pedido, com quantidade, porque o protótipo aprovado não tem carrinho. Se o carrinho vier depois, o pedido ganha uma lista de linhas.
@@ -88,10 +92,10 @@ erDiagram
 | Texto da caixa do nível 20 | Código | Decidido: "Estou ciente que meu personagem é LV 20" |
 
 ## Onde cada dado mora
-- **Postgres:** tudo o que está no modelo acima.
-- **Arquivos (armazenamento S3 compatível):** imagens dos itens e das peças, como na Checkpoint Geek, com miniaturas geradas no envio.
+- **Postgres:** tudo o que está no modelo acima, mais as sessões de login. É a única fonte da verdade.
+- **Arquivos (armazenamento S3 compatível):** imagens dos itens e das peças, com miniaturas geradas no envio.
 - **Navegador:** só o cookie de sessão (httpOnly) e a preferência de tema claro ou escuro.
-- **Mercado Pago:** o pagamento. Guardamos só o id, o status e o código do Pix, nunca dados bancários.
+- **Provedor do Pix (Mercado Pago na v1):** o pagamento. Guardamos só o id, o status e o código do Pix, nunca dados bancários.
 - **Discord e Google:** a identidade. Guardamos id, e-mail, nome e avatar, nunca senha.
 
 ## Quem vê o quê
@@ -131,7 +135,7 @@ stateDiagram-v2
   - Pix: 30 minutos (dado, ❓ pergunta 3).
   - "Avise em até 24 h" depois de entregue: texto da faixa de confiança.
   - Prazo de entrega: dado, ❓ pergunta 1.
-- **Expiração do Pix:** é conferida ao abrir o pedido e por uma rotina dentro do próprio app a cada minuto, porque o Cubeship não tem cron (lição da Checkpoint Geek). Uma rota protegida `/api/cron` fica pronta para um cron externo, se a hospedagem tiver.
+- **Expiração do Pix (mantida na revisão, decisão 22):** é conferida ao abrir o pedido e por uma rotina dentro do próprio app a cada minuto, porque o Cubeship não tem cron (lição da Checkpoint Geek). Uma rota protegida `/api/cron` fica pronta para um cron externo, se a hospedagem tiver. Rodar a rotina em duas cópias do app é seguro: cada mudança é um `UPDATE` condicional.
 
 ## Volume e velocidade
 Estimativa minha, ❓ a confirmar com a Café: 50 a 500 pedidos por mês.
@@ -142,14 +146,49 @@ Estimativa minha, ❓ a confirmar com a Café: 50 a 500 pedidos por mês.
   - o QR do Pix aparece em menos de 3 s;
   - uma mensagem do chat aparece para o outro lado em até 5 s.
 - **Chat:** atualiza a cada 4 s só com a página do pedido aberta. No volume acima isso basta, sem servidor de tempo real.
+- **Aviso fora do site (decisão 24):** quando o pedido fica pago, a Neru recebe uma mensagem no Discord. Ninguém fica olhando a página do pedido.
+
+**Se crescer** (estimativa de 2026-12-01, **não medida**; o teste de carga da fase 6 troca o "acho" por número, decisão 26):
+
+| Volume | Pedidos por dia | O que muda |
+|---|---|---|
+| Hoje: 50 a 500/mês | 2 a 17 | Nada: um servidor, com folga |
+| 10×: 5.000/mês | cerca de 170 | Nada no código. O limite é a entrega manual: a Neru não envia 170 pedidos por dia sozinha, então entram mais vendedores (o modelo já aponta item e pedido para um vendedor) |
+| 100×: 50.000/mês | cerca de 1.700 | Servidor maior ou AWS São Paulo, 2 cópias do app, chat em tempo real. Trocas de dias, sem reescrever |
+| Acima disso | — | Redesenhar, com a loja pagando a conta |
+
+O que quebra primeiro:
+1. a entrega manual (perto de 5.000 pedidos por mês);
+2. o servidor único: se cai, a loja cai (por isso o backup com teste de restauração, decisão 25);
+3. o chat a cada 4 s (perto de 1.000 pedidos abertos ao mesmo tempo);
+4. a publicação manual de cerca de 7 minutos.
+
+**Teste de carga (fase 6):** 500 pessoas ao mesmo tempo (10 vezes o pico) no itodev, contra as metas acima. O resultado é anotado aqui.
 
 ## Infra
+**Arquitetura (fechada em 2026-12-01, decisões 19 a 26):** um "monólito simples". O cuidado vai para o que é caro de mudar depois (dados, regras de dinheiro, provedor do Pix); o resto é a peça mais simples que resolve.
+
+`Comprador → app Next.js → Postgres` · `Mercado Pago → webhook → pedido pago → aviso no Discord da Neru`
+
+- **Peças:**
+  - **um app Next.js só**, com a loja, o painel e a API juntos (decisão 19);
+  - **Postgres com Drizzle** (a biblioteca de banco já usada na NPAC), sem Payload (decisão 20);
+  - **login com Better Auth**: Discord e Google, sessões no Postgres (decisão 20);
+  - **um painel só**, feito à mão em `/painel`, para a Neru e para a dona (decisão 20);
+  - **Pix atrás de uma peça trocável**: o resto do código chama `criarPix` e `buscarPagamento` sem saber que é Mercado Pago (decisão 23);
+  - **regras de negócio em funções próprias** (`estoque.ts`, `pedido-estados.ts`, `pagamentos/`), separadas das telas. Se um dia a API precisar sair do app, elas mudam de lugar sem reescrever.
+- **Sem API automática:** sem o Payload, não existe rota de dados gerada sozinha. Cada rota confere o acesso com as funções de `lib/acesso.ts`, e há um teste por linha de "Quem vê o quê".
 - **Ambientes:**
   - local: Postgres no Docker, igual à produção;
-  - itodev: demo no Cubeship, com sandbox do Mercado Pago e seed com uma conta por papel;
-  - produção: ❓ onde, ver Custo.
+  - itodev: demo no Cubeship, com sandbox do Mercado Pago e seed com uma conta por papel. É o playground: pode ser apagado e recarregado;
+  - produção: Cubeship (decisão 16), **separada do itodev** (decisão 25): banco próprio, backup diário guardado fora do servidor e um teste de restauração antes de abrir a loja.
 - **Deploy:** release-kit. Branch → PR para `release/*` → CI → itodev. Produção só com o sim do Gabriel.
-- **Segredos:** `PAYLOAD_SECRET`, `DATABASE_URL`, `MP_ACCESS_TOKEN` e `MP_WEBHOOK_SECRET`, `DISCORD_CLIENT_ID/SECRET`, `GOOGLE_CLIENT_ID/SECRET`, `CRON_SECRET`, credenciais do armazenamento S3. Um checklist do que o Gabriel cria vem antes da fase de login e da fase do Pix.
+- **Segredos:** `BETTER_AUTH_SECRET`, `DATABASE_URL`, `MP_ACCESS_TOKEN` e `MP_WEBHOOK_SECRET`, `DISCORD_CLIENT_ID/SECRET`, `GOOGLE_CLIENT_ID/SECRET`, `DISCORD_WEBHOOK_PEDIDOS` (aviso da Neru), `CRON_SECRET`, credenciais do armazenamento S3. Um checklist do que o Gabriel cria vem antes da fase de login e da fase do Pix.
+- **Cubeship hoje (conferido em 2026-12-01):**
+  - um servidor só, com 6 núcleos, 12,5 GB de RAM e 207 GB de disco, dividido com outros 6 projetos;
+  - já separa banco de itodev e de produção em outro projeto (NPAC), então a decisão 25 cabe;
+  - faz backup do Postgres num dump consistente; **onde o dump fica guardado não foi conferido**;
+  - **não tem armazenamento de arquivos configurado**: o das imagens precisa ser criado na fase 1 (no próprio Cubeship ou um S3 externo).
 - **No ar e saudável:**
   - `/api/health` responde 200 com o banco conectado e o container de pé há mais de 1 min;
   - o webhook do Mercado Pago responde 200 no teste do painel deles;
@@ -159,7 +198,7 @@ Estimativa minha, ❓ a confirmar com a Café: 50 a 500 pedidos por mês.
 ## Decisões
 | # | Decisão | Motivo | Quem decidiu | Quando | Conceito do guia |
 |---|---|---|---|---|---|
-| 1 | Base técnica copiada da Checkpoint Geek (Next.js + Payload + Postgres + Pix do Mercado Pago) | Já tem cerca de 70% pronto e testado, e o concorrente lançou primeiro | Gabriel | 2026-12-01 | `c-arquitetura/11-custo-e-hospedagem` |
+| 1 | ~~Base técnica copiada da Checkpoint Geek (Next.js + Payload + Postgres + Pix do Mercado Pago)~~ **Substituída pelas decisões 20 e 21.** Continuam: Next.js, Postgres e Pix do Mercado Pago | O "70% pronto" não se confirmou: 4 das 9 coleções eram de games, e pedidos e login mudavam bastante | Gabriel | 2026-12-01 | `c-arquitetura/11-custo-e-hospedagem` |
 | 2 | Repositório privado `Kaina-Ribeiro/lojinha-do-cafezin` | — | Gabriel | 2026-12-01 | — |
 | 3 | Telas e textos = protótipo aprovado (fases 1 a 6, home responsiva) | Aprovado tela a tela | Gabriel | 2026-11-18 a 23 | — |
 | 4 | Login com Discord (principal) e Google, sem senha | Escopo v1 | Gabriel | escopo v1 | `c-arquitetura/05-autenticacao-autorizacao` |
@@ -177,18 +216,30 @@ Estimativa minha, ❓ a confirmar com a Café: 50 a 500 pedidos por mês.
 | 16 | Hospedagem: itodev e lançamento no Cubeship atual; AWS São Paulo acima de ~1.000 pedidos por mês | Custo marginal quase zero, lançamento mais rápido | Gabriel | 2026-12-01 | `c-arquitetura/11-custo-e-hospedagem` |
 | 17 | "Perguntas" públicas na página do item ficam fora da v1 | O chat do pedido cobre as dúvidas | Gabriel | 2026-12-01 | — |
 | 18 | Estado `pago_sem_estoque` para Pix pago depois de expirado, sem estoque | O dinheiro entrou e o item acabou: a dona precisa reembolsar | Gabriel (aprovou o plano) | 2026-12-01 | `a-modelagem/07-estados` |
+| 19 | Um app Next.js só: loja, painel e API juntos, sem API separada | Um build e uma publicação para quem trabalha sozinho; separar custaria 1 a 2 semanas sem resolver problema de hoje. Rever se vier aplicativo de celular, integração de vendedores ou outro programador só nas telas | Gabriel | 2026-12-01 | `c-arquitetura/11-custo-e-hospedagem` |
+| 20 | Sem Payload: Postgres com Drizzle, login com Better Auth e um painel só, feito à mão | A Checkpoint Geek já tinha dois painéis (o do Payload e um próprio), a parte de dinheiro contornava o Payload com SQL direto e o login era feito à mão. O coração da Lojinha é pedido, Pix e chat, não cadastro de conteúdo | Gabriel | 2026-12-01 | `c-arquitetura/05-autenticacao-autorizacao` |
+| 21 | Começar limpo e portar da Checkpoint Geek só o Pix, o webhook, a proteção de estoque, os estados do pedido, a expiração e o limite de requisições | Consequência da decisão 20: as telas, as entidades e o login são outros; o que vale levar são os padrões já testados | Gabriel | 2026-12-01 | — |
+| 22 | Mantidas na revisão de arquitetura: chat a cada 4 s (14), kit como `item` com estoque próprio (15), Cubeship no lançamento (16) e a rotina interna de expiração do Pix | São baratas de trocar depois e bastam no volume previsto; tempo real, fila e outro servidor só resolvem problema de perto de 100 vezes o volume | Gabriel | 2026-12-01 | `c-arquitetura/10-volume-e-desempenho` |
+| 23 | Pix atrás de uma peça trocável (`criarPix`, `buscarPagamento`); o pedido guarda `provedor` + `idNoProvedor`. Ler os termos do Mercado Pago **antes da fase 3**, não na fase 6 | O Mercado Pago pode recusar item virtual de jogo; trocar por Asaas ou Efí passa a mexer em um arquivo | Gabriel | 2026-12-01 | — |
+| 24 | Aviso fora do site: pedido pago → mensagem no Discord da Neru | Ninguém fica olhando a página do pedido; vale mais que tempo real no chat. O canal é confirmado na pergunta 15 | Gabriel | 2026-12-01 | — |
+| 25 | Produção separada do itodev: banco próprio, backup diário fora do servidor e teste de restauração antes de abrir | O itodev é apagado e recarregado à vontade; produção tem dinheiro de verdade num servidor único | Gabriel | 2026-12-01 | `c-arquitetura/11-custo-e-hospedagem` |
+| 26 | Teste de carga na fase 6: 500 pessoas ao mesmo tempo (10 vezes o pico) no itodev | Trocar a estimativa de capacidade por um número medido | Gabriel | 2026-12-01 | `c-arquitetura/10-volume-e-desempenho` |
 
 ## A confirmar
 | Suposição | Quem confirma | O que fica bloqueado |
 |---|---|---|
 | Domínio (ex.: lojinhadocafezin.com.br) | Gabriel / Café | Login Discord/Google em produção (as URLs de retorno dependem do domínio) |
 | Conta do Mercado Pago em nome de quem (CPF ou CNPJ da Café) | Café | Pix real em produção (o itodev usa o sandbox) |
-| ⚠️ O Mercado Pago aceita venda de itens virtuais de jogo nessa conta | Gabriel (ler os termos do MP) | Produção. Se não aceitar, trocar o provedor do Pix (Asaas, Efí) |
+| ⚠️ O Mercado Pago aceita venda de itens virtuais de jogo nessa conta | Gabriel (ler os termos do MP) **antes da fase 3** (decisão 23) | A fase 3 e a produção. Se não aceitar, a fase 3 já nasce com outro provedor do Pix (Asaas, Efí) |
+| As peças de um kit também são vendidas soltas? (pergunta 17) | Café | Nada na demo. Se forem vendidas com o mesmo estoque, a decisão 15 muda: vender o kit passa a baixar o estoque das peças |
+| O Better Auth traz o Discord pronto (só confirmado num guia de terceiros, não na documentação oficial) | Quem executa a fase 2 | Nada: se não trouxer, o Discord entra como OAuth genérico |
+| Onde o Cubeship guarda o backup do banco, e como mandar uma cópia para fora do servidor | Gabriel | Abrir a produção (decisão 25) |
+| Tempo de build e memória do app sem o Payload | Quem executa a fase 1 | Nada: só ajusta a tabela de custo |
 | ⚠️ Risco de a 7road proibir a venda por dinheiro real (não confirmado na pesquisa) | Café | Texto dos termos ("Ligação com o DDTank") |
 | Perguntas 1 a 12 já enviadas (prazo, mínimo, Pix, nick errado, quem marca entregue, horário, rodapé, links, termos, login, itens, vendas da semana) | Café | Nada: o site sai com o padrão editável (decisão 11) |
 | Lista real de itens, preços e fotos | Café | Só a carga de dados da produção (a demo usa os itens do protótipo) |
 | A vendedora vê o e-mail do comprador? | Café | Permissão em `pedidos` (pode ficar oculto até ela responder) |
-| Aviso de pedido novo para a Neru: e-mail, Discord ou só no painel | Café | Notificação (fica só no painel até a resposta) |
+| Aviso de pedido novo para a Neru: e-mail, Discord ou só no painel | Café | Só o canal. O padrão é o Discord (decisão 24), até ela responder a pergunta 15 |
 | Volume (50 a 500 pedidos por mês) | Café | Nada agora; muda a hospedagem se for bem maior |
 
 ## Perguntas ao cliente
@@ -209,6 +260,10 @@ As perguntas 1 a 12 já foram enviadas em 26/11 (`docs/mensagem-cafe-pendencias.
 16. Você precisa ver o e-mail de quem comprou?
    A) Não, o nome do Discord e o nick bastam (recomendo)
    B) Sim
+17. As peças de um kit (ex.: a Roupa do Kit Bakufu) também são vendidas sozinhas na loja?
+   A) Não, só dentro do kit
+   B) Sim, e é o mesmo estoque (se vender o kit, a peça solta acaba)
+   C) Sim, mas o estoque do kit é separado
 ```
 
 ## Fora do escopo
@@ -221,10 +276,10 @@ As perguntas 1 a 12 já foram enviadas em 26/11 (`docs/mensagem-cafe-pendencias.
 
 ## Custo para manter
 **O que precisa rodar:**
-- o app (Next.js + Payload; usa 1 a 2 GB de RAM; o build pede 4 a 8 GB);
-- Postgres (menos de 5 GB);
-- imagens (menos de 5 GB, armazenamento S3 compatível);
-- backup diário do banco;
+- o app (Next.js, sem Payload). Com o Payload eram 1 a 2 GB de RAM e 4 a 8 GB no build; sem ele deve cair, mas **ainda não foi medido**;
+- Postgres (menos de 5 GB), com um banco para o itodev e outro para a produção (decisão 25);
+- imagens (menos de 5 GB, armazenamento S3 compatível, ainda a criar);
+- backup diário do banco, guardado fora do servidor, com teste de restauração (decisão 25);
 - domínio;
 - e-mail transacional (menos de 3 mil por mês);
 - a rotina de expiração do Pix (dentro do app);
@@ -248,11 +303,15 @@ As perguntas 1 a 12 já foram enviadas em 26/11 (`docs/mensagem-cafe-pendencias.
 
 **Terceira opção: o Cubeship que já está no ar.**
 - A demo da Checkpoint Geek roda nele (IP 5.189.167.204, provavelmente um VPS da Contabo, ❓ a confirmar).
+- **Conferido em 2026-12-01:** um servidor só, com 6 núcleos, 12,5 GB de RAM (cerca de 5,5 GB em uso) e 207 GB de disco, dividido com outros 6 projetos.
 - Colocar a Lojinha no mesmo servidor custa quase nada a mais enquanto couber.
+- **Custo novo da decisão 25:** um lugar fora do servidor para o backup diário (por exemplo, o Object Storage da tabela, a partir de €2,49). O preço final depende de onde o Gabriel guardar.
 - **Contras:**
   - não tem cron (resolvido com a rotina dentro do app);
   - o servidor fica fora do Brasil;
-  - o deploy é manual, cerca de 7 minutos por build.
+  - o deploy é manual, cerca de 7 minutos por build (medido com o Payload);
+  - é um servidor único, dividido: se ele cai, a loja cai junto com os outros projetos;
+  - não tem armazenamento de arquivos configurado.
 
 **Prós e contras para este projeto:**
 - **Contabo:**
@@ -265,7 +324,7 @@ As perguntas 1 a 12 já foram enviadas em 26/11 (`docs/mensagem-cafe-pendencias.
   - custa de 2 a 6 vezes mais, a saída de dados em São Paulo é cara, e há mais dependência da AWS (lock-in).
 - **Risco de ficar fora do ar:** parecido nos dois no volume previsto. O ponto fraco é um servidor único sem backup testado, então o backup diário precisa ter um teste de restauração.
 
-**Recomendação:** itodev e o lançamento no Cubeship/Contabo que já existe, com custo marginal quase zero e lançamento mais rápido. Mudar para a AWS São Paulo quando passar de cerca de 1.000 pedidos por mês ou se a velocidade no Brasil incomodar. O app fica igual nos dois, porque é Docker + Postgres.
+**Recomendação (confirmada na revisão de arquitetura, decisões 22 e 25):** itodev e o lançamento no Cubeship/Contabo que já existe, com custo marginal quase zero e lançamento mais rápido. A produção fica separada do itodev, com banco próprio e backup fora do servidor. Mudar para a AWS São Paulo quando passar de cerca de 1.000 pedidos por mês ou se a velocidade no Brasil incomodar. O app fica igual nos dois, porque é Docker + Postgres.
 
 **Fontes (acessadas em 2026-12-01):**
 - Contabo: https://contabo.com/en/vps/, https://contabo.com/en/object-storage/ e https://contabo.com/en/auto-backup/
@@ -275,4 +334,6 @@ As perguntas 1 a 12 já foram enviadas em 26/11 (`docs/mensagem-cafe-pendencias.
 **Quando revisar:**
 - ao passar de cerca de 1.000 pedidos por mês;
 - quando o build passar a rodar no servidor de produção;
-- quando a Café abrir vagas para outros vendedores.
+- quando a Café abrir vagas para outros vendedores;
+- depois do teste de carga da fase 6 (decisão 26);
+- quando o app sem o Payload tiver o build e a memória medidos.
