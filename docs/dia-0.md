@@ -1,6 +1,6 @@
 # Dia 0 · Lojinha do Cafezin
 
-Data: 2026-12-01 · Tamanho: **G** · Status: **aprovado (Gabriel, 2026-12-01)** · Arquitetura revista e fechada no mesmo dia (decisões 19 a 26) · Respostas da Café às perguntas 1 a 22 registradas em 2026-12-01 (decisões 31 a 47)
+Data: 2026-12-01 · Tamanho: **G** · Status: **aprovado (Gabriel, 2026-12-01)** · Arquitetura revista e fechada no mesmo dia (decisões 19 a 26) · Respostas da Café às perguntas 1 a 28 registradas em 2026-12-01 (decisões 31 a 53)
 
 > Repositório privado (`Kaina-Ribeiro/lojinha-do-cafezin`): todas as seções ficam aqui.
 
@@ -34,7 +34,7 @@ Loja online de itens do DDTank (servidor DD Clássico), da Café (nick Neru). O 
 | Item | Algo do jogo à venda (cupons, pérola, pet…), vendido por unidade ou pacote | `items` |
 | Kit | Um item feito de várias peças (Roupa, Chapéu, Arma), vendido junto por um preço menor. Cada peça é também um item vendido sozinho, com o mesmo estoque (decisão 45) | `items` com `kind = 'kit'` e `kit_pieces` |
 | Servidor do jogo | Um servidor do DDTank (na v1, só o DD Clássico). Cada item e cada pedido pertence a um. No texto é sempre "servidor do jogo", para não confundir com a máquina onde o site roda | `game_servers` |
-| Categoria | Cupons, Pérolas, Pets, Figuras, Armas, Pedras, Evolução, Cartas, Kits | `categories` |
+| Categoria | Cupons, Pérolas, Pets, Figuras, Armas, Pedras, Evolução, Cartas, Kits e Roupas (a décima, para a Roupa e o Chapéu vendidos sozinhos; decisão 51) | `categories` |
 | Qualidade | Comum, Raro, Excelente, Épico (cor do nome e do aro) | `quality` (lista fixa) |
 | Nível | "Nv. 4" de pérolas e itens com nível | `level` |
 | Vendedor | Quem anuncia e entrega (na v1, só a Neru) | `sellers` |
@@ -71,13 +71,13 @@ erDiagram
 | `servidores` | Os servidores do jogo onde a loja vende | `nome` ("DD Clássico"), `slug`, `ativo`, `ordem` | 1:N itens; 1:N pedidos |
 | `ultimos_nicks` | O último nick do comprador em cada servidor do jogo, para preencher o checkout | `usuario` + `servidor` (únicos juntos), `nick` | N:1 usuário, N:1 servidor |
 | `vendedores` | Perfil de quem vende | `nome` ("Neru"), `usuario`, `ativo` | 1:N itens; 1:N pedidos |
-| `categorias` | As 9 categorias e o ícone | `nome`, `slug`, `icone`, `ordem` | 1:N itens |
-| `items` | Item ou kit à venda | `tipo` (item · kit), `servidor`, `vendedor`, `categoria`, `nome`, `slug` (único dentro do servidor), `qualidade`, `nivel`, `atributos[]` (rótulo, valor), `unidadeVenda` ("pacote com 1.000", "unidade"), `precoCentavos`, `estoque` (só de item; o do kit é calculado pelas peças), `imagem`, `ativo` | N:1 servidor, N:1 vendedor, N:1 categoria; 1:N peças do kit |
+| `categorias` | As 9 categorias do protótipo, mais "Roupas" (decisão 51), e o ícone de cada uma | `nome`, `slug`, `icone`, `ordem` | 1:N itens |
+| `items` | Item ou kit à venda | `tipo` (item · kit), `servidor`, `vendedor`, `categoria`, `nome`, `slug` (único dentro do servidor), `qualidade`, `nivel`, `atributos[]` (rótulo, valor), `unidadeVenda` ("pacote com 1.000", "unidade"), `precoCentavos`, `estoque` (só de item; o do kit é calculado pelas peças), `imagem`, `ativo`, `posicaoNoRanking` (vazia, ou a posição que a dona escolheu; decisão 52) | N:1 servidor, N:1 vendedor, N:1 categoria; 1:N peças do kit |
 | `pecas_do_kit` | Quais itens formam um kit (decisão 45) | `kit` (item do tipo kit), `peca` (item do tipo item, do mesmo servidor do jogo), `papel` (Roupa · Chapéu · Arma), `ordem`; `kit` + `peca` únicos juntos | N:1 kit, N:1 peça |
 | `pedidos` | Uma compra | `numero` (sequencial, ex.: 1187), `comprador`, `vendedor`, `servidor` (copiado do item), `item` + **cópia** do nome, preço e imagem no momento da compra, `quantidade`, `totalCentavos`, `nick`, `nivel20ConfirmadoEm`, `termosAceitos` (versão + data), `status`, `pagamento` (`provedor`, `idNoProvedor`, `qrCode`, `copiaECola`, `expiraEm`, `pagoEm`), `enviadoEm`, `entregueEm` | N:1 usuário, N:1 item, N:1 vendedor, N:1 servidor, 1:N mensagens, 0..1 avaliação |
 | `mensagens` | Chat do pedido | `pedido`, `autor` (comprador · vendedor · sistema), `texto`, `criadaEm`, `lidaPeloOutroEm` | N:1 pedido |
 | `avaliacoes` | Estrelas e comentário | `pedido` (único), `item`, `comprador`, `estrelas` (1 a 5), `comentario`, `visivel` | 1:1 pedido |
-| `configuracoes` (global) | Textos e regras que a dona muda sem programador | `prazoEntregaTexto`, `valorMinimoCentavos`, `prazoPixMinutos`, `horarioAtendimento`, `whatsappUrl`, `discordUrl`, `dadosLegais` (razão social, CNPJ/CPF, cidade, e-mail), `termos`, `reembolso`, `privacidade` (texto + versão + data) | — |
+| `configuracoes` (global) | Textos e regras que a dona muda sem programador | `prazoEntregaTexto`, `valorMinimoCentavos`, `prazoPixMinutos`, `confirmacaoAutomaticaDias`, `horarioAtendimento`, `avisoForaDoHorario`, `whatsappUrl`, `discordUrl`, `dadosLegais` (razão social, CNPJ/CPF, cidade, e-mail), `termos`, `reembolso`, `privacidade` (texto + versão + data) | — |
 
 **Login (decisão 20):** as tabelas de sessão e de contas ligadas (Discord, Google) são as do Better Auth. `discordId` e `googleId` passam a morar nelas; `usuarios` guarda o papel. O desenho exato fica na fase 2.
 
@@ -92,7 +92,7 @@ erDiagram
 - "Separado R$ 90,00" é a soma dos preços das peças, e "No kit R$ 69,99" é o preço do kit;
 - o kit continua sendo um `item` com `tipo = kit`: checkout, Pix e pedido seguem um caminho só.
 
-Onde as peças soltas aparecem na loja e o preço de cada uma estão em A confirmar (pergunta 26).
+As peças soltas aparecem nas categorias "Roupas" (Roupa e Chapéu) e "Armas" (Arma), decisão 51. O preço de cada peça ainda não chegou (A confirmar).
 
 **Pode ter mais de um?**
 - Itens num pedido: **não**. É um item ou kit por pedido, com quantidade, porque o protótipo aprovado não tem carrinho. Se o carrinho vier depois, o pedido ganha uma lista de linhas.
@@ -120,8 +120,10 @@ Onde as peças soltas aparecem na loja e o preço de cada uma estão em A confir
 |---|---|---|
 | `valorMinimoCentavos` | 500 (R$ 5,00) | ✅ decisão 32 |
 | `prazoPixMinutos` | 15 | ✅ decisão 33 |
-| `prazoEntregaTexto` | até 30 minutos dentro do horário de atendimento | ⏳ o texto exato para fora do horário é a pergunta 23 |
-| `horarioAtendimento` | das 9h às 23h | ⏳ "todos os dias" é suposição (pergunta 24) |
+| `prazoEntregaTexto` | "Entrega em até 30 minutos, das 9h às 23h. Fora desse horário, a partir das 9h." | ✅ decisão 48 |
+| `horarioAtendimento` | todos os dias, das 9h às 23h, com fim de semana e feriado | ✅ decisão 49 |
+| `avisoForaDoHorario` | "Respondemos a partir das 9h" | ⚠️ decisão 49: a Café mandou uma letra só para as duas partes da pergunta 24; assumido A nas duas |
+| `confirmacaoAutomaticaDias` | 3 | ✅ decisão 50 |
 | `dadosLegais` | razão social "50.154.862 IGOR CARVALHO DE LIMA" · CNPJ 50.154.862/0001-47 · Rio de Janeiro · equipe@lojinhadocafezin.com.br | ✅ decisão 37 |
 | `whatsappUrl`, `discordUrl` | — | ❌ a Café ainda não mandou (pergunta 8) |
 | `termos`, `reembolso`, `privacidade` | — | ⏳ a Café escreve e manda (decisão 38) |
@@ -150,7 +152,7 @@ stateDiagram-v2
   aguardando_pagamento --> pago: webhook do Mercado Pago confirma
   aguardando_pagamento --> expirado: prazo do Pix acaba (devolve o estoque uma vez)
   pago --> enviado: vendedor marca "Enviado no correio do jogo"
-  enviado --> entregue: comprador clica em "Confirmar que recebi" (a dona pode marcar, como suporte)
+  enviado --> entregue: comprador clica em "Confirmar que recebi", ou sozinho depois de 3 dias (a dona pode marcar, como suporte)
   pago --> cancelado: dona cancela e reembolsa
   enviado --> cancelado: dona cancela e reembolsa
   entregue --> [*]
@@ -161,7 +163,7 @@ stateDiagram-v2
 - A mudança é condicional ao estado atual (`UPDATE … WHERE status = 'aguardando_pagamento'`). Assim, pagar e expirar ao mesmo tempo nunca acontecem os dois: a lição do estoque que voltava duas vezes na Checkpoint Geek.
 - A avaliação só abre em `entregue`.
 - **Pix pago depois de expirado** (decisão 18): se ainda há estoque, reserva de novo e o pedido vai para `pago`. Se não há, vai para `pago_sem_estoque`, que só a dona vê, com um alerta no painel para reembolsar.
-- Quem marca "entregue" é o comprador, em "Confirmar que recebi" (decisão 35). A vendedora não marca. A dona continua podendo marcar como suporte [proposta do Gabriel, a Café não pediu]. O que acontece se o comprador nunca clicar está em A confirmar (pergunta 25).
+- Quem marca "entregue" é o comprador, em "Confirmar que recebi" (decisão 35). A vendedora não marca. A dona continua podendo marcar como suporte [proposta do Gabriel, a Café não pediu]. Se o comprador não clicar, o pedido vira `entregue` sozinho 3 dias depois de `enviadoEm` (decisão 50), pela mesma rotina interna que expira o Pix, com uma mensagem de sistema no chat. A avaliação abre do mesmo jeito.
 - **Nick errado** (decisão 34): se o comprador avisar antes do envio, a loja corrige; depois de enviado, não há reembolso. Como a correção é feita no painel está em A confirmar.
 
 ## Regras de tempo e dinheiro
@@ -177,7 +179,7 @@ stateDiagram-v2
 
 ## Volume e velocidade
 A Café vende hoje até 50 por mês, pelo Discord e pelo WhatsApp (respostas 20 e 21, 2026-12-01). A faixa de 50 a 500 pedidos por mês abaixo continua como teto de planejamento: o site nasce com folga.
-- **Ranking da home (decisão 40):** "vendas na semana" e "subiu ou desceu" são de verdade, contados pelos pedidos pagos do site nos últimos 7 dias contra os 7 dias anteriores. Sai de uma consulta em `pedidos`, sem tabela nova.
+- **Ranking da home (decisões 40 e 52):** "vendas na semana" e "subiu ou desceu" são de verdade, contados pelos pedidos pagos do site nos últimos 7 dias contra os 7 dias anteriores. Sai de uma consulta em `pedidos`, sem tabela nova. Enquanto não há vendas, aparecem os itens que a dona escolheu (`posicaoNoRanking`). [proposta do Gabriel para a mistura: os itens com venda na semana vêm primeiro, e as posições que sobram são preenchidas pelos escolhidos, na ordem dela]
 - **Em 1 ano (no teto):** cerca de 6 mil pedidos, 60 mil mensagens de chat, 300 itens e 3 mil usuários.
 - **Pico:** 50 pessoas ao mesmo tempo, por exemplo num lançamento.
 - **Metas:**
@@ -284,6 +286,12 @@ O que quebra primeiro:
 | 45 | As peças de um kit também são vendidas sozinhas, com o mesmo estoque: vendeu o kit, a peça solta acaba (pergunta 17B). **Muda as decisões 15 e 22:** o kit deixa de ter estoque próprio, e cada peça passa a ser um item (ver "Kit e estoque" no Modelo de dados) | Resposta da Café. O desenho no modelo de dados é do Gabriel | Café (a regra) · Gabriel (aprovar o modelo) | 2026-12-01 | `a-modelagem/02-relacoes` |
 | 46 | No servidor novo do DDTank a loja vende os mesmos itens, com estoque e preço separados por servidor (pergunta 18A), e com as mesmas regras do DD Clássico: nível 20, prazo de entrega e valor mínimo (pergunta 19A). Confirma a decisão 27; `configuracoes` continua global | — | Café | 2026-12-01 | `a-modelagem/02-relacoes` |
 | 47 | Os termos partem de que o DDTank não tem regra contra vender item por dinheiro real: a Café informa que não tem e que nunca deu problema (pergunta 22A). **Não conferido** nos termos da 7road | — | Café | 2026-12-01 | — |
+| 48 | Texto do prazo de entrega: "Entrega em até 30 minutos, das 9h às 23h. Fora desse horário, a partir das 9h." (pergunta 23A) | Fecha a decisão 31 | Café | 2026-12-01 | `a-modelagem/04-dado-vs-codigo` |
+| 49 | O atendimento das 9h às 23h vale todos os dias, com fim de semana e feriado. Fora desse horário o chat mostra "Respondemos a partir das 9h" (pergunta 24A). ⚠️ A pergunta tinha duas partes e veio uma letra só: assumido A nas duas | — | Café | 2026-12-01 | — |
+| 50 | Pedido enviado e não confirmado vira "entregue" sozinho depois de 3 dias (pergunta 25A) | Senão o pedido fica aberto para sempre | Café | 2026-12-01 | `a-modelagem/07-estados` |
+| 51 | Peças do kit vendidas sozinhas: a Arma aparece em "Armas"; a Roupa e o Chapéu, numa categoria nova, "Roupas" (pergunta 26A). A loja passa a ter 10 categorias | — | Café | 2026-12-01 | `a-modelagem/04-dado-vs-codigo` |
+| 52 | No lançamento, sem vendas, o ranking "Mais vendidos" mostra os itens que a dona escolher, até ter vendas (pergunta 27A) | O ranking de verdade (decisão 40) começa vazio | Café | 2026-12-01 | — |
+| 53 | O apontamento do domínio na HostGator é feito pela Café, com um passo a passo do Gabriel (pergunta 28A). Ninguém passa a senha da HostGator | — | Café | 2026-12-01 | — |
 
 ## A confirmar
 | Suposição | Quem confirma | O que fica bloqueado |
@@ -291,54 +299,29 @@ O que quebra primeiro:
 | ⚠️ O Mercado Pago aceita venda de itens virtuais de jogo numa conta de MEI | Gabriel (ler os termos do MP) **antes da fase 3** (decisão 23) | A fase 3 e a produção. Se não aceitar, a fase 3 já nasce com outro provedor do Pix (Asaas, Efí) |
 | A Café abre a conta do Mercado Pago no CNPJ (decisão 41) e passa as credenciais de produção | Café, com o checklist do Gabriel antes da fase 3 | Pix real em produção (o itodev usa o sandbox) |
 | Pix de 15 minutos com cobrança de 30 no Mercado Pago (decisão 33): aceitar o intervalo ou cancelar a cobrança no provedor quando o pedido expira | Gabriel, na fase 3 | Nada na demo. Define um detalhe da tarefa 3.4 |
-| Texto do prazo de entrega para pedido pago fora do horário, e o que é "horário comercial" (pergunta 23) | Café | Só o texto de `prazoEntregaTexto`; o padrão cita "até 30 minutos, das 9h às 23h" |
-| O atendimento das 9h às 23h vale todos os dias? E o aviso do chat fora do horário (pergunta 24) | Café | Só o texto do horário e o aviso do chat |
-| O comprador recebe e nunca clica em "Confirmar que recebi" (pergunta 25) | Café | Nada na demo. Sem regra, o pedido fica em "enviado" e a avaliação não abre |
-| Peças do kit vendidas sozinhas: em qual categoria aparecem e o preço de cada uma (pergunta 26). Não existe categoria para Roupa e Chapéu | Café | Mostrar as peças soltas na loja. Até lá, as 3 peças do Kit Bakufu entram no seed como itens inativos, a R$ 30,00 cada [valor inventado para a demo: soma os R$ 90,00 do protótipo] |
-| Ranking no lançamento, quando o site ainda não tem vendas (pergunta 27) | Café | Nada na demo (o seed cria pedidos de exemplo). Define a home no primeiro dia |
+| Texto da mensagem de sistema quando o pedido vira entregue sozinho (decisão 50). Não está no protótipo | Gabriel | Nada até a fase 4 (chat) |
+| Preço de cada peça do kit vendida sozinha (segunda parte da pergunta 26, sem resposta) | Café | Vender as peças soltas. Até lá, as 3 peças do Kit Bakufu ficam no seed como itens inativos, a R$ 30,00 cada [valor inventado para a demo: soma os R$ 90,00 do protótipo] |
+| Ícone e posição da categoria "Roupas" (decisão 51). Não está no protótipo nem no design system | Gabriel (aprovar no protótipo) | Mostrar a categoria na loja. Até lá ela existe no banco e fica escondida [proposta: categoria sem item ativo não aparece] |
+| Ranking com item escolhido pela dona (decisão 52): o que a linha mostra no lugar de "vendas na semana" e de "subiu ou desceu", e a regra de mistura com os itens vendidos. Não está no protótipo | Gabriel | Nada na demo (o seed cria pedidos de exemplo). Define a home no primeiro dia |
 | Como a loja corrige um nick errado antes do envio (decisão 34): botão no painel ou só combinando pelo chat. Não há prancheta para isso | Gabriel | Nada até a fase 4 (painel) |
 | Links do WhatsApp e do Discord da loja (pergunta 8, sem resposta) | Café | Os botões do rodapé em produção |
 | Textos de termos, reembolso e privacidade, que a Café vai escrever (decisão 38) | Café | Abrir a produção. A demo usa um texto de exemplo marcado como exemplo |
 | Lista real de itens, preços e fotos (pergunta 11: "será anexado") | Café | Só a carga de dados da produção (a demo usa os itens do protótipo) |
 | Canal do Discord que recebe o aviso de pedido pago (decisão 43): a Café cria o webhook do canal | Café, com o checklist do Gabriel antes da fase 3 | Só o aviso em produção |
-| Acesso ao painel da HostGator para apontar o domínio para o Cubeship (pergunta 28) | Café | Abrir a produção e o login Discord/Google em produção (as URLs de retorno dependem do domínio) |
+| Passo a passo do apontamento na HostGator para a Café (decisão 53) | Gabriel, na fase 6, quando o endereço do Cubeship de produção existir | Abrir a produção e o login Discord/Google em produção (as URLs de retorno dependem do domínio) |
 | O Better Auth traz o Discord pronto (só confirmado num guia de terceiros, não na documentação oficial) | Quem executa a fase 2 | Nada: se não trouxer, o Discord entra como OAuth genérico |
 | Onde o Cubeship guarda o backup do banco, e como mandar uma cópia para fora do servidor | Gabriel | Abrir a produção (decisão 25) |
 | ✅ Tempo de build e memória do app sem o Payload, medidos em 2026-12-01 na base vazia (tarefa 1.1): `pnpm build` em cerca de 10 s com pico de 1,5 GB de RAM; imagem Docker de 386 MB, construída em 29 s sem cache; app parado com cerca de 45 MB de RAM | Medido na tarefa 1.1 | Nada. Medir de novo na fase 6, com as telas prontas |
 | Tela de troca de servidor: seletor no cabeçalho, servidor no endereço e "Entrega no servidor …" no checkout | Gabriel (aprovar a prancheta no protótipo) | Abrir o segundo servidor. Nada na v1 |
 
 ## Perguntas ao cliente
-As perguntas 1 a 22 foram respondidas em 2026-12-01 (decisões 31 a 47). Ficaram sem resposta a 8 (links), a 11 (lista de itens, "será anexado") e a segunda parte da 6 e da 20. Mensagem pronta para o WhatsApp com o que falta:
+As perguntas 1 a 28 foram respondidas em 2026-12-01 (decisões 31 a 53). Não há pergunta aberta. Falta a Café mandar quatro coisas; mensagem pronta para o WhatsApp:
 
 ```
-Valeu pelas respostas! 🙌 Já fechei quase tudo. Faltam só estas, pode responder com as letras de novo:
-
-23. Pedido pago fora do horário (de madrugada, por exemplo). O site promete o quê?
-   A) "Entrega em até 30 minutos, das 9h às 23h. Fora desse horário, a partir das 9h." (recomendo)
-   B) outro texto (me fala)
-24. O atendimento das 9h às 23h é todo dia, com fim de semana e feriado?
-   A) sim  B) não (me fala os dias)
-   E no chat, fora desse horário:
-   A) aparece "Respondemos a partir das 9h"  B) não aparece nada
-25. Se a pessoa receber o item e não clicar em "Confirmar que recebi", o pedido:
-   A) vira "entregue" sozinho depois de 3 dias (recomendo: senão fica aberto para sempre)
-   B) fica aberto até você marcar
-   C) outro prazo (me fala)
-26. As peças do kit vendidas sozinhas (Roupa, Chapéu, Arma): a Arma vai em "Armas". A Roupa e o Chapéu aparecem onde?
-   A) numa categoria nova, "Roupas" (recomendo)
-   B) dentro de "Kits"
-   C) outra (me fala)
-   E me manda o preço de cada peça sozinha.
-27. No dia do lançamento o site ainda não tem vendas, então o ranking "Mais vendidos" começa vazio. Até ter vendas:
-   A) você escolhe os itens que aparecem ali (recomendo)
-   B) a parte do ranking fica escondida
-28. O endereço lojinhadocafezin.com.br está na HostGator. Para ligar o site nele, alguém precisa criar um apontamento lá:
-   A) eu te mando o passo a passo e você faz, leva 2 minutos (recomendo)
-   B) você me passa o acesso da HostGator
-
-E ainda falta me mandar:
+Fechado, valeu! 🙌 Agora só falta você me mandar:
 - os links do WhatsApp e do Discord da loja
 - a lista dos itens com o preço de cada um (pode ser print do jogo)
+- o preço de cada peça do kit sozinha (Roupa, Chapéu e Arma)
 - os textos de termos, reembolso e privacidade, quando estiverem prontos
 ```
 
