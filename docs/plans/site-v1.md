@@ -70,11 +70,12 @@
   - todo item e todo pedido tem um servidor do jogo (tabela `game_servers`; na v1, só o DD Clássico);
   - toda consulta de itens filtra por `getCurrentGameServer()`: nunca liste itens sem ele;
   - a v1 **não** tem tela de troca nem mostra o nome do servidor: nada muda no visual aprovado.
-- **Itens pendentes com a Café** (prazo, mínimo, prazo do Pix, horário, rodapé, termos):
+- **Valores da loja** (respondidos pela Café em 2026-12-01; dia 0, decisões 31 a 37):
   - leia de `getSettings()`, nunca fixe no código;
-  - o padrão do seed: prazo do Pix 30 min, valor mínimo R$ 5,00 (500 centavos), "Prazo de entrega: até 2 horas", horário "todos os dias, das 9h às 23h", rodapé sem CNPJ até ser preenchido.
+  - o padrão do seed: prazo do Pix 15 min, valor mínimo R$ 5,00 (500 centavos), prazo de entrega "até 30 minutos, das 9h às 23h", horário "das 9h às 23h" e o rodapé com os dados do MEI do dia 0 (decisão 37). Os links do WhatsApp e do Discord e os textos legais ainda não chegaram: ficam vazios ou com texto de exemplo marcado como exemplo.
 - **Tema:** abre claro; o sol/lua troca `data-theme`. Nada de corpo todo escuro no claro, site marrom, neon, cara de bet ou visual infantil.
-- **Kit:** a animação aprovada do Kit não muda.
+- **Kit:** a animação aprovada do Kit não muda. As peças do kit são itens comuns e o kit não tem estoque próprio (dia 0, decisão 45): o que resta do kit é o menor estoque entre as peças, e vender o kit baixa o estoque de cada peça.
+- **Entregue:** só o comprador marca, em "Confirmar que recebi" (decisão 35). A vendedora marca só "enviado"; a dona pode marcar como suporte.
 - **Responsivo:** conferir 375, 768, 1024 e 1440 nos dois temas, sem rolagem lateral, com foco visível e "reduzir movimento" respeitado.
 - **Git:**
   - branch por tarefa, PR para `release/v0.1`;
@@ -156,16 +157,16 @@ Os nomes que as outras fases usam são estes (em inglês, decisão 28); não mud
 - **Teste:** CI verde com um teste "smoke": o app sobe com o banco vazio e `/api/health` responde 200.
 
 **1.2 Tabelas** conforme a tabela "Modelo de dados" do dia 0, com estes nomes exatos:
-- `users`, `game_servers` (os servidores do jogo, decisão 27), `sellers`, `categories`, `items` (inclui `kind: 'item' | 'kit'`), as peças do kit numa tabela filha de `items`, e `settings` (uma linha só);
+- `users`, `game_servers` (os servidores do jogo, decisão 27), `sellers`, `categories`, `items` (inclui `kind: 'item' | 'kit'`), `kit_pieces` (liga um kit às suas peças, que são itens comuns do mesmo servidor do jogo; decisão 45), e `settings` (uma linha só);
 - todo item tem `gameServerId`, e o `slug` é único dentro do servidor;
 - `quality` é uma lista fixa: `common`, `rare`, `excellent`, `epic`.
 - Escreva a migração com o drizzle-kit.
 - `features/media/server/images.ts`: envio para o armazenamento S3 com miniaturas (sharp). ⚠️ O Cubeship ainda não tem armazenamento configurado: criar o do itodev entra na fase 6.
-- **Teste:** criar um item e um kit pelo Drizzle; o kit expõe `separatePriceCents` como a soma das peças. Dois itens com o mesmo `slug` convivem em servidores diferentes e, no mesmo servidor, o segundo é recusado.
+- **Teste:** criar um item e um kit pelo Drizzle; o kit expõe `separatePriceCents` como a soma dos preços das peças e o estoque como o menor estoque entre elas (uma peça com estoque 0 deixa o kit esgotado). Dois itens com o mesmo `slug` convivem em servidores diferentes e, no mesmo servidor, o segundo é recusado.
 
 **1.3 Seed** (`pnpm seed`, roda de novo sem duplicar):
 - o servidor do jogo "DD Clássico", a vendedora Neru e as 9 categorias com os ícones do protótipo;
-- os 24 itens da vitrine e o Kit Bakufu Feminino Completo (R$ 69,99, separado R$ 90,00, resta 1), com os dados das pranchetas (imagens em `local/blobs` do protótipo ou baixadas do canvas);
+- os 24 itens da vitrine e o Kit Bakufu Feminino Completo (R$ 69,99, separado R$ 90,00, resta 1), com os dados das pranchetas (imagens em `local/blobs` do protótipo ou baixadas do canvas). As 3 peças do kit (Roupa, Chapéu, Arma) entram como itens inativos, com estoque 1 e R$ 30,00 cada [valor inventado para a demo, soma os R$ 90,00; o preço real é a pergunta 26 do dia 0];
 - a linha de `settings` com os padrões das Regras para todas as fases;
 - as contas `dona@lojinha.test`, `neru@lojinha.test` e `comprador@lojinha.test`, com as senhas no `.env.example` e um login de teste por e-mail e senha que só liga com `DEMO_MODE=1` (local e itodev), nunca em produção.
 
@@ -178,7 +179,7 @@ Os nomes que as outras fases usam são estes (em inglês, decisão 28); não mud
 
 **1.5 Home:**
 - a seção `Main.dc.html` com as regras responsivas aprovadas (até 1199, até 999, até 767) e a `HomeCelular.dc.html` para até 430;
-- os dados vêm do banco: ranking pelos `items` mais vendidos e vitrine;
+- os dados vêm do banco: a vitrine e o ranking de verdade (decisão 40), com "vendas na semana" e "subiu ou desceu" contados pelos pedidos pagos dos últimos 7 dias contra os 7 anteriores. Na fase 1 ainda não existe `orders`: o ranking lê de uma função em `features/catalog/server` que devolve a ordem do seed, e passa a contar pedidos na tarefa 3.2;
 - a animação do Kit é copiada igual.
 - **Teste:** e2e com Playwright em 375 e 1440 (sem rolagem lateral; "Pérolas" filtra a vitrine).
 
@@ -233,13 +234,13 @@ Os nomes que as outras fases usam são estes (em inglês, decisão 28); não mud
 
 **3.3 Checkout** (pranchetas `Checkout` e `CheckoutCelular`, rota `/comprar/[slug]`, exige login):
 - valida o valor mínimo pela configuração, os dois nicks, a caixa do nível 20 e os termos (guarda a versão);
-- reserva o estoque e cria o pedido `awaiting_payment` na mesma transação;
+- reserva o estoque e cria o pedido `awaiting_payment` na mesma transação; num kit, a reserva baixa o estoque de cada peça e a devolução repõe cada uma (decisão 45);
 - guarda o último nick do comprador naquele servidor do jogo (`last_nicks`) e preenche o campo com ele na próxima compra no mesmo servidor.
-- **Testes:** `nicks`, `reserva concorrente` (2 pedidos paralelos para estoque 1: um sucesso, um "Esse item acabou de esgotar") e `valor mínimo`.
+- **Testes:** `nicks`, `reserva concorrente` (2 pedidos paralelos para estoque 1: um sucesso, um "Esse item acabou de esgotar"), `reserva de kit` (um kit e uma peça solta dele em paralelo, com estoque 1: só um passa) e `valor mínimo`.
 
 **3.4 Pix** (pranchetas `Pix` e `PixCelular`, rota `/pedido/[numero]/pix`):
 - QR Code e copia e cola com "Copiar código";
-- contagem até `expiresAt`, com a página consultando o status a cada 4 s;
+- contagem até `expiresAt` (15 minutos, decisão 33), com a página consultando o status a cada 4 s. ⚠️ O Mercado Pago só aceita vencimento de 30 minutos ou mais: a cobrança é criada com 30 e o pedido expira no site em 15. Decidir com o Gabriel se a expiração também cancela a cobrança no provedor;
 - `features/payments/server/index.ts` com `createPixCharge` e `fetchPayment`, e `features/payments/server/mercadopago.ts` como única implementação (portada da Checkpoint Geek). Nenhum outro arquivo fala com o Mercado Pago, fora a rota do webhook;
 - webhook `/api/webhooks/mercadopago` com assinatura conferida, que busca o pagamento pelo `fetchPayment` (nunca confia só no corpo) e chama `transitionOrder`;
 - expiração pela rotina interna (60 s, em `instrumentation.ts`) e por `/api/cron`.
