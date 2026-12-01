@@ -121,6 +121,7 @@ stateDiagram-v2
 - Cada transição grava a data (`pagoEm`, `enviadoEm`, `entregueEm`) e cria uma mensagem de sistema no chat ("Pix aprovado 14:02").
 - A mudança é condicional ao estado atual (`UPDATE … WHERE status = 'aguardando_pagamento'`). Assim, pagar e expirar ao mesmo tempo nunca acontecem os dois: a lição do estoque que voltava duas vezes na Checkpoint Geek.
 - A avaliação só abre em `entregue`.
+- **Pix pago depois de expirado** (decisão 18): se ainda há estoque, reserva de novo e o pedido vai para `pago`. Se não há, vai para `pago_sem_estoque`, que só a dona vê, com um alerta no painel para reembolsar.
 - Quem marca "entregue" está ❓ A confirmar (pergunta 5). O padrão do protótipo é o comprador confirmar, com a dona podendo marcar também.
 
 ## Regras de tempo e dinheiro
@@ -175,6 +176,7 @@ Estimativa minha, ❓ a confirmar com a Café: 50 a 500 pedidos por mês.
 | 15 | Kit é um `item` com `tipo = kit` e peças dentro | Um caminho só para checkout, Pix e pedido | Gabriel | 2026-12-01 | `a-modelagem/01-entidades-e-ids` |
 | 16 | Hospedagem: itodev e lançamento no Cubeship atual; AWS São Paulo acima de ~1.000 pedidos por mês | Custo marginal quase zero, lançamento mais rápido | Gabriel | 2026-12-01 | `c-arquitetura/11-custo-e-hospedagem` |
 | 17 | "Perguntas" públicas na página do item ficam fora da v1 | O chat do pedido cobre as dúvidas | Gabriel | 2026-12-01 | — |
+| 18 | Estado `pago_sem_estoque` para Pix pago depois de expirado, sem estoque | O dinheiro entrou e o item acabou: a dona precisa reembolsar | Gabriel (aprovou o plano) | 2026-12-01 | `a-modelagem/07-estados` |
 
 ## A confirmar
 | Suposição | Quem confirma | O que fica bloqueado |
