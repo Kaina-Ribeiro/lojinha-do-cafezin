@@ -289,9 +289,9 @@ What that means for the foundation:
    folders change.
 4. A slug identifies an item only together with its game server: lookups are always
    `(gameServerId, slug)`.
-5. Settings stay global in v1. If the client says rules differ per game server (open question in
-   the dia 0), they move from `settings` to `game_servers`; `getSettings()` callers are few and
-   all in `server/` folders.
+5. Settings stay global. The client confirmed on 2026-12-01 that the new game server follows the
+   same rules as DD Clássico (dia 0, decision 46). If that ever changes, they move from `settings`
+   to `game_servers`; `getSettings()` callers are few and all in `server/` folders.
 
 ## Left to the builder
 
