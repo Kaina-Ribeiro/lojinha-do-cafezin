@@ -28,7 +28,7 @@
 | Fase | Tarefa | Status |
 |---|---|---|
 | 1 | 1.1 Projeto limpo (Next.js + Drizzle), Postgres e armazenamento no Docker, CI | ⏳ |
-| 1 | 1.2 Tabelas `usuarios`, `vendedores`, `categorias`, `items`, `configuracoes` e o envio de imagens | ⏳ |
+| 1 | 1.2 Tabelas `usuarios`, `servidores`, `vendedores`, `categorias`, `items`, `configuracoes` e o envio de imagens | ⏳ |
 | 1 | 1.3 Seed: Neru, 9 categorias, os 24 itens e o Kit Bakufu do protótipo, uma conta por papel | ⏳ |
 | 1 | 1.4 Tokens, tema claro/escuro, cabeçalho e rodapé | ⏳ |
 | 1 | 1.5 Home (desktop responsiva + celular) | ⏳ |
@@ -65,6 +65,10 @@
   - é um item ou kit por pedido, com quantidade (sem carrinho).
 - **Pagamento:** só Pix. Só `lib/pagamentos/mercadopago.ts` e a rota do webhook falam com o Mercado Pago; o resto do código usa `lib/pagamentos` (decisão 23).
 - **Acesso:** não existe API automática. Toda rota e toda ação do servidor chamam `exigirPapel` ou uma função de `lib/acesso.ts` antes de ler ou gravar.
+- **Servidor do jogo** (decisão 27):
+  - todo item e todo pedido tem um servidor do jogo (tabela `servidores`; na v1, só o DD Clássico);
+  - toda consulta de itens filtra por `getServidorAtual()`: nunca liste itens sem ele;
+  - a v1 **não** tem tela de troca nem mostra o nome do servidor: nada muda no visual aprovado.
 - **Itens pendentes com a Café** (prazo, mínimo, prazo do Pix, horário, rodapé, termos):
   - leia de `getConfiguracoes()`, nunca fixe no código;
   - o padrão do seed: prazo do Pix 30 min, valor mínimo R$ 5,00 (500 centavos), "Prazo de entrega: até 2 horas", horário "todos os dias, das 9h às 23h", rodapé sem CNPJ até ser preenchido.
@@ -113,6 +117,7 @@ Os nomes que as outras fases usam são estes; não mude sem atualizar o plano.
 | `apps/web/src/db/schema.ts` · `apps/web/src/lib/db.ts` | as tabelas do Drizzle · `db` (a conexão) | o banco; as migrações saem do drizzle-kit |
 | `apps/web/src/lib/dinheiro.ts` | `formatarReais(centavos: number): string` | "R$ 18,00" |
 | `apps/web/src/lib/configuracoes.ts` | `getConfiguracoes(): Promise<Configuracoes>` | lê a linha única da tabela `configuracoes`, com cache |
+| `apps/web/src/lib/servidor.ts` | `getServidorAtual(): Promise<Servidor>` | o servidor do jogo em uso; na v1 devolve o único ativo. É o único ponto que muda quando existir a tela de troca |
 | `apps/web/src/lib/auth.ts` | `getUsuarioAtual(): Promise<Usuario \| null>` · `exigirPapel(u: Usuario \| null, papeis: Papel[]): Usuario` (lança 401/403) | sessão do comprador, da vendedora e da dona (Better Auth por baixo) |
 | `apps/web/src/lib/acesso.ts` | `souDona(u)`, `souVendedorDoItem(u, item)`, `souVendedorDoPedido(u, pedido)`, `souCompradorDoPedido(u, pedido)` | funções puras de acesso, usadas por toda rota e ação do servidor |
 | `apps/web/src/lib/imagens.ts` | `salvarImagem(arquivo): Promise<{ chave, largura, altura }>` · `urlDaImagem(chave, tamanho)` | envia para o armazenamento S3 e gera as miniaturas com sharp |
@@ -143,14 +148,15 @@ Os nomes que as outras fases usam são estes; não mude sem atualizar o plano.
 - **Teste:** CI verde com um teste "smoke": o app sobe com o banco vazio e `/api/health` responde 200.
 
 **1.2 Tabelas** conforme a tabela "Modelo de dados" do dia 0, com estes nomes exatos:
-- `usuarios`, `vendedores`, `categorias`, `items` (inclui `tipo: 'item' | 'kit'`), as peças do kit numa tabela filha de `items`, e `configuracoes` (uma linha só);
+- `usuarios`, `servidores` (os servidores do jogo, decisão 27), `vendedores`, `categorias`, `items` (inclui `tipo: 'item' | 'kit'`), as peças do kit numa tabela filha de `items`, e `configuracoes` (uma linha só);
+- todo item tem `servidor`, e o `slug` é único dentro do servidor;
 - `qualidade` é uma lista fixa: `comum`, `raro`, `excelente`, `epico`.
 - Escreva a migração com o drizzle-kit.
 - `lib/imagens.ts`: envio para o armazenamento S3 com miniaturas (sharp). ⚠️ O Cubeship ainda não tem armazenamento configurado: criar o do itodev entra na fase 6.
-- **Teste:** criar um item e um kit pelo Drizzle; o kit expõe `precoSeparadoCentavos` como a soma das peças.
+- **Teste:** criar um item e um kit pelo Drizzle; o kit expõe `precoSeparadoCentavos` como a soma das peças. Dois itens com o mesmo `slug` convivem em servidores diferentes e, no mesmo servidor, o segundo é recusado.
 
 **1.3 Seed** (`pnpm seed`, roda de novo sem duplicar):
-- a vendedora Neru e as 9 categorias com os ícones do protótipo;
+- o servidor do jogo "DD Clássico", a vendedora Neru e as 9 categorias com os ícones do protótipo;
 - os 24 itens da vitrine e o Kit Bakufu Feminino Completo (R$ 69,99, separado R$ 90,00, resta 1), com os dados das pranchetas (imagens em `local/blobs` do protótipo ou baixadas do canvas);
 - a linha de `configuracoes` com os padrões das Regras para todas as fases;
 - as contas `dona@lojinha.test`, `neru@lojinha.test` e `comprador@lojinha.test`, com as senhas no `.env.example` e um login de teste por e-mail e senha que só liga com `DEMO_MODE=1` (local e itodev), nunca em produção.
@@ -188,7 +194,7 @@ Os nomes que as outras fases usam são estes; não mude sem atualizar o plano.
 
 **2.2 Login** (Better Auth com o adaptador do Drizzle):
 - rota `/api/auth/[...all]`; a proteção de `state` contra CSRF é a da biblioteca, e o teste abaixo confere;
-- cria ou acha o usuário pela conta do Discord ou do Google; `usuarios` guarda o papel e o `ultimoNick`;
+- cria ou acha o usuário pela conta do Discord ou do Google; `usuarios` guarda o papel;
 - liga as contas por e-mail só se o e-mail for verificado nos dois (ver Pontos de atenção, 5);
 - sessão em cookie httpOnly, guardada no Postgres;
 - telas `Entrar` e `EntrarCelular`;
@@ -213,14 +219,14 @@ Os nomes que as outras fases usam são estes; não mude sem atualizar o plano.
 - segredos `MP_ACCESS_TOKEN` e `MP_WEBHOOK_SECRET`.
 
 **3.2 Pedidos:**
-- tabela `pedidos` (campos do dia 0, com a cópia do nome, preço e imagem do item, e `provedor` + `idNoProvedor` no pagamento) e número sequencial a partir de 1001;
+- tabela `pedidos` (campos do dia 0, com a cópia do nome, preço e imagem do item, o `servidor` copiado do item, e `provedor` + `idNoProvedor` no pagamento) e número sequencial a partir de 1001;
 - `pedido-estados.ts` com o diagrama do dia 0, mais `pago_sem_estoque`.
 - **Teste:** cada transição válida muda; cada transição inválida devolve `false` sem mudar.
 
 **3.3 Checkout** (pranchetas `Checkout` e `CheckoutCelular`, rota `/comprar/[slug]`, exige login):
 - valida o valor mínimo pela configuração, os dois nicks, a caixa do nível 20 e os termos (guarda a versão);
 - reserva o estoque e cria o pedido `aguardando_pagamento` na mesma transação;
-- guarda `ultimoNick`.
+- guarda o último nick do comprador naquele servidor do jogo (`ultimos_nicks`) e preenche o campo com ele na próxima compra no mesmo servidor.
 - **Testes:** `nicks`, `reserva concorrente` (2 pedidos paralelos para estoque 1: um sucesso, um "Esse item acabou de esgotar") e `valor mínimo`.
 
 **3.4 Pix** (pranchetas `Pix` e `PixCelular`, rota `/pedido/[numero]/pix`):

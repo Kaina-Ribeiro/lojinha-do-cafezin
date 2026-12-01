@@ -32,6 +32,7 @@ Loja online de itens do DDTank (servidor DD Clássico), da Café (nick Neru). O 
 |---|---|---|
 | Item | Algo do jogo à venda (cupons, pérola, pet…), vendido por unidade ou pacote | `items` |
 | Kit | Um item feito de várias peças (Roupa, Chapéu, Arma), vendido junto por um preço menor | `items` com `tipo = 'kit'` e `pecas` |
+| Servidor do jogo | Um servidor do DDTank (na v1, só o DD Clássico). Cada item e cada pedido pertence a um. No texto é sempre "servidor do jogo", para não confundir com a máquina onde o site roda | `servidores` |
 | Categoria | Cupons, Pérolas, Pets, Figuras, Armas, Pedras, Evolução, Cartas, Kits | `categorias` |
 | Qualidade | Comum, Raro, Excelente, Épico (cor do nome e do aro) | `qualidade` (lista fixa) |
 | Nível | "Nv. 4" de pérolas e itens com nível | `nivel` |
@@ -49,6 +50,8 @@ Loja online de itens do DDTank (servidor DD Clássico), da Café (nick Neru). O 
 erDiagram
   USUARIO ||--o{ PEDIDO : "compra"
   VENDEDOR ||--o{ ITEM : "anuncia"
+  SERVIDOR_DO_JOGO ||--o{ ITEM : "tem"
+  SERVIDOR_DO_JOGO ||--o{ PEDIDO : "recebe a entrega"
   CATEGORIA ||--o{ ITEM : "agrupa"
   ITEM ||--o{ PECA_DO_KIT : "kit tem"
   ITEM ||--o{ PEDIDO : "é comprado em"
@@ -60,29 +63,35 @@ erDiagram
 
 | Entidade | Para quê | Campos principais | Relações |
 |---|---|---|---|
-| `usuarios` | Contas de login (comprador, vendedor, dona) | `discordId` (único), `googleId` (único), `email`, `nomeExibicao`, `avatarUrl`, `papel` (comprador · vendedor · dona), `ultimoNick` (para preencher o checkout) | 1:N pedidos; 0..1 vendedor |
+| `usuarios` | Contas de login (comprador, vendedor, dona) | `discordId` (único), `googleId` (único), `email`, `nomeExibicao`, `avatarUrl`, `papel` (comprador · vendedor · dona) | 1:N pedidos; 0..1 vendedor; 1:N últimos nicks |
+| `servidores` | Os servidores do jogo onde a loja vende | `nome` ("DD Clássico"), `slug`, `ativo`, `ordem` | 1:N itens; 1:N pedidos |
+| `ultimos_nicks` | O último nick do comprador em cada servidor do jogo, para preencher o checkout | `usuario` + `servidor` (únicos juntos), `nick` | N:1 usuário, N:1 servidor |
 | `vendedores` | Perfil de quem vende | `nome` ("Neru"), `usuario`, `ativo` | 1:N itens; 1:N pedidos |
 | `categorias` | As 9 categorias e o ícone | `nome`, `slug`, `icone`, `ordem` | 1:N itens |
-| `items` | Item ou kit à venda | `tipo` (item · kit), `vendedor`, `categoria`, `nome`, `slug`, `qualidade`, `nivel`, `atributos[]` (rótulo, valor), `unidadeVenda` ("pacote com 1.000", "unidade"), `precoCentavos`, `estoque`, `imagem`, `pecas[]` (só kit: papel Roupa/Chapéu/Arma, nome, imagem, atributos), `ativo` | N:1 vendedor, N:1 categoria |
-| `pedidos` | Uma compra | `numero` (sequencial, ex.: 1187), `comprador`, `vendedor`, `item` + **cópia** do nome, preço e imagem no momento da compra, `quantidade`, `totalCentavos`, `nick`, `nivel20ConfirmadoEm`, `termosAceitos` (versão + data), `status`, `pagamento` (`provedor`, `idNoProvedor`, `qrCode`, `copiaECola`, `expiraEm`, `pagoEm`), `enviadoEm`, `entregueEm` | N:1 usuário, N:1 item, N:1 vendedor, 1:N mensagens, 0..1 avaliação |
+| `items` | Item ou kit à venda | `tipo` (item · kit), `servidor`, `vendedor`, `categoria`, `nome`, `slug` (único dentro do servidor), `qualidade`, `nivel`, `atributos[]` (rótulo, valor), `unidadeVenda` ("pacote com 1.000", "unidade"), `precoCentavos`, `estoque`, `imagem`, `pecas[]` (só kit: papel Roupa/Chapéu/Arma, nome, imagem, atributos), `ativo` | N:1 servidor, N:1 vendedor, N:1 categoria |
+| `pedidos` | Uma compra | `numero` (sequencial, ex.: 1187), `comprador`, `vendedor`, `servidor` (copiado do item), `item` + **cópia** do nome, preço e imagem no momento da compra, `quantidade`, `totalCentavos`, `nick`, `nivel20ConfirmadoEm`, `termosAceitos` (versão + data), `status`, `pagamento` (`provedor`, `idNoProvedor`, `qrCode`, `copiaECola`, `expiraEm`, `pagoEm`), `enviadoEm`, `entregueEm` | N:1 usuário, N:1 item, N:1 vendedor, N:1 servidor, 1:N mensagens, 0..1 avaliação |
 | `mensagens` | Chat do pedido | `pedido`, `autor` (comprador · vendedor · sistema), `texto`, `criadaEm`, `lidaPeloOutroEm` | N:1 pedido |
 | `avaliacoes` | Estrelas e comentário | `pedido` (único), `item`, `comprador`, `estrelas` (1 a 5), `comentario`, `visivel` | 1:1 pedido |
 | `configuracoes` (global) | Textos e regras que a dona muda sem programador | `prazoEntregaTexto`, `valorMinimoCentavos`, `prazoPixMinutos`, `horarioAtendimento`, `whatsappUrl`, `discordUrl`, `dadosLegais` (razão social, CNPJ/CPF, cidade, e-mail), `termos`, `reembolso`, `privacidade` (texto + versão + data) | — |
 
-**Login (decisão 20):** as tabelas de sessão e de contas ligadas (Discord, Google) são as do Better Auth. `discordId` e `googleId` passam a morar nelas; `usuarios` guarda o papel e o `ultimoNick`. O desenho exato fica na fase 2.
+**Login (decisão 20):** as tabelas de sessão e de contas ligadas (Discord, Google) são as do Better Auth. `discordId` e `googleId` passam a morar nelas; `usuarios` guarda o papel. O desenho exato fica na fase 2.
 
 **Pagamento (decisão 23):** `provedor` + `idNoProvedor` no lugar de um campo só do Mercado Pago, para o provedor poder mudar sem migrar os pedidos.
 
+**Servidor do jogo (decisão 27):** o servidor é guardado desde a v1, com um só cadastrado (DD Clássico). Estoque e preço ficam separados por servidor, porque cada item pertence a um. Toda consulta de itens passa por `getServidorAtual()`, que na v1 devolve o único servidor ativo. Quando existir o segundo, só essa função e o cabeçalho mudam.
+
 **Pode ter mais de um?**
 - Itens num pedido: **não**. É um item ou kit por pedido, com quantidade, porque o protótipo aprovado não tem carrinho. Se o carrinho vier depois, o pedido ganha uma lista de linhas.
-- Nick por pedido: um. Por comprador, vários ao longo do tempo: guardamos só o último, para preencher o campo.
+- Nick por pedido: um. Por comprador, vários ao longo do tempo: guardamos só o último de cada servidor do jogo, para preencher o campo.
 - Login por usuário: Discord e Google podem ficar ligados à mesma conta se o e-mail for o mesmo.
 - Vendedores: um na v1, mas cada item e cada pedido já aponta para um vendedor.
+- Servidores do jogo: um na v1 (DD Clássico). Cada item pertence a exatamente um. O mesmo item do jogo em dois servidores são dois itens na loja, cada um com estoque e preço (❓ suposição, pergunta 18).
 
 ## Dado vs código
 | Item | Dado ou código | Por quê |
 |---|---|---|
 | Categorias e ícones | Dado | A dona pode criar uma categoria nova |
+| Servidores do jogo | Dado | Um servidor novo do DDTank vira cadastro, sem programador |
 | Qualidades (Comum, Raro, Excelente, Épico) | Código | Vêm do jogo; mudam o visual (cor do aro) |
 | Preço, estoque, atributos, fotos | Dado | Mudam toda semana |
 | Prazo de entrega, valor mínimo, prazo do Pix, horário de atendimento | Dado (`configuracoes`) | Pendentes com a Café; o site sai com o padrão e ela ajusta |
@@ -224,6 +233,7 @@ O que quebra primeiro:
 | 24 | Aviso fora do site: pedido pago → mensagem no Discord da Neru | Ninguém fica olhando a página do pedido; vale mais que tempo real no chat. O canal é confirmado na pergunta 15 | Gabriel | 2026-12-01 | — |
 | 25 | Produção separada do itodev: banco próprio, backup diário fora do servidor e teste de restauração antes de abrir | O itodev é apagado e recarregado à vontade; produção tem dinheiro de verdade num servidor único | Gabriel | 2026-12-01 | `c-arquitetura/11-custo-e-hospedagem` |
 | 26 | Teste de carga na fase 6: 500 pessoas ao mesmo tempo (10 vezes o pico) no itodev | Trocar a estimativa de capacidade por um número medido | Gabriel | 2026-12-01 | `c-arquitetura/10-volume-e-desempenho` |
+| 27 | A loja não fica presa a um servidor do DDTank: `servidores` entra no modelo desde a v1, com `items` e `pedidos` apontando para um servidor do jogo e o último nick guardado por servidor. A v1 sai só com o DD Clássico e **sem a tela de troca** | Vai abrir um servidor novo de DDTank. Guardar o servidor agora é uma coluna; depois seria migrar pedidos e trocar endereços que já circulam | Gabriel | 2026-12-01 | `a-modelagem/02-relacoes` |
 
 ## A confirmar
 | Suposição | Quem confirma | O que fica bloqueado |
@@ -241,6 +251,9 @@ O que quebra primeiro:
 | A vendedora vê o e-mail do comprador? | Café | Permissão em `pedidos` (pode ficar oculto até ela responder) |
 | Aviso de pedido novo para a Neru: e-mail, Discord ou só no painel | Café | Só o canal. O padrão é o Discord (decisão 24), até ela responder a pergunta 15 |
 | Volume (50 a 500 pedidos por mês) | Café | Nada agora; muda a hospedagem se for bem maior |
+| No servidor novo do jogo, os mesmos itens são vendidos com estoque e preço separados (pergunta 18) | Café | Nada na v1. Se o estoque for um só para os dois servidores, a decisão 27 muda |
+| As regras do DD Clássico (nível 20, prazo de entrega, valor mínimo) valem iguais no servidor novo | Café | Nada na v1. Se mudarem, essas regras saem de `configuracoes` e passam a ser de cada servidor |
+| Tela de troca de servidor: seletor no cabeçalho, servidor no endereço e "Entrega no servidor …" no checkout | Gabriel (aprovar a prancheta no protótipo) | Abrir o segundo servidor. Nada na v1 |
 
 ## Perguntas ao cliente
 As perguntas 1 a 12 já foram enviadas em 26/11 (`docs/mensagem-cafe-pendencias.md`). Faltam estas:
@@ -264,10 +277,15 @@ As perguntas 1 a 12 já foram enviadas em 26/11 (`docs/mensagem-cafe-pendencias.
    A) Não, só dentro do kit
    B) Sim, e é o mesmo estoque (se vender o kit, a peça solta acaba)
    C) Sim, mas o estoque do kit é separado
+18. Vai abrir um servidor novo do DDTank. Você pretende vender nele?
+   A) Sim, os mesmos itens, com estoque e preço separados por servidor (recomendo)
+   B) Sim, mas com itens diferentes
+   C) Não, só no DD Clássico
 ```
 
 ## Fora do escopo
 - Cadastro de novos vendedores e painel por vendedor (v1 só Neru).
+- Tela de troca de servidor do jogo e venda num segundo servidor. O dado já fica pronto (decisão 27); a tela entra quando o servidor novo abrir, depois de passar pelo protótipo. Nessa hora os endereços ganham o servidor (ex.: `/classico/itens`) e os antigos redirecionam para o DD Clássico [proposta].
 - Selo de verificado e nota do vendedor.
 - Cartão de crédito, carrinho com vários itens, cupom de desconto.
 - Entrega automática pelo jogo (não há integração com o DDTank).
