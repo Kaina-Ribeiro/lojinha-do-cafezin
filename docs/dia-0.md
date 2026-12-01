@@ -31,21 +31,23 @@ Loja online de itens do DDTank (servidor DD Clássico), da Café (nick Neru). O 
 | Termo | Significa | No código |
 |---|---|---|
 | Item | Algo do jogo à venda (cupons, pérola, pet…), vendido por unidade ou pacote | `items` |
-| Kit | Um item feito de várias peças (Roupa, Chapéu, Arma), vendido junto por um preço menor | `items` com `tipo = 'kit'` e `pecas` |
-| Servidor do jogo | Um servidor do DDTank (na v1, só o DD Clássico). Cada item e cada pedido pertence a um. No texto é sempre "servidor do jogo", para não confundir com a máquina onde o site roda | `servidores` |
-| Categoria | Cupons, Pérolas, Pets, Figuras, Armas, Pedras, Evolução, Cartas, Kits | `categorias` |
-| Qualidade | Comum, Raro, Excelente, Épico (cor do nome e do aro) | `qualidade` (lista fixa) |
-| Nível | "Nv. 4" de pérolas e itens com nível | `nivel` |
-| Vendedor | Quem anuncia e entrega (na v1, só a Neru) | `vendedores` |
-| Comprador | Quem compra, com conta do Discord ou do Google | `usuarios` (papel `comprador`) |
-| Nick | Nome do personagem no jogo que recebe o item | `pedidos.nick` |
-| Pedido | Uma compra: um item ou kit, quantidade, nick e Pix | `pedidos` |
+| Kit | Um item feito de várias peças (Roupa, Chapéu, Arma), vendido junto por um preço menor | `items` com `kind = 'kit'` e `kit_pieces` |
+| Servidor do jogo | Um servidor do DDTank (na v1, só o DD Clássico). Cada item e cada pedido pertence a um. No texto é sempre "servidor do jogo", para não confundir com a máquina onde o site roda | `game_servers` |
+| Categoria | Cupons, Pérolas, Pets, Figuras, Armas, Pedras, Evolução, Cartas, Kits | `categories` |
+| Qualidade | Comum, Raro, Excelente, Épico (cor do nome e do aro) | `quality` (lista fixa) |
+| Nível | "Nv. 4" de pérolas e itens com nível | `level` |
+| Vendedor | Quem anuncia e entrega (na v1, só a Neru) | `sellers` |
+| Comprador | Quem compra, com conta do Discord ou do Google | `users` (papel `buyer`) |
+| Nick | Nome do personagem no jogo que recebe o item | `orders.nick` |
+| Pedido | Uma compra: um item ou kit, quantidade, nick e Pix | `orders` |
 | Correio do jogo | Onde o vendedor envia o item dentro do DDTank | texto, não há integração com o jogo |
-| Chat do pedido | Conversa entre comprador e vendedor dentro do pedido, com os avisos de cada passo | `mensagens` |
-| Avaliação | Estrelas de 1 a 5 e comentário, depois de entregue | `avaliacoes` |
+| Chat do pedido | Conversa entre comprador e vendedor dentro do pedido, com os avisos de cada passo | `messages` |
+| Avaliação | Estrelas de 1 a 5 e comentário, depois de entregue | `reviews` |
 | Painel | A área de administração da Neru e da dona: um painel só, feito à mão (decisão 20) | `/painel` |
 
 ## Modelo de dados
+> **Nomes no código (decisão 28):** este capítulo descreve o modelo com as palavras do combinado. No código, tabelas, colunas e valores ficam em inglês (`usuarios` → `users`, `precoCentavos` → `priceCents`, `pago` → `paid`). A tradução completa está em `docs/specs/2026-12-01-foundation-design.md` (D4).
+
 ```mermaid
 erDiagram
   USUARIO ||--o{ PEDIDO : "compra"
@@ -185,8 +187,8 @@ O que quebra primeiro:
   - **login com Better Auth**: Discord e Google, sessões no Postgres (decisão 20);
   - **um painel só**, feito à mão em `/painel`, para a Neru e para a dona (decisão 20);
   - **Pix atrás de uma peça trocável**: o resto do código chama `criarPix` e `buscarPagamento` sem saber que é Mercado Pago (decisão 23);
-  - **regras de negócio em funções próprias** (`estoque.ts`, `pedido-estados.ts`, `pagamentos/`), separadas das telas. Se um dia a API precisar sair do app, elas mudam de lugar sem reescrever.
-- **Sem API automática:** sem o Payload, não existe rota de dados gerada sozinha. Cada rota confere o acesso com as funções de `lib/acesso.ts`, e há um teste por linha de "Quem vê o quê".
+  - **regras de negócio em funções próprias** (`features/catalog/server/stock.ts`, `features/orders/`, `features/payments/`), separadas das telas. Se um dia a API precisar sair do app, elas mudam de lugar sem reescrever.
+- **Sem API automática:** sem o Payload, não existe rota de dados gerada sozinha. Cada rota confere o acesso com as funções de `features/auth/domain/access.ts`, e há um teste por linha de "Quem vê o quê".
 - **Ambientes:**
   - local: Postgres no Docker, igual à produção;
   - itodev: demo no Cubeship, com sandbox do Mercado Pago e seed com uma conta por papel. É o playground: pode ser apagado e recarregado;
@@ -234,6 +236,9 @@ O que quebra primeiro:
 | 25 | Produção separada do itodev: banco próprio, backup diário fora do servidor e teste de restauração antes de abrir | O itodev é apagado e recarregado à vontade; produção tem dinheiro de verdade num servidor único | Gabriel | 2026-12-01 | `c-arquitetura/11-custo-e-hospedagem` |
 | 26 | Teste de carga na fase 6: 500 pessoas ao mesmo tempo (10 vezes o pico) no itodev | Trocar a estimativa de capacidade por um número medido | Gabriel | 2026-12-01 | `c-arquitetura/10-volume-e-desempenho` |
 | 27 | A loja não fica presa a um servidor do DDTank: `servidores` entra no modelo desde a v1, com `items` e `pedidos` apontando para um servidor do jogo e o último nick guardado por servidor. A v1 sai só com o DD Clássico e **sem a tela de troca** | Vai abrir um servidor novo de DDTank. Guardar o servidor agora é uma coluna; depois seria migrar pedidos e trocar endereços que já circulam | Gabriel | 2026-12-01 | `a-modelagem/02-relacoes` |
+| 28 | Código em inglês: identificadores, arquivos, tabelas, colunas, valores de status, comentários e documentos novos. Ficam em português os textos da tela, os endereços das páginas (`/itens`, `/painel`) e os documentos aprovados com a Café. O servidor do DDTank é sempre `gameServer`, nunca `server` sozinho | Base fácil de manter e bem documentada. O comprador só vê texto e endereço, que seguem o protótipo | Gabriel | 2026-12-01 | — |
+| 29 | Código organizado por recurso: `src/features/<recurso>/` com `components`, `domain` e `server`; `src/app` só com rotas finas; as regras de importação são conferidas pelo lint e por testes | Abrir uma pasta e ver tudo de um assunto. A `lib` da Checkpoint Geek virou uma gaveta com 20 arquivos | Gabriel | 2026-12-01 | — |
+| 30 | App na raiz do repositório, sem `apps/web` nem workspace | Um `package.json` só. O plano marcava `apps/web` como proposta; virar workspace depois é mover uma pasta | Gabriel (aprovou o design da base) | 2026-12-01 | — |
 
 ## A confirmar
 | Suposição | Quem confirma | O que fica bloqueado |

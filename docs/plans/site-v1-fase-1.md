@@ -1,0 +1,389 @@
+# Phase 1 · Part 1: Project Foundation (task 1.1) Implementation Plan
+
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+
+**Goal:** A clean Next.js project at the repository root that boots against an empty Postgres, answers `/api/health`, and enforces the folder, security and naming rules of the design with lint and tests.
+
+**Architecture:** One package, source in `src/`. Routes in `src/app` stay thin; business code lives in `src/features/<feature>/{components,domain,server}`; `src/db` holds the Drizzle client, schema and migrations; `src/lib` holds only what several features share. The rules are executable: ESLint blocks forbidden imports and a vitest file proves it.
+
+**Tech Stack:** Node 24, pnpm 12.14.0, Next.js 16.4.6, React 19.3.1, TypeScript 6.0.3, Drizzle 0.45.4 + drizzle-kit 0.31.11, pg 8.23.1, Zod 4.6.7, vitest 5.1.2, Playwright 1.65.1, ESLint 10.16.0, Prettier 3.10.1, Postgres 17 in Docker.
+
+**Spec:** `docs/specs/2026-12-01-foundation-design.md` (approved 2026-12-01). Product spec: `docs/dia-0.md`. Master plan: `docs/plans/site-v1.md`.
+
+**Scope:** task 1.1 only. Tasks 1.2 to 1.6 get their own sections in this file when their turn comes (1.2 and 1.3 need the data model of the dia 0; 1.4 to 1.6 need the prototype boards read first).
+
+**Moved out of 1.1, on purpose:**
+- The local S3-compatible storage container → task 1.2, where `features/media` is its first user.
+- `error.tsx` and `not-found.tsx` in Portuguese → task 1.4, where the header, footer and approved texts exist.
+- `pnpm seed` → task 1.3.
+
+## Status
+
+| Task | Status |
+|---|---|
+| 1 Skeleton, tooling and `formatBRL` | ⏳ |
+| 2 Architecture rules as lint + tests | ⏳ |
+| 3 Environment validation | ⏳ |
+| 4 Database, migrations and rate limit | ⏳ |
+| 5 Health, security headers, boot and e2e smoke | ⏳ |
+| 6 Docker image and CI | ⏳ |
+| 7 Documentation and PR | ⏳ |
+
+## Global Constraints
+
+- **English** for identifiers, files, tables, columns, enum values, comments, docs, commits. Screen text and page URLs are Portuguese (design D1).
+- The word **"server" alone** means the machine or the Next.js server side. The DDTank server is always `gameServer` / `game_servers` (design D11).
+- Versions are **exact** (no `^` or `~`), as listed in Tech Stack and in Task 1.
+- `snake_case` in Postgres, `camelCase` in TypeScript (Drizzle `casing: 'snake_case'`).
+- Import rules of design D3; no barrel `index.ts` files, except `src/db/schema/index.ts` (Drizzle needs one schema object).
+- Only `src/lib/env.ts` reads `process.env` inside `src/`. Config files at the root may read it.
+- Every exported function and type has a TSDoc comment (what it is for, why); every module starts with a header comment saying its role.
+- Real Postgres in tests. Never SQLite, never a mocked database.
+- Prettier options, same as Checkpoint Geek: `singleQuote: true`, `trailingComma: "all"`, `printWidth: 100`, `semi: false`.
+- Git: one branch `feat/foundation` from `release/v0.1`, one commit per task (Conventional Commits), one PR into `release/v0.1`, squash merge.
+- Never touch `prototipo/`, `RELEASING.md`, `.github/workflows/pr-checks.yml`, `.github/workflows/release.yml`, `.github/rulesets/`.
+- Before deciding a Next.js detail, read the docs shipped with the installed version: `node_modules/next/dist/docs/`.
+
+## Review Focus
+
+Failure modes the design implies and that are easy to miss. Each has a test in the task that owns the code.
+
+1. **Postgres is down while the app runs.** `/api/health` must answer 503 `{ ok: false, db: false }` in about 2 s, not hang. → Task 5.
+2. **Two copies of the app boot at the same time.** Both run migrations; exactly one applies them, neither crashes. → Task 4.
+3. **Environment values with stray spaces, an empty string or a trailing slash.** Trimmed; empty counts as unset; `https://x.com/` becomes `https://x.com`. → Task 3.
+4. **Rate limit under parallel requests and a forged `X-Forwarded-For`.** Ten parallel hits with `max: 5` allow exactly five; the client cannot choose its own IP. → Task 4.
+5. **Money that is not a whole, non-negative number of cents.** `formatBRL(18.5)`, `formatBRL(-1)` and `formatBRL(NaN)` throw instead of printing a wrong price. → Task 1.
+
+---
+
+### Task 1: Skeleton, tooling and `formatBRL`
+
+**Files:**
+- Create: `package.json`, `pnpm-workspace.yaml`, `.node-version`, `.gitignore`, `.gitattributes`, `.editorconfig`, `.prettierrc.json`, `.prettierignore`, `eslint.config.mjs`, `tsconfig.json`, `next.config.ts`, `vitest.config.ts`
+- Create: `src/app/layout.tsx`, `src/app/page.tsx`, `src/test/empty.ts`
+- Create: `src/lib/money.ts` · Test: `src/lib/money.test.ts`
+
+**Interfaces:**
+- Produces: `formatBRL(cents: number): string` in `src/lib/money.ts`; the scripts `dev`, `build`, `start`, `lint`, `typecheck`, `format`, `format:check`, `test`, `test:unit`, `check`; the alias `@/` → `src/`.
+
+- [ ] **Step 1: Create the branch.** `git switch release/v0.1 && git pull && git switch -c feat/foundation`
+
+- [ ] **Step 2: Write `package.json` by hand** (no `create-next-app`). `"private": true`, `"type": "module"`, `"packageManager": "pnpm@12.14.0"`, `"engines": { "node": ">=24" }`. Exact versions:
+  - dependencies: `next 16.4.6`, `react 19.3.1`, `react-dom 19.3.1`, `server-only 0.0.1`, `zod 4.6.7`
+  - devDependencies: `typescript 6.0.3`, `eslint 10.16.0`, `eslint-config-next 16.4.6`, `prettier 3.10.1`, `vitest 5.1.2`, `tsx 4.23.15`, `babel-plugin-react-compiler 1.0.0`, `@types/react 19.3.3`, plus the latest `@types/node` 24.x and `@types/react-dom` 19.x (`npm view <pkg>@<major> version`)
+  - scripts:
+    ```json
+    "dev": "next dev",
+    "build": "next build && node scripts/copy-standalone-assets.mjs",
+    "start": "node --env-file-if-exists=.env .next/standalone/server.js",
+    "lint": "eslint .",
+    "typecheck": "next typegen && tsc --noEmit",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "test": "vitest run",
+    "test:unit": "vitest run --project unit",
+    "check": "pnpm lint && pnpm typecheck && pnpm format:check && pnpm test"
+    ```
+    (`scripts/copy-standalone-assets.mjs` is created in Task 5; until then `build` is only `next build`.)
+
+- [ ] **Step 3: Supply-chain settings in `pnpm-workspace.yaml`** (settings only, no `packages:`): `minimumReleaseAge: 1440`. Run `pnpm install`. If pnpm 12 rejects the setting, remove it and say so in the PR. If a pinned version is younger than one day, pin the previous patch and say so in the PR. Then run `pnpm ignored-builds`: allow (`onlyBuiltDependencies`) only packages that fail without their build script, one comment each.
+
+- [ ] **Step 4: Config files.**
+  - `.node-version`: `24`. `.gitattributes`: `* text=auto eol=lf`. `.gitignore`: `node_modules`, `.next`, `.env`, `.env.*` except `.env.example`, `test-results`, `playwright-report`, `*.tsbuildinfo`, `next-env.d.ts`.
+  - `tsconfig.json`: Next.js defaults plus `"strict": true`, `"noUncheckedIndexedAccess": true`, `"target": "ES2022"`, `"moduleResolution": "bundler"`, `"paths": { "@/*": ["./src/*"] }`; exclude `prototipo` and `node_modules`.
+  - `.prettierrc.json`: the options in Global Constraints. `.prettierignore`: `prototipo/`, `.next/`, `pnpm-lock.yaml`, `src/db/migrations/`, `RELEASING.md`, `.github/`, `docs/dia-0.md`, `docs/SPEC-telas-comprador.md`, `docs/mensagem-cafe-pendencias.md`, `docs/plans/site-v1.md`.
+  - `eslint.config.mjs`: flat config with `eslint-config-next/core-web-vitals` and its TypeScript config, as shown in `node_modules/next/dist/docs/01-app/03-api-reference/05-config/03-eslint.md`; `globalIgnores`: `.next/**`, `prototipo/**`, `src/db/migrations/**`, `next-env.d.ts`.
+  - `next.config.ts`: `output: 'standalone'`, `poweredByHeader: false`, `reactCompiler: true`, `typedRoutes: true`. Check both option names in the shipped docs; if `reactCompiler` or `next typegen` is still experimental in 16.4.6, leave that option out (and use `"typecheck": "tsc --noEmit"`), with a comment saying why.
+  - `vitest.config.ts`: alias `@` → `src`, alias `server-only` → `src/test/empty.ts` (tests import server modules directly), `environment: 'node'`, two projects: `unit` (`src/**/*.test.ts` and `tests/**/*.test.ts`, excluding `**/*.int.test.ts`) and `integration` (`src/**/*.int.test.ts`; configured in Task 4).
+
+- [ ] **Step 5: Placeholder app.** `src/app/layout.tsx` with `<html lang="pt-BR">` and metadata title `Lojinha do Cafezin`; `src/app/page.tsx` rendering only `<h1>Lojinha do Cafezin</h1>` (replaced in task 1.5).
+
+- [ ] **Step 6: Write the failing test** `src/lib/money.test.ts`:
+  ```ts
+  const nbsp = ' ' // Intl puts a non-breaking space after "R$": the price never wraps
+  it.each([
+    [1800, `R$${nbsp}18,00`],
+    [6999, `R$${nbsp}69,99`],
+    [0, `R$${nbsp}0,00`],
+    [100000, `R$${nbsp}1.000,00`],
+    [123456789, `R$${nbsp}1.234.567,89`],
+  ])('formats %i cents as %s', (cents, text) => expect(formatBRL(cents)).toBe(text))
+  it.each([18.5, -1, NaN, Infinity])('rejects %s', (bad) =>
+    expect(() => formatBRL(bad)).toThrow(RangeError))
+  ```
+
+- [ ] **Step 7: Run it.** `pnpm test:unit` → FAIL, `formatBRL` not found.
+
+- [ ] **Step 8: Implement `formatBRL(cents: number): string`** in `src/lib/money.ts` with one module-level `Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' })`. Throws `RangeError` unless `Number.isSafeInteger(cents) && cents >= 0`.
+
+- [ ] **Step 9: Verify.** `pnpm test:unit` → PASS (9 tests). `pnpm lint && pnpm typecheck && pnpm format:check` → no errors. `pnpm dev` → `http://localhost:3000` shows "Lojinha do Cafezin".
+
+- [ ] **Step 10: Commit.** `git add -A && git commit -m "feat: add project skeleton, tooling and formatBRL"`
+
+---
+
+### Task 2: Architecture rules as lint + tests
+
+**Files:**
+- Modify: `eslint.config.mjs`
+- Test: `tests/architecture.test.ts`
+
+**Interfaces:**
+- Produces: ESLint errors for every forbidden import of design D3 and for `process.env` outside `src/lib/env.ts`; a test that every server-only module starts with `import 'server-only'`.
+
+Convention the rules rely on: **inside a feature, import siblings with relative paths; `@/features/<other>/…` is only for another feature.**
+
+- [ ] **Step 1: Write the failing tests** in `tests/architecture.test.ts`. Use the ESLint Node API (`new ESLint().lintText(code, { filePath })`) with virtual file paths, and assert on `ruleId`:
+
+  | File path | Code | Expect |
+  |---|---|---|
+  | `src/app/page.tsx` | `import { db } from '@/db/client'` | `no-restricted-imports` |
+  | `src/features/catalog/components/Card.tsx` | `import { db } from '@/db/client'` | `no-restricted-imports` |
+  | `src/features/catalog/domain/filters.ts` | `import { db } from '@/db/client'` | `no-restricted-imports` |
+  | `src/features/catalog/domain/filters.ts` | `import { headers } from 'next/headers'` | `no-restricted-imports` |
+  | `src/features/catalog/domain/filters.ts` | `import { x } from '@/features/orders/server/queries'` | `no-restricted-imports` |
+  | `src/features/orders/server/actions.ts` | `import { Card } from '@/features/catalog/components/Card'` | `no-restricted-imports` |
+  | `src/lib/money.ts` | `import { x } from '@/features/catalog/domain/filters'` | `no-restricted-imports` |
+  | `src/lib/money.ts` | `import { db } from '@/db/client'` | `no-restricted-imports` |
+  | `src/features/catalog/domain/filters.ts` | `export const x = process.env.X` | `no-restricted-properties` |
+  | `src/features/catalog/server/queries.ts` | `import { db } from '@/db/client'` | no error |
+  | `src/features/orders/server/actions.ts` | `import { x } from '@/features/catalog/server/stock'` | no error |
+  | `src/features/orders/domain/order-status.ts` | `import { x } from '@/features/catalog/domain/filters'` | no error |
+  | `src/lib/rate-limit.ts`, `src/lib/health.ts` | `import { db } from '@/db/client'` | no error |
+  | `src/lib/env.ts` | `export const x = process.env.X` | no error |
+
+  Plus one file-system test: every existing file matching `src/features/*/server/**/*.ts` (not `*.test.ts`), and `src/lib/env.ts`, `src/lib/rate-limit.ts`, `src/lib/health.ts`, `src/db/client.ts`, `src/db/migrate.ts` when they exist, has `import 'server-only'` as its first import.
+
+- [ ] **Step 2: Run.** `pnpm test:unit` → the "expect error" rows FAIL.
+
+- [ ] **Step 3: Add the rules to `eslint.config.mjs`** with core rules only (`no-restricted-imports` with `patterns`, `no-restricted-properties` for `process.env`), in per-folder config blocks. Each block has a comment naming the D3 rule it enforces and a `message` that tells the developer where the code belongs.
+
+- [ ] **Step 4: Verify.** `pnpm test:unit` → PASS. `pnpm lint` → no errors.
+
+- [ ] **Step 5: Commit.** `git commit -am "feat: enforce architecture rules with lint and tests"` (add the new test file).
+
+---
+
+### Task 3: Environment validation
+
+**Files:**
+- Create: `src/lib/env.ts`, `.env.example` · Test: `src/lib/env.test.ts`
+
+**Interfaces:**
+- Produces:
+  ```ts
+  export type AppEnv = 'local' | 'itodev' | 'production'
+  export type Env = {
+    appEnv: AppEnv
+    demoMode: boolean
+    siteUrl: string // no trailing slash
+    databaseUrl: string
+    runMigrationsOnBoot: boolean
+  }
+  export function parseEnv(source: Record<string, string | undefined>): Env
+  export const env: Env // parseEnv(process.env), evaluated on import
+  ```
+
+Variables: `DATABASE_URL` (required, `postgres://` or `postgresql://`), `APP_ENV` (default `local`), `DEMO_MODE` (`0` or `1`, default `0`), `NEXT_PUBLIC_SITE_URL` (default `http://localhost:3000`), `RUN_MIGRATIONS_ON_BOOT` (`0` or `1`, default `0`). Later phases add their own variables to the same schema.
+
+- [ ] **Step 1: Write the failing tests** (`parseEnv` only; never touch `process.env` in tests). `ok` is `{ DATABASE_URL: 'postgres://u:p@localhost:5435/lojinha' }`:
+  - `parseEnv(ok)` → `{ appEnv: 'local', demoMode: false, siteUrl: 'http://localhost:3000', databaseUrl: ok.DATABASE_URL, runMigrationsOnBoot: false }`
+  - `parseEnv({})` throws; the message contains `DATABASE_URL`
+  - `{ ...ok, DATABASE_URL: 'mysql://x' }` throws
+  - `{ ...ok, APP_ENV: 'staging' }` throws; the message contains `APP_ENV`
+  - `{ ...ok, APP_ENV: 'production', DEMO_MODE: '1', NEXT_PUBLIC_SITE_URL: 'https://x.com' }` throws; the message contains `DEMO_MODE=1 is not allowed when APP_ENV=production`
+  - `{ ...ok, APP_ENV: 'itodev', DEMO_MODE: '1', NEXT_PUBLIC_SITE_URL: 'https://x.com' }` → `demoMode: true`
+  - `{ ...ok, APP_ENV: 'itodev' }` (site URL defaults to http) throws; the message contains `NEXT_PUBLIC_SITE_URL` and `https`
+  - `{ ...ok, NEXT_PUBLIC_SITE_URL: ' https://x.com/ ', APP_ENV: ' itodev ' }` → `siteUrl: 'https://x.com'`, `appEnv: 'itodev'`
+  - `{ ...ok, DEMO_MODE: '' }` → `demoMode: false`; `{ ...ok, DEMO_MODE: 'yes' }` throws
+  - `parseEnv({ APP_ENV: 'staging' })` throws one error whose message lists **both** `DATABASE_URL` and `APP_ENV`
+
+- [ ] **Step 2: Run.** `pnpm test:unit` → FAIL.
+
+- [ ] **Step 3: Implement** with one Zod schema. Trim every value first and treat `''` as unset. On failure throw an `Error` whose message starts with `Invalid environment:` followed by one `- NAME: reason` line per problem. First line of the file: `import 'server-only'`.
+
+- [ ] **Step 4: Write `.env.example`** with the five variables, one comment line each, local defaults (`DATABASE_URL=postgres://lojinha:lojinha@127.0.0.1:5435/lojinha`), no real secret.
+
+- [ ] **Step 5: Verify.** `pnpm check` → PASS.
+
+- [ ] **Step 6: Commit.** `git add -A && git commit -m "feat: validate environment variables at boot"`
+
+---
+
+### Task 4: Database, migrations and rate limit
+
+**Files:**
+- Create: `docker-compose.yml`, `drizzle.config.ts`, `scripts/migrate.ts`
+- Create: `src/db/client.ts`, `src/db/migrate.ts`, `src/db/schema/index.ts`, `src/db/schema/rate-limits.ts`, `src/db/migrations/` (generated)
+- Create: `src/lib/rate-limit.ts`, `src/test/integration-setup.ts`
+- Modify: `vitest.config.ts`, `package.json` (add `drizzle-orm 0.45.4`, `pg 8.23.1`; dev `drizzle-kit 0.31.11`, `@types/pg 8.23.1`; scripts below)
+- Test: `src/db/migrate.int.test.ts`, `src/lib/rate-limit.int.test.ts`
+
+**Interfaces:**
+- Consumes: `env.databaseUrl` (Task 3).
+- Produces:
+  ```ts
+  // src/db/client.ts
+  export const pool: Pool // one shared pg Pool (max 10), reused across dev hot reloads
+  export const db // drizzle(pool, { schema, casing: 'snake_case' })
+  // src/db/migrate.ts
+  export function runMigrations(databaseUrl: string): Promise<void>
+  // src/lib/rate-limit.ts
+  export type RateLimit = { name: string; max: number; windowSec: number }
+  export function hit(limit: RateLimit, who: string): Promise<boolean> // true = allowed
+  export function clientIpFrom(headers: Headers): string
+  export function clientIp(): Promise<string> // clientIpFrom(await headers())
+  export function pruneRateLimits(): Promise<number> // rows deleted
+  ```
+- Scripts: `"db:up": "docker compose up -d --wait"`, `"db:down": "docker compose down"`, `"db:generate": "drizzle-kit generate"`, `"db:migrate": "tsx --env-file-if-exists=.env --conditions=react-server scripts/migrate.ts"`.
+
+Reference to port (read, do not copy): `checkpoint-geek/apps/web/src/lib/rate-limit.ts`.
+
+- [ ] **Step 1: `docker-compose.yml`.** One service `postgres`: image `postgres:17-alpine`, user, password and database `lojinha`, port `127.0.0.1:5435:5432`, a named volume, healthcheck `pg_isready -U lojinha`. Run `pnpm db:up` → healthy.
+
+- [ ] **Step 2: Integration test lane.** `src/test/integration-setup.ts` is the vitest `globalSetup` of the `integration` project: connect to the `postgres` database on the same host, `DROP DATABASE IF EXISTS lojinha_test` / `CREATE DATABASE lojinha_test`, run `runMigrations` on it, and set `process.env.DATABASE_URL` to it (default host `postgres://lojinha:lojinha@127.0.0.1:5435`, overridable with `DATABASE_URL_ADMIN`). `fileParallelism: false` for this project.
+
+- [ ] **Step 3: Write the failing tests.**
+  - `src/db/migrate.int.test.ts`
+    - create an empty database `lojinha_migrate_test`; `await Promise.all([runMigrations(url), runMigrations(url)])` resolves (Review Focus 2); afterwards the table `rate_limits` exists and the migrations journal table has each migration exactly once; a third `runMigrations(url)` is a no-op.
+  - `src/lib/rate-limit.int.test.ts`
+    - `const limit = { name: 'test', max: 2, windowSec: 60 }` → `hit` returns `true, true, false` for the same `who`, and `true` for another `who`
+    - after setting that row's `reset_at` to the past, `hit` returns `true` again and `hits` is back to 1
+    - ten parallel `hit({ name: 'burst', max: 5, windowSec: 60 }, 'a')` → exactly five `true` (Review Focus 4)
+    - `pruneRateLimits()` deletes a row whose `reset_at` is two days old, keeps a fresh one, and returns `1`
+    - `clientIpFrom(new Headers({ 'x-real-ip': ' 1.1.1.1 ' }))` → `'1.1.1.1'`
+    - `clientIpFrom(new Headers({ 'x-forwarded-for': '9.9.9.9, 2.2.2.2' }))` → `'2.2.2.2'` (the last hop is ours; earlier ones can be forged)
+    - both headers present → the `x-real-ip` value; no header → `'local'`
+
+- [ ] **Step 4: Run.** `pnpm test` → FAIL (modules missing).
+
+- [ ] **Step 5: Schema and migration.** `src/db/schema/rate-limits.ts`: table `rate_limits` with `key` (text, primary key), `hits` (integer, not null), `resetAt` and `updatedAt` (timestamp with time zone, not null). `src/db/schema/index.ts` re-exports every schema file. Schema files import nothing from `src/lib` and no `server-only` (drizzle-kit loads them outside Next.js). `drizzle.config.ts`: `dialect: 'postgresql'`, `schema: './src/db/schema/index.ts'`, `out: './src/db/migrations'`, `casing: 'snake_case'`, URL from `process.env.DATABASE_URL` after `process.loadEnvFile?.('.env')` guarded by a file-exists check. Run `pnpm db:generate` and commit the generated SQL as is.
+
+- [ ] **Step 6: Implement `src/db/client.ts` and `src/db/migrate.ts`.** `runMigrations` opens its own short-lived connection, takes a session-level `pg_advisory_lock` with a fixed key, runs Drizzle's node-postgres migrator on `path.join(process.cwd(), 'src/db/migrations')`, then unlocks and closes in a `finally`. `scripts/migrate.ts` calls it with `env.databaseUrl` and exits non-zero on failure.
+
+- [ ] **Step 7: Implement `src/lib/rate-limit.ts`**: fixed window, one atomic `INSERT … ON CONFLICT (key) DO UPDATE … RETURNING hits` per attempt (key = `` `${limit.name}:${who}` ``), same SQL shape as the reference. No limit values are defined here: each feature declares its own `RateLimit` constants.
+
+- [ ] **Step 8: Verify.** `pnpm db:migrate` → applies one migration; a second run applies none. `pnpm check` → PASS, including `tests/architecture.test.ts` (the new files start with `import 'server-only'`).
+
+- [ ] **Step 9: Commit.** `git add -A && git commit -m "feat: add Postgres, migrations and rate limit"`
+
+---
+
+### Task 5: Health, security headers, boot and e2e smoke
+
+**Files:**
+- Create: `src/lib/health.ts`, `src/lib/security-headers.ts`, `src/app/api/health/route.ts`, `src/instrumentation.ts`, `scripts/copy-standalone-assets.mjs`, `playwright.config.ts`, `e2e/global-setup.ts`, `e2e/smoke.spec.ts`
+- Modify: `next.config.ts`, `package.json` (dev `@playwright/test 1.65.1`; `"e2e": "playwright test"`; the full `build` script of Task 1), `.gitignore`
+- Test: `src/lib/health.int.test.ts`, `src/lib/security-headers.test.ts`, `e2e/smoke.spec.ts`
+
+**Interfaces:**
+- Consumes: `pool`, `runMigrations`, `env`, `AppEnv`.
+- Produces:
+  ```ts
+  // src/lib/health.ts
+  export function checkDatabase(target?: Pool, timeoutMs?: number): Promise<boolean> // defaults: shared pool, 2000
+  // src/lib/security-headers.ts  (pure: imported by next.config.ts, so no 'server-only' and no '@/' alias)
+  export function buildSecurityHeaders(opts: { appEnv: AppEnv; dev: boolean }): { key: string; value: string }[]
+  ```
+- `GET /api/health` → 200 `{ "ok": true, "db": true }` or 503 `{ "ok": false, "db": false }`, always `Cache-Control: no-store`.
+
+- [ ] **Step 1: Decide the CSP mechanism.** Read `node_modules/next/dist/docs/01-app/02-guides/content-security-policy.md`. If it documents a hash- or SRI-based policy that keeps static rendering **and** is not marked experimental, use it. Otherwise use the static policy below. Never a per-request nonce (it would make every page dynamic, against design D7). Write the choice and the reason in a comment above the policy.
+  ```
+  default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline';
+  img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; object-src 'none';
+  base-uri 'self'; form-action 'self'; frame-ancestors 'none'
+  ```
+  With `dev: true`, add `'unsafe-eval'` to `script-src` and `ws:` to `connect-src`.
+
+- [ ] **Step 2: Write the failing tests.**
+  - `src/lib/security-headers.test.ts` (for `{ appEnv: 'production', dev: false }` unless said otherwise)
+    - keys include `Content-Security-Policy`, `X-Content-Type-Options` (`nosniff`), `Referrer-Policy` (`strict-origin-when-cross-origin`), `Permissions-Policy` (`camera=(), microphone=(), geolocation=()`), `Strict-Transport-Security` (`max-age=31536000; includeSubDomains`)
+    - the CSP contains `frame-ancestors 'none'`, `object-src 'none'`, `base-uri 'self'` and does **not** contain `unsafe-eval`
+    - `{ appEnv: 'local', dev: false }` has no `Strict-Transport-Security`
+    - `{ appEnv: 'local', dev: true }` CSP contains `'unsafe-eval'`
+  - `src/lib/health.int.test.ts`
+    - `checkDatabase()` → `true`
+    - `checkDatabase(new Pool({ connectionString: 'postgres://x:x@127.0.0.1:1/x' }), 2000)` → `false`, and the call takes less than 3000 ms (Review Focus 1)
+  - `e2e/smoke.spec.ts` (Playwright projects `mobile` 375×812 and `desktop` 1440×900)
+    - `GET /api/health` → status 200, body `{ ok: true, db: true }`, header `cache-control` contains `no-store`
+    - `GET /nao-existe` → status 404 (Checkpoint Geek's audit, M5: unknown pages answered 200)
+    - `GET /` → status 200; header `content-security-policy` present; header `x-powered-by` absent; the page shows the heading "Lojinha do Cafezin"; `document.documentElement.scrollWidth <= window.innerWidth`; `<html lang>` is `pt-BR`
+
+- [ ] **Step 3: Run.** `pnpm test` → FAIL.
+
+- [ ] **Step 4: Implement** `buildSecurityHeaders` and `checkDatabase` (`SELECT 1` raced against a timeout; any error or timeout → `false`), the route handler (`export const dynamic = 'force-dynamic'`), and wire `headers()` in `next.config.ts` for `/:path*` using `process.env.APP_ENV ?? 'local'` and `process.env.NODE_ENV !== 'production'`.
+
+- [ ] **Step 5: Boot.** `src/instrumentation.ts` `register()`, only when `process.env.NEXT_RUNTIME === 'nodejs'`: import `env` (a bad environment stops the boot with the `Invalid environment:` message), then, when `env.runMigrationsOnBoot`, `await runMigrations(env.databaseUrl)`. On any failure: log the error and `process.exit(1)` (a broken deploy must crash, so the release-kit health check sees it). If `import 'server-only'` throws inside the instrumentation runtime, remove that import from `src/lib/env.ts` and `src/db/migrate.ts` only, drop them from the list in `tests/architecture.test.ts`, and note it in `docs/ARCHITECTURE.md`.
+
+- [ ] **Step 6: Standalone assets.** `scripts/copy-standalone-assets.mjs` copies `public/` (if it exists), `.next/static/` and `src/db/migrations/` into `.next/standalone/` at the same relative paths, with `fs.cpSync`. Local, CI and Docker all start the app the same way: `node .next/standalone/server.js`.
+
+- [ ] **Step 7: Playwright.** `playwright.config.ts`: `webServer.command` = `pnpm build && pnpm start`, port 3100, `reuseExistingServer: false`, env `PORT=3100`, `HOSTNAME=127.0.0.1`, `APP_ENV=local`, `RUN_MIGRATIONS_ON_BOOT=1`, `DATABASE_URL=…/lojinha_e2e`. `e2e/global-setup.ts` drops and recreates the **empty** database `lojinha_e2e` before the server starts, so every run proves "boots with an empty database". Run `pnpm exec playwright install chromium` once.
+
+- [ ] **Step 8: Verify.** `pnpm check` → PASS. `pnpm e2e` → PASS (6 tests). Manual: `pnpm db:down`, then `curl -i http://localhost:3000/api/health` against `pnpm dev` → 503 `{"ok":false,"db":false}` within about 2 s; `pnpm db:up` again.
+
+- [ ] **Step 9: Commit.** `git add -A && git commit -m "feat: add health check, security headers and boot checks"`
+
+---
+
+### Task 6: Docker image and CI
+
+**Files:**
+- Create: `Dockerfile`, `.dockerignore`, `.github/workflows/ci.yml`
+
+**Interfaces:**
+- Consumes: `pnpm build` (standalone output with assets and migrations), `/api/health`.
+- Produces: an image that runs as a non-root user, migrates on boot and reports healthy; a CI workflow `CI` with jobs `test` and `docker`.
+
+- [ ] **Step 1: `Dockerfile`**, three stages on `node:24-bookworm-slim`:
+  - `deps`: `corepack enable`, copy `package.json`, `pnpm-lock.yaml`, `pnpm-workspace.yaml`, `pnpm install --frozen-lockfile`.
+  - `build`: copy the source, `ENV NEXT_TELEMETRY_DISABLED=1`, `ARG NEXT_PUBLIC_SITE_URL`, and a placeholder `ENV DATABASE_URL=postgres://build:build@127.0.0.1:5432/build` (never connected: no page reads the database at build time), then `pnpm build`.
+  - `runner`: `ENV NODE_ENV=production PORT=3000 HOSTNAME=0.0.0.0 RUN_MIGRATIONS_ON_BOOT=1`, copy `.next/standalone` only, `USER node`, `EXPOSE 3000`, `HEALTHCHECK` that fetches `http://127.0.0.1:3000/api/health` with `node -e`, `CMD ["node", "server.js"]`.
+  - `.dockerignore`: `.git`, `node_modules`, `.next`, `.env*`, `prototipo`, `docs`, `e2e`, `test-results`.
+
+- [ ] **Step 2: Verify the image locally** (this is the task's test):
+  ```bash
+  docker build -t lojinha:local --build-arg NEXT_PUBLIC_SITE_URL=http://localhost:3000 .
+  docker run -d --name lojinha-smoke --network host -e APP_ENV=local \
+    -e DATABASE_URL=postgres://lojinha:lojinha@127.0.0.1:5435/lojinha lojinha:local
+  docker exec lojinha-smoke whoami          # expected: node
+  docker inspect -f '{{.State.Health.Status}}' lojinha-smoke   # expected within 60 s: healthy
+  docker run --rm -e APP_ENV=production -e DEMO_MODE=1 -e NEXT_PUBLIC_SITE_URL=https://x.com \
+    -e DATABASE_URL=postgres://x:x@127.0.0.1:5435/x lojinha:local
+  # expected: exits non-zero, log contains "DEMO_MODE=1 is not allowed when APP_ENV=production"
+  docker rm -f lojinha-smoke
+  ```
+  On Windows, `--network host` needs Docker Desktop's host networking; otherwise use `host.docker.internal` in `DATABASE_URL`. Record the build time and `docker stats --no-stream` memory of the idle container: Task 7 writes them into the dia 0.
+
+- [ ] **Step 3: `.github/workflows/ci.yml`.** `on: pull_request`, `permissions: contents: read`, `concurrency` cancelling older runs of the same ref. Use the current major of `actions/checkout`, `pnpm/action-setup` and `actions/setup-node` (`node-version-file: .node-version`, `cache: pnpm`).
+  - Job `test` (`timeout-minutes: 15`): service `postgres:17-alpine` with user, password and database `lojinha`, mapped to **5435** so every default URL in the repo works unchanged. Steps: `pnpm install --frozen-lockfile`, `pnpm audit --prod --audit-level=high`, `pnpm format:check`, `pnpm test`, `pnpm exec playwright install --with-deps chromium`, `pnpm e2e`. (`lint` and `typecheck` already run in the release-kit job `pr-checks`.)
+  - Job `docker` (`timeout-minutes: 15`): the same Postgres service, then the commands of Step 2 as a script that fails when the container is not `healthy` within 60 s, when `whoami` prints `root`, or when the `DEMO_MODE` run exits 0.
+
+- [ ] **Step 4: Commit.** `git add -A && git commit -m "ci: add Docker image and CI workflow"`
+
+---
+
+### Task 7: Documentation and PR
+
+**Files:**
+- Create: `docs/ARCHITECTURE.md`, `CLAUDE.md`
+- Modify: `README.md`, `docs/dia-0.md`, `docs/plans/site-v1.md`, this file (status table)
+
+- [ ] **Step 1: `README.md`** (English): what the project is (two lines), requirements (Node 24, pnpm 12, Docker), quickstart (`pnpm install`, `pnpm db:up`, `pnpm db:migrate`, `pnpm dev`), the commands table of design D9 as implemented, links to `docs/ARCHITECTURE.md`, `docs/dia-0.md`, `RELEASING.md`.
+
+- [ ] **Step 2: `docs/ARCHITECTURE.md`** (English), with these sections: the folder map; the six import rules with one allowed and one forbidden example each; the request flow `page → feature server function → access check → database`; **"How to add a feature"** as numbered steps (create the three folders, where a query goes, where an action goes, where the test goes, which lint rule will complain if you get it wrong); naming (`gameServer`, never `server`; snake_case vs camelCase); the Portuguese → English glossary (design D4); "Checklist for a new server action or route" (authenticate, authorize, validate with Zod, rate limit if public, return only needed columns); how tests are organized; how environment variables are added.
+
+- [ ] **Step 3: `CLAUDE.md`** (English, short): commands, the language rule, the import rules in six lines, "read `node_modules/next/dist/docs/` before deciding a Next.js detail", pointers to the three docs above and to the master plan.
+
+- [ ] **Step 4: Update the Portuguese docs.** `docs/plans/site-v1.md`: mark 1.1 ✅. `docs/dia-0.md`: in "A confirmar", replace the row "Tempo de build e memória do app sem o Payload" with the measured numbers from Task 6, and update the matching line in "Custo para manter".
+
+- [ ] **Step 5: Verify from a clean clone** (the task's test): clone the branch into a new empty folder, follow the README quickstart literally, and `curl http://localhost:3000/api/health` → `{"ok":true,"db":true}`. Every command in the README table runs. Every relative link in the three docs resolves.
+
+- [ ] **Step 6: Commit and open the PR.** `git add -A && git commit -m "docs: add README, architecture guide and CLAUDE.md"`, `git push -u origin feat/foundation`, PR into `release/v0.1` titled `feat: add project foundation (task 1.1)`. The PR body lists: what was verified with the command output, every choice the plan left open and how it was decided (CSP mechanism, React Compiler, typed routes, release-age setting, allowed build scripts), and the items moved to 1.2 and 1.4.
+
+- [ ] **Step 7: After CI is green,** squash-merge, delete the branch, and set this file's status table to ✅.
+
+## Notes for later tasks
+
+- **Task 1.2** adds the local S3-compatible storage to `docker-compose.yml` (check which image is still maintained before choosing), `sharp` and `@aws-sdk/client-s3`, and shapes `users` so Better Auth 1.7 can use it without a migration.
+- **Task 1.5**: pages that read the database must not be pre-rendered at build time (the Docker build has no database). Use the caching API that is stable in 16.4, with cache tags that carry the game server id.
+- Making the `CI` workflow a **required** check changes a ruleset: ask Gabriel first.
