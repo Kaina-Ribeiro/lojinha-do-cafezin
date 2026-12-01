@@ -4,9 +4,11 @@
 import type { NextConfig } from 'next'
 import { buildSecurityHeaders } from './src/lib/security-headers'
 
-const appEnv = process.env.APP_ENV?.trim()
+// Headers that do not depend on APP_ENV. These are frozen at `next build`, and the Docker image is
+// built once for itodev and production, so HSTS (itodev and production only) is added per
+// request by src/proxy.ts from the runtime APP_ENV instead.
 const securityHeaders = buildSecurityHeaders({
-  appEnv: appEnv === 'itodev' || appEnv === 'production' ? appEnv : 'local',
+  appEnv: 'local',
   dev: process.env.NODE_ENV !== 'production',
 })
 

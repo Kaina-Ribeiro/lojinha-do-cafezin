@@ -3,6 +3,8 @@
 # `docker build -t lojinha:local .`). Fails when the container:
 #   - is not `healthy` within 60 s (boot + migrations + /api/health),
 #   - runs as root,
+#   - answers without Strict-Transport-Security on itodev (HSTS depends on the runtime
+#     APP_ENV, not on the environment of `docker build`),
 #   - boots with DEMO_MODE=1 and APP_ENV=production (it must refuse to start).
 # Needs the Postgres of docker-compose.yml (or the CI service) on port 5435.
 # Linux: the default host networking reaches it on 127.0.0.1. Docker Desktop without host
@@ -18,7 +20,9 @@ cleanup() { docker rm -f "$name" >/dev/null 2>&1 || true; }
 trap cleanup EXIT
 cleanup
 
-docker run -d --name "$name" --network "$network" -e APP_ENV=local \
+# Runs as on itodev (the image is built once and deployed to itodev and production).
+docker run -d --name "$name" --network "$network" -e APP_ENV=itodev \
+  -e NEXT_PUBLIC_SITE_URL=https://itodev.example.test \
   -e "DATABASE_URL=postgres://lojinha:lojinha@${db_host}:5435/lojinha" "$image" >/dev/null
 
 user="$(docker exec "$name" whoami)"
@@ -38,6 +42,15 @@ echo "health: $status"
 if [ "$status" != "healthy" ]; then
   echo "FAIL: not healthy within 60 s; container log:" >&2
   docker logs "$name" >&2
+  exit 1
+fi
+
+# Read the headers from inside the container: with Docker Desktop the host network is not
+# reachable from the host itself.
+hsts="$(docker exec "$name" node -e "fetch('http://127.0.0.1:3000/').then(r => console.log(r.headers.get('strict-transport-security') ?? ''))")"
+echo "strict-transport-security: ${hsts:-<missing>}"
+if [ "$hsts" != "max-age=31536000; includeSubDomains" ]; then
+  echo "FAIL: no Strict-Transport-Security header with APP_ENV=itodev" >&2
   exit 1
 fi
 

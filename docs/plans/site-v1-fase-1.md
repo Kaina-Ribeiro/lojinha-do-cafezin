@@ -28,7 +28,7 @@
 | 4 Database, migrations and rate limit          | ✅     |
 | 5 Health, security headers, boot and e2e smoke | ✅     |
 | 6 Docker image and CI                          | ✅     |
-| 7 Documentation and PR                         | ⏳     |
+| 7 Documentation and PR                         | ✅     |
 
 ## Global Constraints
 

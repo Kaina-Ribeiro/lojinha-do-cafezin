@@ -18,6 +18,7 @@ src/
 ├─ lib/                 SHARED AND SMALL: env, money, rate-limit, health, security-headers
 ├─ test/                test helpers (vitest setup, throwaway database URLs)
 ├─ instrumentation.ts   server start hook → instrumentation-node.ts (boot checks)
+├─ proxy.ts             runs before every request: adds HSTS from the runtime APP_ENV
 e2e/                    Playwright tests
 scripts/                migrate, standalone assets, Docker smoke test
 tests/                  repository-wide tests (architecture rules)
@@ -128,7 +129,8 @@ Server actions and route handlers are public endpoints, whoever the page was mea
 - Security headers on every route (`src/lib/security-headers.ts`, wired in `next.config.ts`):
   a static Content Security Policy (no per-request nonce, so pages stay cacheable; the reason is
   written above the policy), `X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy`,
-  HSTS on itodev and production, no `X-Powered-By`.
+  no `X-Powered-By`. HSTS (itodev and production only) is added per request by `src/proxy.ts`:
+  `next.config.ts` headers are frozen at build time, and one image serves both stages.
 - The rate limiter trusts `X-Real-IP` (set by Cubeship's proxy), then the last
   `X-Forwarded-For` hop; earlier hops can be forged by the client.
 - The Docker image runs as the `node` user, migrates on boot (with an advisory lock, so two
