@@ -1,6 +1,14 @@
 // Next.js configuration. Every option here is stable in Next.js 16.4
 // (checked in node_modules/next/dist/docs/01-app/03-api-reference/05-config/).
+// Config files may read process.env directly; code in src/ reads it only through src/lib/env.ts.
 import type { NextConfig } from 'next'
+import { buildSecurityHeaders } from './src/lib/security-headers'
+
+const appEnv = process.env.APP_ENV?.trim()
+const securityHeaders = buildSecurityHeaders({
+  appEnv: appEnv === 'itodev' || appEnv === 'production' ? appEnv : 'local',
+  dev: process.env.NODE_ENV !== 'production',
+})
 
 const nextConfig: NextConfig = {
   // Self-contained server in .next/standalone: the Docker image copies only that folder.
@@ -14,6 +22,10 @@ const nextConfig: NextConfig = {
   // `next dev` would otherwise write an AGENTS.md; CLAUDE.md already carries that rule
   // ("read node_modules/next/dist/docs/ before deciding a Next.js detail").
   agentRules: false,
+  // Security headers on every route (src/lib/security-headers.ts explains each choice).
+  async headers() {
+    return [{ source: '/:path*', headers: securityHeaders }]
+  },
 }
 
 export default nextConfig

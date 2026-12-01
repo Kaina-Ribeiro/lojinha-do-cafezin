@@ -26,7 +26,7 @@
 | 2 Architecture rules as lint + tests           | ✅     |
 | 3 Environment validation                       | ✅     |
 | 4 Database, migrations and rate limit          | ✅     |
-| 5 Health, security headers, boot and e2e smoke | ⏳     |
+| 5 Health, security headers, boot and e2e smoke | ✅     |
 | 6 Docker image and CI                          | ⏳     |
 | 7 Documentation and PR                         | ⏳     |
 
