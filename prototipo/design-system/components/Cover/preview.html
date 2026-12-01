@@ -1,0 +1,39 @@
+<!-- @dsCard height=288 -->
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Capa</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&amp;display=swap">
+<style>
+html,body{margin:0}
+.cv{position:relative;width:960px;height:288px;overflow:hidden;background:var(--surface-page)}
+.cv svg{position:absolute;inset:0}
+.night{fill:var(--navy)}.orange{fill:var(--orange)}.parch{fill:var(--parch-2)}.leather{fill:var(--leather-2)}
+.r-window{rx:var(--radius-window)}.r-tile{rx:var(--radius-tile)}.r-card{rx:var(--radius-card)}.r-lg{rx:var(--radius-card-lg)}
+.shot{fill:none;stroke:var(--gold-1);stroke-width:7.2px;stroke-linecap:round;stroke-dasharray:0.1 13.8}
+.cannon{fill:var(--gold-2)}.land{fill:var(--on-orange)}
+.tx{position:absolute;left:40px;bottom:34px;max-width:440px}
+.nm{margin:0;font:800 72px/.95 var(--font-sans);letter-spacing:-0.04em;color:var(--ink)}
+.tg{margin:10px 0 0;font:400 14px/1.4 var(--font-sans);color:var(--ink-3)}
+</style>
+</head>
+<body>
+<div class="cv">
+<svg viewBox="0 0 960 288" width="960" height="288" aria-hidden="true">
+<!-- blocos: navy (laje alta 240 px, sangrando em cima e embaixo, radius-window), orange (140, radius-tile), parch-2 (180×80, radius-card), leather-2 (sangra à direita, radius-card-lg)
+     arranjo: uma laje alta com satélites à direita, como o topo (céu) ao lado do botão laranja e da janela do jogo
+     padrão: a trajetória pontilhada do tiro, a mesma da marca e do topo, feita com o tracejado da marca (0,1 / 4,6 a 2,4 px) ampliado 3×; escolhida porque é o desenho que só o DDTank tem
+     escalas: lados de 80, 140, 180 e 240 px; folgas de space-16 e space-20; raios radius-window, radius-tile, radius-card, radius-card-lg -->
+<rect class="night r-window" x="500" y="-40" width="240" height="368"/>
+<rect class="orange r-tile" x="760" y="32" width="140" height="140"/>
+<rect class="parch r-card" x="760" y="188" width="180" height="80"/>
+<rect class="leather r-lg" x="916" y="32" width="80" height="140"/>
+<path class="shot" d="M548 236 Q 610 -30 822 104"/>
+<circle class="cannon" cx="548" cy="236" r="9.6"/>
+<circle class="land" cx="830" cy="102" r="7.8"/>
+</svg>
+<div class="tx"><p class="nm">Lojinha do<br>Cafezin</p><p class="tg">Itens do DDTank com entrega no correio do jogo</p></div>
+</div>
+</body>
+</html>
