@@ -1,0 +1,38 @@
+# CLAUDE.md
+
+Rules for AI coding sessions in this repository. Details: [README.md](README.md),
+[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [RELEASING.md](RELEASING.md); master plan:
+[docs/plans/site-v1.md](docs/plans/site-v1.md); product spec: [docs/dia-0.md](docs/dia-0.md).
+
+## Commands
+
+- Setup: `pnpm install`, `cp .env.example .env`, `pnpm db:up`, `pnpm db:migrate`, `pnpm dev`.
+- Before every push: `pnpm check` (lint + typecheck + format check + unit and integration tests;
+  needs `pnpm db:up`). End to end: `pnpm e2e`.
+- New table: edit `src/db/schema/`, then `pnpm db:generate`; never hand-edit generated SQL.
+
+## Language
+
+English for code, files, tables, comments, docs and commit titles. Portuguese only for screen
+text (the prototype's exact words) and page URLs. The DDTank server is always `gameServer`,
+never `server`.
+
+## Import rules (ESLint enforces them)
+
+1. `app/` imports `features/` and `lib/`; no business rule, no database.
+2. Only server-only modules (`features/*/server/**`, `lib/rate-limit.ts`, `lib/health.ts`,
+   `scripts/`) import `@/db`, and each starts with `import 'server-only'`.
+3. `features/*/domain/**` is pure: only other `domain/` folders and `lib/`.
+4. A feature uses another only through its `domain/` and `server/`, never its `components/`.
+5. `lib/` imports from no feature.
+6. Only `lib/env.ts` reads `process.env`.
+
+## Next.js
+
+This is Next.js 16.4: read `node_modules/next/dist/docs/` before deciding a Next.js detail.
+Use only stable options (no `experimental.*`).
+
+## Tests
+
+Test first. Unit `*.test.ts` and integration `*.int.test.ts` sit next to the file; integration
+tests use the real Postgres, never SQLite or a mock.

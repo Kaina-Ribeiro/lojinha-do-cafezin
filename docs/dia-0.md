@@ -249,7 +249,7 @@ O que quebra primeiro:
 | As peças de um kit também são vendidas soltas? (pergunta 17) | Café | Nada na demo. Se forem vendidas com o mesmo estoque, a decisão 15 muda: vender o kit passa a baixar o estoque das peças |
 | O Better Auth traz o Discord pronto (só confirmado num guia de terceiros, não na documentação oficial) | Quem executa a fase 2 | Nada: se não trouxer, o Discord entra como OAuth genérico |
 | Onde o Cubeship guarda o backup do banco, e como mandar uma cópia para fora do servidor | Gabriel | Abrir a produção (decisão 25) |
-| Tempo de build e memória do app sem o Payload | Quem executa a fase 1 | Nada: só ajusta a tabela de custo |
+| ✅ Tempo de build e memória do app sem o Payload, medidos em 2026-12-01 na base vazia (tarefa 1.1): `pnpm build` em cerca de 10 s com pico de 1,5 GB de RAM; imagem Docker de 386 MB, construída em 29 s sem cache; app parado com cerca de 45 MB de RAM | Medido na tarefa 1.1 | Nada. Medir de novo na fase 6, com as telas prontas |
 | ⚠️ Risco de a 7road proibir a venda por dinheiro real (não confirmado na pesquisa) | Café | Texto dos termos ("Ligação com o DDTank") |
 | Perguntas 1 a 12 já enviadas (prazo, mínimo, Pix, nick errado, quem marca entregue, horário, rodapé, links, termos, login, itens, vendas da semana) | Café | Nada: o site sai com o padrão editável (decisão 11) |
 | Lista real de itens, preços e fotos | Café | Só a carga de dados da produção (a demo usa os itens do protótipo) |
@@ -299,7 +299,7 @@ As perguntas 1 a 12 já foram enviadas em 26/11 (`docs/mensagem-cafe-pendencias.
 
 ## Custo para manter
 **O que precisa rodar:**
-- o app (Next.js, sem Payload). Com o Payload eram 1 a 2 GB de RAM e 4 a 8 GB no build; sem ele deve cair, mas **ainda não foi medido**;
+- o app (Next.js, sem Payload). Com o Payload eram 1 a 2 GB de RAM e 4 a 8 GB no build. Sem ele, medido em 2026-12-01 na base ainda sem telas (tarefa 1.1): cerca de 45 MB de RAM parado e pico de 1,5 GB no build. Vai crescer com as telas; medir de novo na fase 6;
 - Postgres (menos de 5 GB), com um banco para o itodev e outro para a produção (decisão 25);
 - imagens (menos de 5 GB, armazenamento S3 compatível, ainda a criar);
 - backup diário do banco, guardado fora do servidor, com teste de restauração (decisão 25);

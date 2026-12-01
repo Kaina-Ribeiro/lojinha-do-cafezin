@@ -1,2 +1,50 @@
-# lojinha-do-cafezin
-Lojinha do Cafezin: loja de itens do DDTank
+# Lojinha do Cafezin
+
+Online store for DDTank game items: Discord or Google login, Pix payment, delivery by in-game
+mail and a chat per order. One Next.js app holds the store, the admin panel and the API.
+
+## Requirements
+
+- Node.js 24 (`.node-version`)
+- pnpm 12 (`corepack enable` picks the exact version from `package.json`)
+- Docker (Postgres 17 runs in a container)
+
+## Quickstart
+
+```bash
+pnpm install
+cp .env.example .env   # local defaults, no secrets
+pnpm db:up             # Postgres on 127.0.0.1:5435
+pnpm db:migrate
+pnpm dev               # http://localhost:3000
+```
+
+`http://localhost:3000/api/health` answers `{"ok":true,"db":true}` when everything is up.
+
+## Commands
+
+| Command                             | Does                                                                          |
+| ----------------------------------- | ----------------------------------------------------------------------------- |
+| `pnpm db:up` / `pnpm db:down`       | Start / stop Postgres (port 5435)                                             |
+| `pnpm db:generate`                  | Create a SQL migration in `src/db/migrations` from `src/db/schema`            |
+| `pnpm db:migrate`                   | Apply pending migrations to `DATABASE_URL`                                    |
+| `pnpm dev`                          | Development server with hot reload                                            |
+| `pnpm build`                        | Production build into `.next/standalone` (static files and migrations copied) |
+| `pnpm start`                        | Run the production build (`node .next/standalone/server.js`)                  |
+| `pnpm lint` · `pnpm typecheck`      | ESLint (with the architecture rules) · route types + TypeScript               |
+| `pnpm test` · `pnpm test:unit`      | Unit and integration tests (needs `pnpm db:up`) · unit tests only             |
+| `pnpm e2e`                          | Build, boot on an empty database, Playwright smoke at 375 and 1440 px         |
+| `pnpm check`                        | lint + typecheck + format check + tests: run it before every push             |
+| `pnpm format` · `pnpm format:check` | Prettier: fix · check                                                         |
+| `pnpm seed`                         | Demo data (arrives with task 1.3)                                             |
+
+The first `pnpm e2e` needs the browser once: `pnpm exec playwright install chromium`.
+
+## Docs
+
+- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): folders, import rules, how to add a feature, security
+  checklist, glossary.
+- [docs/dia-0.md](docs/dia-0.md): product spec and decisions (Portuguese, approved with the client).
+- [docs/plans/site-v1.md](docs/plans/site-v1.md): the master plan, phase by phase.
+- [RELEASING.md](RELEASING.md): branches, pull requests and releases (release-kit).
+- [CLAUDE.md](CLAUDE.md): short rules for AI coding sessions.

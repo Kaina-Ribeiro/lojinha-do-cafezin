@@ -1,6 +1,6 @@
 # Foundation design · Lojinha do Cafezin
 
-Date: 2026-12-01 · Status: **waiting for Gabriel's approval** · Covers: task 1.1 of
+Date: 2026-12-01 · Status: **approved by Gabriel on 2026-12-01** · Covers: task 1.1 of
 `docs/plans/site-v1.md` and the conventions every later phase builds on.
 
 Product spec and decisions 1 to 27 stay in `docs/dia-0.md` (Portuguese, approved). This document
@@ -55,11 +55,11 @@ on top of them.
 
 ## Approaches considered
 
-| | Layout | Trade-off | Result |
-|---|---|---|---|
-| A | By type: `src/lib/*.ts`, `src/components`, `src/app` (the original plan) | Simple at first; `lib` grows into a drawer | Rejected |
-| **B** | **By feature: `src/features/<feature>/` with its own data, actions, components and tests** | One folder per subject; needs a lint rule for boundaries | **Chosen by Gabriel, 2026-12-01** |
-| C | Separate packages + Turborepo | Maximum separation; heavy for a solo developer | Rejected (the plan had already dropped turbo) |
+|       | Layout                                                                                     | Trade-off                                                | Result                                        |
+| ----- | ------------------------------------------------------------------------------------------ | -------------------------------------------------------- | --------------------------------------------- |
+| A     | By type: `src/lib/*.ts`, `src/components`, `src/app` (the original plan)                   | Simple at first; `lib` grows into a drawer               | Rejected                                      |
+| **B** | **By feature: `src/features/<feature>/` with its own data, actions, components and tests** | One folder per subject; needs a lint rule for boundaries | **Chosen by Gabriel, 2026-12-01**             |
+| C     | Separate packages + Turborepo                                                              | Maximum separation; heavy for a solo developer           | Rejected (the plan had already dropped turbo) |
 
 B also matches the layout Gabriel already uses in `comanda_app/apps/menu-web`
 (`features/<x>/components` + `features/<x>/domain`) and the official Next.js data security guide
@@ -69,12 +69,12 @@ B also matches the layout Gabriel already uses in `comanda_app/apps/menu-web`
 
 ### D1 · Language (decided by Gabriel: "everything in English")
 
-| In English | In Portuguese |
-|---|---|
-| Code identifiers, file and folder names | Text shown on screen (the prototype's exact words) |
-| Database tables, columns and enum values | Page URLs the buyer sees: `/itens`, `/item/[slug]`, `/kit/[slug]`, `/comprar/[slug]`, `/pedido/[numero]`, `/minhas-compras`, `/painel`, `/entrar`, `/termos`, `/reembolso`, `/privacidade` |
-| Comments, TSDoc, README, new docs, commit and PR titles | URL filter values: `?categoria=perolas&qualidade=epico&ordem=menor-preco` |
-| API routes: `/api/health`, `/api/cron`, `/api/orders/[number]/messages`, `/api/webhooks/mercadopago` | `docs/dia-0.md`, `docs/SPEC-telas-comprador.md` and `docs/plans/site-v1.md` (approved with the client) |
+| In English                                                                                           | In Portuguese                                                                                                                                                                              |
+| ---------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Code identifiers, file and folder names                                                              | Text shown on screen (the prototype's exact words)                                                                                                                                         |
+| Database tables, columns and enum values                                                             | Page URLs the buyer sees: `/itens`, `/item/[slug]`, `/kit/[slug]`, `/comprar/[slug]`, `/pedido/[numero]`, `/minhas-compras`, `/painel`, `/entrar`, `/termos`, `/reembolso`, `/privacidade` |
+| Comments, TSDoc, README, new docs, commit and PR titles                                              | URL filter values: `?categoria=perolas&qualidade=epico&ordem=menor-preco`                                                                                                                  |
+| API routes: `/api/health`, `/api/cron`, `/api/orders/[number]/messages`, `/api/webhooks/mercadopago` | `docs/dia-0.md`, `docs/SPEC-telas-comprador.md` and `docs/plans/site-v1.md` (approved with the client)                                                                                     |
 
 [My proposal, not objected to] Page URLs and filter values stay Portuguese because the buyer reads
 them. When a second game server opens, the dia 0 proposes a prefix (`/classico/itens`); because
@@ -140,43 +140,43 @@ No barrel `index.ts` files: they blur the server/client boundary in Next.js. Imp
 
 This replaces the "Interfaces entre fases" table of the plan. Portuguese name → English name.
 
-| Was (plan) | Now | Where |
-|---|---|---|
-| `usuarios` · `papel` (`comprador`/`vendedor`/`dona`) | `users` · `role` (`buyer`/`seller`/`owner`) | `src/db/schema` |
-| `servidores` (servidor do jogo) · `ultimos_nicks` | `game_servers` · `last_nicks` (one nick per user per game server) | `src/db/schema` |
-| `getServidorAtual()` | `getCurrentGameServer()` | `features/game-servers/server/queries.ts` |
-| `vendedores`, `categorias`, `items` (`tipo`, `servidor`), peças do kit | `sellers`, `categories`, `items` (`kind`: `item`/`kit`, `gameServerId`; `slug` unique per game server), `kit_pieces` | `src/db/schema` |
-| `qualidade`: `comum`, `raro`, `excelente`, `epico` | `quality`: `common`, `rare`, `excellent`, `epic` | `src/db/schema` |
-| `precoCentavos`, `totalCentavos`, `estoque`, `ativo`, `precoSeparadoCentavos` | `priceCents`, `totalCents`, `stock`, `active`, `separatePriceCents` | `src/db/schema` |
-| `configuracoes` · `getConfiguracoes()` | `settings` · `getSettings()` | `features/settings/server/queries.ts` |
-| `pedidos` (`servidor` copiado do item), `mensagens`, `avaliacoes` | `orders` (`gameServerId` copied from the item), `messages`, `reviews` | `src/db/schema` |
-| `StatusPedido`: `aguardando_pagamento`, `pago`, `pago_sem_estoque`, `enviado`, `entregue`, `expirado`, `cancelado` | `OrderStatus`: `awaiting_payment`, `paid`, `paid_out_of_stock`, `shipped`, `delivered`, `expired`, `cancelled` | `features/orders/domain/order-status.ts` |
-| `transicionar(...)` | `transitionOrder(...)` | `features/orders/server/transition.ts` |
-| `db` (`lib/db.ts`) | `db` | `src/db/client.ts` |
-| `formatarReais(centavos)` | `formatBRL(cents)` → `"R$ 18,00"` | `src/lib/money.ts` |
-| `getUsuarioAtual()` · `exigirPapel(u, papeis)` | `getCurrentUser()` · `requireRole(user, roles)` | `features/auth/server/session.ts` |
-| `souDona`, `souVendedorDoItem`, `souVendedorDoPedido`, `souCompradorDoPedido` | `isOwner`, `isSellerOfItem`, `isSellerOfOrder`, `isBuyerOfOrder` | `features/auth/domain/access.ts` |
-| `salvarImagem(arquivo)` · `urlDaImagem(chave, tamanho)` | `saveImage(file)` · `imageUrl(key, size)` | `features/media/server/images.ts` |
-| `reservar(itemId, qtd)` · `devolver(itemId, qtd)` | `reserveStock(itemId, qty)` · `releaseStock(itemId, qty)` | `features/catalog/server/stock.ts` |
-| `criarPix(pedido)` · `buscarPagamento(id)` · `provedor` + `idNoProvedor` | `createPixCharge(order)` · `fetchPayment(id)` · `provider` + `providerPaymentId` | `features/payments/server/` (`index.ts` + `mercadopago.ts`) |
-| `avisarVendedor(pedido)` | `notifySeller(order)` | `features/notifications/server/notify-seller.ts` |
+| Was (plan)                                                                                                         | Now                                                                                                                  | Where                                                       |
+| ------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------- |
+| `usuarios` · `papel` (`comprador`/`vendedor`/`dona`)                                                               | `users` · `role` (`buyer`/`seller`/`owner`)                                                                          | `src/db/schema`                                             |
+| `servidores` (servidor do jogo) · `ultimos_nicks`                                                                  | `game_servers` · `last_nicks` (one nick per user per game server)                                                    | `src/db/schema`                                             |
+| `getServidorAtual()`                                                                                               | `getCurrentGameServer()`                                                                                             | `features/game-servers/server/queries.ts`                   |
+| `vendedores`, `categorias`, `items` (`tipo`, `servidor`), peças do kit                                             | `sellers`, `categories`, `items` (`kind`: `item`/`kit`, `gameServerId`; `slug` unique per game server), `kit_pieces` | `src/db/schema`                                             |
+| `qualidade`: `comum`, `raro`, `excelente`, `epico`                                                                 | `quality`: `common`, `rare`, `excellent`, `epic`                                                                     | `src/db/schema`                                             |
+| `precoCentavos`, `totalCentavos`, `estoque`, `ativo`, `precoSeparadoCentavos`                                      | `priceCents`, `totalCents`, `stock`, `active`, `separatePriceCents`                                                  | `src/db/schema`                                             |
+| `configuracoes` · `getConfiguracoes()`                                                                             | `settings` · `getSettings()`                                                                                         | `features/settings/server/queries.ts`                       |
+| `pedidos` (`servidor` copiado do item), `mensagens`, `avaliacoes`                                                  | `orders` (`gameServerId` copied from the item), `messages`, `reviews`                                                | `src/db/schema`                                             |
+| `StatusPedido`: `aguardando_pagamento`, `pago`, `pago_sem_estoque`, `enviado`, `entregue`, `expirado`, `cancelado` | `OrderStatus`: `awaiting_payment`, `paid`, `paid_out_of_stock`, `shipped`, `delivered`, `expired`, `cancelled`       | `features/orders/domain/order-status.ts`                    |
+| `transicionar(...)`                                                                                                | `transitionOrder(...)`                                                                                               | `features/orders/server/transition.ts`                      |
+| `db` (`lib/db.ts`)                                                                                                 | `db`                                                                                                                 | `src/db/client.ts`                                          |
+| `formatarReais(centavos)`                                                                                          | `formatBRL(cents)` → `"R$ 18,00"`                                                                                    | `src/lib/money.ts`                                          |
+| `getUsuarioAtual()` · `exigirPapel(u, papeis)`                                                                     | `getCurrentUser()` · `requireRole(user, roles)`                                                                      | `features/auth/server/session.ts`                           |
+| `souDona`, `souVendedorDoItem`, `souVendedorDoPedido`, `souCompradorDoPedido`                                      | `isOwner`, `isSellerOfItem`, `isSellerOfOrder`, `isBuyerOfOrder`                                                     | `features/auth/domain/access.ts`                            |
+| `salvarImagem(arquivo)` · `urlDaImagem(chave, tamanho)`                                                            | `saveImage(file)` · `imageUrl(key, size)`                                                                            | `features/media/server/images.ts`                           |
+| `reservar(itemId, qtd)` · `devolver(itemId, qtd)`                                                                  | `reserveStock(itemId, qty)` · `releaseStock(itemId, qty)`                                                            | `features/catalog/server/stock.ts`                          |
+| `criarPix(pedido)` · `buscarPagamento(id)` · `provedor` + `idNoProvedor`                                           | `createPixCharge(order)` · `fetchPayment(id)` · `provider` + `providerPaymentId`                                     | `features/payments/server/` (`index.ts` + `mercadopago.ts`) |
+| `avisarVendedor(pedido)`                                                                                           | `notifySeller(order)`                                                                                                | `features/notifications/server/notify-seller.ts`            |
 
 Environment variable names from the dia 0 are already English and do not change.
 
 ### D5 · Versions (exact, pinned; latest stable on 2026-12-01)
 
-| Package | Version | Note |
-|---|---|---|
-| Node.js | 24 (LTS) | `.node-version` + `engines`; same major in Docker and CI |
-| pnpm | 12.14.0 | `packageManager` field |
-| next · react · react-dom | 16.4.6 · 19.3.1 | The plan said 16.3; 16.4.6 is the current stable |
-| typescript | **6.0.3** | Not 7.0.2: with TypeScript 7 `next build` type-checks only through an experimental option |
-| drizzle-orm · drizzle-kit | 0.45.4 · 0.31.11 | 1.0 is still a release candidate; it changes the migrations folder format, a one-time upgrade later |
-| pg | 8.23.1 | [My call] node-postgres driver with one shared pool |
-| zod | 4.6.7 | Input and environment validation |
-| vitest · @playwright/test | 5.1.2 · 1.65.1 | |
-| eslint · eslint-config-next · prettier | 10.16.0 · 16.4.6 · latest 3.x | Official Next.js lint path; ESLint also enforces D3 |
-| better-auth | 1.7.29 (phase 2) | 1.8 is beta: do not use |
+| Package                                | Version                       | Note                                                                                                |
+| -------------------------------------- | ----------------------------- | --------------------------------------------------------------------------------------------------- |
+| Node.js                                | 24 (LTS)                      | `.node-version` + `engines`; same major in Docker and CI                                            |
+| pnpm                                   | 12.14.0                       | `packageManager` field                                                                              |
+| next · react · react-dom               | 16.4.6 · 19.3.1               | The plan said 16.3; 16.4.6 is the current stable                                                    |
+| typescript                             | **6.0.3**                     | Not 7.0.2: with TypeScript 7 `next build` type-checks only through an experimental option           |
+| drizzle-orm · drizzle-kit              | 0.45.4 · 0.31.11              | 1.0 is still a release candidate; it changes the migrations folder format, a one-time upgrade later |
+| pg                                     | 8.23.1                        | [My call] node-postgres driver with one shared pool                                                 |
+| zod                                    | 4.6.7                         | Input and environment validation                                                                    |
+| vitest · @playwright/test              | 5.1.2 · 1.65.1                |                                                                                                     |
+| eslint · eslint-config-next · prettier | 10.16.0 · 16.4.6 · latest 3.x | Official Next.js lint path; ESLint also enforces D3                                                 |
+| better-auth                            | 1.7.29 (phase 2)              | 1.8 is beta: do not use                                                                             |
 
 `sharp` and `@aws-sdk/client-s3` arrive with task 1.2.
 
@@ -238,20 +238,20 @@ Environment variable names from the dia 0 are already English and do not change.
 - Tests are written before the code (plan rule).
 - **CI**: the release-kit job `pr-checks` already runs `lint` and `typecheck`. A second workflow
   `.github/workflows/ci.yml` runs tests, the build and the smoke test with a Postgres service.
-  Every job has `timeout-minutes`. Making it a *required* check changes a ruleset, so that step
+  Every job has `timeout-minutes`. Making it a _required_ check changes a ruleset, so that step
   waits for Gabriel's yes.
 
 ### D9 · Commands
 
-| Command | Does |
-|---|---|
-| `pnpm db:up` / `pnpm db:down` | Start / stop Postgres (port 5435) and the local storage |
-| `pnpm db:generate` / `pnpm db:migrate` | Create a migration from the schema / apply migrations |
-| `pnpm dev` · `pnpm build` · `pnpm start` | Next.js |
-| `pnpm lint` · `pnpm typecheck` · `pnpm test` · `pnpm e2e` | Each check alone |
-| `pnpm check` | lint + typecheck + test in one go (run before every push) |
-| `pnpm format` | Prettier |
-| `pnpm seed` | Demo data (task 1.3) |
+| Command                                                   | Does                                                      |
+| --------------------------------------------------------- | --------------------------------------------------------- |
+| `pnpm db:up` / `pnpm db:down`                             | Start / stop Postgres (port 5435) and the local storage   |
+| `pnpm db:generate` / `pnpm db:migrate`                    | Create a migration from the schema / apply migrations     |
+| `pnpm dev` · `pnpm build` · `pnpm start`                  | Next.js                                                   |
+| `pnpm lint` · `pnpm typecheck` · `pnpm test` · `pnpm e2e` | Each check alone                                          |
+| `pnpm check`                                              | lint + typecheck + test in one go (run before every push) |
+| `pnpm format`                                             | Prettier                                                  |
+| `pnpm seed`                                               | Demo data (task 1.3)                                      |
 
 Migrations run when the container starts, before the server (a failed migration stops the
 deploy, which the release-kit health check detects).

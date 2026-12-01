@@ -28,7 +28,7 @@
 
 | Fase | Tarefa | Status |
 |---|---|---|
-| 1 | 1.1 Projeto limpo (Next.js + Drizzle), Postgres no Docker, CI | ⏳ |
+| 1 | 1.1 Projeto limpo (Next.js + Drizzle), Postgres no Docker, CI | ✅ |
 | 1 | 1.2 Tabelas `users`, `game_servers`, `sellers`, `categories`, `items`, `settings`, o armazenamento local no Docker e o envio de imagens | ⏳ |
 | 1 | 1.3 Seed: Neru, 9 categorias, os 24 itens e o Kit Bakufu do protótipo, uma conta por papel | ⏳ |
 | 1 | 1.4 Tokens, tema claro/escuro, cabeçalho e rodapé | ⏳ |
