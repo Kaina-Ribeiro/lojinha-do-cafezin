@@ -9,8 +9,8 @@ Rules for AI coding sessions in this repository. Details: [README.md](README.md)
 - Setup: `pnpm install`, `cp .env.example .env`, `pnpm db:up` (Postgres + image storage),
   `pnpm db:migrate`, `pnpm seed` (demo data of the prototype), `pnpm dev`.
 - `DEMO_MODE=1` (local and itodev, never production) shows the prototype's made-up ratings and
-  weekly sales: the home ranking, the cards and the rating line of the item and kit pages. With `0`
-  they are hidden. The numbers live in `src/features/demo/domain/demo-numbers.ts` and are read only
+  weekly sales: the home ranking, the cards, and the rating line and numbers box of the item and kit
+  pages. With `0` they are hidden. The numbers live in `src/features/demo/domain/demo-numbers.ts` and are read only
   by `src/features/catalog/server/numbers.ts`.
 - Before every push: `pnpm check` (lint + typecheck + format check + unit and integration tests;
   needs `pnpm db:up`). End to end: `pnpm e2e` (boots on an empty database, then seeds it).

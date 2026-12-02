@@ -62,7 +62,11 @@ export function ItemDetail({
               </div>
               <LeatherFrame />
             </div>
-            <Numbers units={item.availableStock} label="Números do item" />
+            <Numbers
+              units={item.availableStock}
+              weeklySales={item.weeklySales}
+              label="Números do item"
+            />
             <aside className="it-rail" aria-label="Comprar">
               <div className="it-buy">
                 <div className="it-prow">

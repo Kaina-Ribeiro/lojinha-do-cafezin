@@ -1062,7 +1062,7 @@
     font-size: 38px;
   }
 }
-/* One number alone (no "vendas na semana" before phase 3) takes the whole row */
+/* One number alone (no "vendas na semana" to show) takes the whole row */
 .it-stats li:only-child {
   grid-column: 1 / -1;
 }

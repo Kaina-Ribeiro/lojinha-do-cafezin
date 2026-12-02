@@ -79,6 +79,18 @@ describe('getItemPage', () => {
     expect(await rating('kit', 'kit-bakufu-feminino-completo')).toEqual({ average: 5, count: 6 })
   })
 
+  it('has the weekly sales of the prototype in demo mode, and none outside it', async () => {
+    const weeklySales = async (kind: 'item' | 'kit', slug: string) =>
+      (await getItemPage(gameServerId, kind, slug))!.weeklySales
+    expect(await weeklySales('item', 'perola-de-dano-nivel-4')).toBeNull()
+    expect(await weeklySales('kit', 'kit-bakufu-feminino-completo')).toBeNull()
+    env.demoMode = true
+    expect(await weeklySales('item', 'perola-de-dano-nivel-4')).toBe(23)
+    expect(await weeklySales('kit', 'kit-bakufu-feminino-completo')).toBe(6)
+    // Rated in the prototype, but outside its ranking: no weekly number.
+    expect(await weeklySales('item', 'princesa-risonha-feminino')).toBeNull()
+  })
+
   it('is null for an unknown, inactive or foreign slug and for the wrong kind of page', async () => {
     for (const [kind, slug] of [
       ['item', 'nao-existe'],
