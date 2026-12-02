@@ -1,10 +1,15 @@
 // Integration tests for image upload against the real local storage (the RustFS container):
-// an upload comes back, from its public URL, as a WebP with its thumbnail; bad files are refused.
+// an upload comes back, through readImage() (what the image route serves), as a WebP with its thumbnail; bad files are refused.
 import sharp from 'sharp'
 import { beforeAll, describe, expect, it } from 'vitest'
 import { env } from '@/lib/env'
-import { IMAGE_MAX_BYTES, ImageError, type ImageErrorReason } from '../domain/images'
-import { imageUrl, saveImage } from './images'
+import {
+  IMAGE_MAX_BYTES,
+  ImageError,
+  type ImageErrorReason,
+  type ImageSize,
+} from '../domain/images'
+import { imagePath, imageUrl, readImage, saveImage } from './images'
 import { ensureBucket } from './storage'
 
 beforeAll(async () => {
@@ -18,15 +23,15 @@ function png(width: number, height: number): Promise<Buffer> {
     .toBuffer()
 }
 
-/** Downloads `url` anonymously, as a browser would, and describes the image it got. */
-async function download(url: string) {
-  const response = await fetch(url)
-  const body = Buffer.from(await response.arrayBuffer())
-  const meta = response.ok ? await sharp(body).metadata() : undefined
+/** Reads one size of a stored image as the image route serves it, and describes what it got. */
+async function download(key: string, size: ImageSize) {
+  const image = await readImage(key, size)
+  const body = image ? Buffer.from(await new Response(image.body).arrayBuffer()) : null
+  const meta = body ? await sharp(body).metadata() : undefined
   return {
-    status: response.status,
-    contentType: response.headers.get('content-type'),
-    cacheControl: response.headers.get('cache-control'),
+    status: image ? 200 : 404,
+    contentType: image?.contentType ?? null,
+    cacheControl: image?.cacheControl ?? null,
     format: meta?.format,
     width: meta?.width,
     height: meta?.height,
@@ -46,12 +51,12 @@ async function refusal(file: Blob | Uint8Array): Promise<ImageErrorReason | 'acc
 }
 
 describe('saveImage', () => {
-  it('stores the image and its thumbnail, both readable from the public URL', async () => {
+  it('stores the image and its thumbnail, both readable back', async () => {
     const saved = await saveImage(new Blob([new Uint8Array(await png(1600, 800))]))
     expect(saved).toMatchObject({ width: 1024, height: 512 })
     expect(saved.key).toMatch(/^images\/[0-9a-f-]{36}$/)
 
-    const full = await download(imageUrl(saved.key, 'full'))
+    const full = await download(saved.key, 'full')
     expect(full).toMatchObject({
       status: 200,
       contentType: 'image/webp',
@@ -61,14 +66,14 @@ describe('saveImage', () => {
     })
     expect(full.cacheControl).toContain('immutable')
 
-    const thumb = await download(imageUrl(saved.key, 'thumb'))
+    const thumb = await download(saved.key, 'thumb')
     expect(thumb).toMatchObject({ status: 200, format: 'webp', width: 256, height: 128 })
   })
 
   it('never enlarges a small image', async () => {
     const saved = await saveImage(await png(120, 60))
     expect(saved).toMatchObject({ width: 120, height: 60 })
-    expect(await download(imageUrl(saved.key, 'thumb'))).toMatchObject({ width: 120, height: 60 })
+    expect(await download(saved.key, 'thumb')).toMatchObject({ width: 120, height: 60 })
   })
 
   it('removes EXIF data (a phone photo can carry its GPS position)', async () => {
@@ -79,7 +84,7 @@ describe('saveImage', () => {
     expect((await sharp(jpeg).metadata()).exif).toBeDefined()
 
     const saved = await saveImage(jpeg)
-    expect((await download(imageUrl(saved.key, 'full'))).exif).toBeUndefined()
+    expect((await download(saved.key, 'full')).exif).toBeUndefined()
   })
 
   it('gives every upload its own key', async () => {
@@ -117,13 +122,38 @@ describe('saveImage', () => {
 })
 
 describe('imageUrl', () => {
-  it('builds the public URL of each size', () => {
+  it('builds the same-site URL of each size (served by src/app/imagens, CSP img-src self)', () => {
     const key = 'images/123e4567-e89b-42d3-a456-426614174000'
-    expect(imageUrl(key, 'thumb')).toBe(`${env.storage.publicUrl}/${key}/thumb.webp`)
-    expect(imageUrl(key)).toBe(`${env.storage.publicUrl}/${key}/full.webp`)
+    expect(imageUrl(key, 'thumb')).toBe('/imagens/123e4567-e89b-42d3-a456-426614174000/thumb.webp')
+    expect(imageUrl(key)).toBe('/imagens/123e4567-e89b-42d3-a456-426614174000/full.webp')
+    expect(imageUrl(key)).not.toContain(env.storage.publicUrl)
   })
 
   it('refuses a key it did not make (no path traversal through a stored value)', () => {
     expect(() => imageUrl('../../secret', 'full')).toThrow(/Invalid image key/)
+  })
+})
+
+describe('imagePath and readImage (the image route)', () => {
+  it('turns the URL segments back into the key and size', () => {
+    const id = '123e4567-e89b-42d3-a456-426614174000'
+    expect(imagePath(id, 'thumb.webp')).toEqual({ key: `images/${id}`, size: 'thumb' })
+    expect(imagePath(id, 'full.webp')).toEqual({ key: `images/${id}`, size: 'full' })
+  })
+
+  it.each([
+    ['..', 'full.webp'],
+    ['123e4567-e89b-42d3-a456-426614174000', 'big.webp'],
+    ['123e4567-e89b-42d3-a456-426614174000', 'full.png'],
+    ['123E4567-E89B-42D3-A456-426614174000', 'full.webp'],
+    ['not-a-uuid', 'thumb.webp'],
+  ])('refuses %s/%s', (id, file) => expect(imagePath(id, file)).toBeNull())
+
+  it('serves a stored image with a one-year immutable cache, and nothing for a missing one', async () => {
+    const saved = await saveImage(await png(40, 40))
+    const image = await readImage(saved.key, 'thumb')
+    expect(image).toMatchObject({ contentType: 'image/webp' })
+    expect(image!.cacheControl).toBe('public, max-age=31536000, immutable')
+    expect(await readImage('images/123e4567-e89b-42d3-a456-426614174000', 'full')).toBeNull()
   })
 })

@@ -47,3 +47,13 @@ button:focus-visible,
     transition: none !important;
   }
 }
+
+/* Text for screen readers only (e.g. the label of the home's search box). */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}

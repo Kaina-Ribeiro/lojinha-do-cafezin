@@ -180,16 +180,19 @@
 }
 
 /* --- header: home from 431 px (Main.dc.html) --- */
-/* Over the hero the header is transparent; until the hero exists (task 1.5) it keeps the night
-   background above. The hero section carries the `data-hero` attribute. */
-[data-page='home']:has([data-hero]) .it-hd {
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: 0;
-  z-index: 5;
-  background: none;
-  border-bottom: 0;
+/* Over the hero the header is transparent (the hero section carries `data-hero`). Up to 430 px
+   it stays in the flow with its night background, and the phone hero's sky continues it
+   (HomeCelular.dc.html). */
+@media (min-width: 431px) {
+  [data-page='home']:has([data-hero]) .it-hd {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    z-index: 5;
+    background: none;
+    border-bottom: 0;
+  }
 }
 /* On the home, links only underline on hover and the white button has no hover color. */
 [data-page='home'] .it-nav a:hover,

@@ -5,7 +5,9 @@ import 'server-only'
 // docker-compose.yml; on itodev and production, whatever S3_* points at.
 import {
   CreateBucketCommand,
+  GetObjectCommand,
   HeadBucketCommand,
+  NoSuchKey,
   PutBucketPolicyCommand,
   PutObjectCommand,
   S3Client,
@@ -45,9 +47,33 @@ export async function putObject(key: string, body: Buffer, contentType: string):
   )
 }
 
+/** One stored object, ready to stream to the browser. */
+export type StoredObject = {
+  body: ReadableStream<Uint8Array>
+  contentType: string
+  length?: number
+}
+
+/** Reads one object, or null when there is none under `key`. */
+export async function getObject(key: string): Promise<StoredObject | null> {
+  try {
+    const result = await client.send(new GetObjectCommand({ Bucket: env.storage.bucket, Key: key }))
+    if (!result.Body) return null
+    return {
+      body: result.Body.transformToWebStream(),
+      contentType: result.ContentType ?? 'application/octet-stream',
+      length: result.ContentLength,
+    }
+  } catch (error) {
+    if (error instanceof NoSuchKey) return null
+    throw error
+  }
+}
+
 /**
- * Creates the bucket when missing and lets anyone read (never list or write) its objects, so the
- * browser loads images straight from `env.storage.publicUrl`. For local development and tests
+ * Creates the bucket when missing and lets anyone read (never list or write) its objects. Since
+ * task 1.5 the browser loads images through the site's own route (/imagens/...), so the public
+ * read is no longer needed; it stays until S3_PUBLIC_URL is retired. For local development and tests
  * (`pnpm db:up`, the integration tests); itodev and production buckets are set up on Cubeship.
  */
 export async function ensureBucket(): Promise<void> {

@@ -32,7 +32,7 @@
 | 1 | 1.2 Tabelas `users`, `game_servers`, `sellers`, `categories`, `items`, `kit_pieces`, `settings`, o armazenamento local no Docker e o envio de imagens | ✅ |
 | 1 | 1.3 Seed: Neru, 10 categorias, os 24 itens do protótipo (23 itens e o Kit Bakufu), uma conta por papel | ✅ |
 | 1 | 1.4 Tokens, tema claro/escuro, cabeçalho e rodapé | ✅ |
-| 1 | 1.5 Home (desktop responsiva + celular) | ⏳ |
+| 1 | 1.5 Home (desktop responsiva + celular), páginas 404 e de erro | ✅ |
 | 1 | 1.6 Página do item, página do Kit, catálogo com filtros | ⏳ |
 | 2 | 2.1 Checklist do Gabriel: app do Discord e cliente OAuth do Google (dev e itodev) | ⏳ |
 | 2 | 2.2 Login Discord e Google (Better Auth), sessão, tela Entrar, cabeçalho logado, login de teste por e-mail e senha das contas do seed (`DEMO_MODE=1`) | ⏳ |
@@ -69,7 +69,7 @@
 - **Servidor do jogo** (decisão 27):
   - todo item e todo pedido tem um servidor do jogo (tabela `game_servers`; na v1, só o DD Clássico);
   - toda consulta de itens filtra por `getCurrentGameServer()`: nunca liste itens sem ele;
-  - a v1 **não** tem tela de troca nem mostra o nome do servidor: nada muda no visual aprovado.
+  - a v1 **não** tem tela de troca; o nome do servidor aparece só onde as pranchetas aprovadas mostram (o selo do topo da home), lido de `getCurrentGameServer()`: nada muda no visual aprovado.
 - **Valores da loja** (respondidos pela Café em 2026-12-01; dia 0, decisões 31 a 37):
   - leia de `getSettings()`, nunca fixe no código;
   - o padrão do seed: prazo do Pix 15 min, valor mínimo R$ 5,00 (500 centavos), prazo de entrega "Entrega em até 30 minutos, das 9h às 23h. Fora desse horário, a partir das 9h.", horário "todos os dias, das 9h às 23h", aviso do chat fora do horário "Respondemos a partir das 9h", confirmação automática em 3 dias e o rodapé com os dados do MEI do dia 0 (decisões 37 e 48 a 50). Os links do WhatsApp e do Discord e os textos legais ainda não chegaram: ficam vazios ou com texto de exemplo marcado como exemplo.
@@ -124,8 +124,8 @@ Os nomes que as outras fases usam são estes (em inglês, decisão 28); não mud
 | `src/db/schema/` · `src/db/client.ts` | as tabelas do Drizzle · `db` (a conexão) | o banco; as migrações saem do drizzle-kit |
 | `src/lib/money.ts` | `formatBRL(cents: number): string` | "R$ 18,00" |
 | `src/lib/rate-limit.ts` | `hit(limit: RateLimit, who: string): Promise<boolean>` · `clientIp()` | limite de requisições guardado no Postgres; cada recurso declara os próprios limites |
-| `src/features/settings/server/queries.ts` | `getSettings(): Promise<Settings \| null>` | lê a linha única da tabela `settings` (`null` enquanto a linha não existe, como num banco novo); memorizada por requisição, o cache entre requisições é decidido na 1.5 |
-| `src/features/game-servers/server/queries.ts` | `getCurrentGameServer(): Promise<GameServer>` | o servidor do jogo em uso; na v1 devolve o único ativo. É o único ponto que muda quando existir a tela de troca |
+| `src/features/settings/server/queries.ts` | `getSettings(): Promise<Settings \| null>` | lê a linha única da tabela `settings` (`null` enquanto a linha não existe, como num banco novo); memorizada por requisição; sem cache entre requisições (decidido na 1.5: ainda não há escrita que invalide um cache) |
+| `src/features/game-servers/server/queries.ts` | `getCurrentGameServer(): Promise<GameServer \| null>` | o servidor do jogo em uso; na v1 devolve o único ativo (`null` num banco sem servidor ativo, antes do seed). É o único ponto que muda quando existir a tela de troca |
 | `src/features/auth/server/session.ts` | `getCurrentUser(): Promise<User \| null>` · `requireRole(user: User \| null, roles: Role[]): User` (lança 401/403) | sessão do comprador, da vendedora e da dona (Better Auth por baixo) |
 | `src/features/auth/domain/access.ts` | `isOwner(user)`, `isSellerOfItem(user, item)`, `isSellerOfOrder(user, order)`, `isBuyerOfOrder(user, order)` | funções puras de acesso, usadas por toda rota e ação do servidor |
 | `src/features/media/server/images.ts` | `saveImage(file): Promise<{ key, width, height }>` · `imageUrl(key, size)` | envia para o armazenamento S3 e gera as miniaturas com sharp |

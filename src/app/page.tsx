@@ -1,6 +1,57 @@
-// Placeholder home page, replaced by the real store home in task 1.5.
+// The home (task 1.5): Main.dc.html from 431 px, HomeCelular.dc.html up to 430 px, both themes.
+// Every item, price and stock number comes from the database for the current game server; the
+// page renders on each request (the root layout calls connection()), so a changed price shows on
+// the next visit.
+import {
+  getHomeCategories,
+  getHomeKit,
+  getHomeRanking,
+  getHomeShowcase,
+} from '@/features/catalog/server/home'
+import { getCurrentGameServer } from '@/features/game-servers/server/queries'
+import { FaqSection } from '@/features/home/components/FaqSection'
+import { HomeHero, TrustStrip } from '@/features/home/components/HomeHero'
+import { KitWindow } from '@/features/home/components/KitWindow'
+import { RankingSection } from '@/features/home/components/RankingSection'
+import { Showcase } from '@/features/home/components/Showcase'
+import { ShowcaseFilterProvider } from '@/features/home/components/ShowcaseFilter'
+import { WhySection } from '@/features/home/components/WhySection'
+import { homeFaq } from '@/features/home/domain/faq'
+import { getSettings } from '@/features/settings/server/queries'
+import { safeExternalUrl } from '@/features/shell/domain/footer'
 
-/** Shows only the store name until the home page is built. */
-export default function HomePage() {
-  return <h1>Lojinha do Cafezin</h1>
+/** The home page. */
+export default async function HomePage() {
+  const [gameServer, settings] = await Promise.all([getCurrentGameServer(), getSettings()])
+  const id = gameServer?.id
+  // A database without an active game server (before `pnpm seed`) shows the page without items.
+  const [showcase, categories, ranking, kit] = id
+    ? await Promise.all([
+        getHomeShowcase(id),
+        getHomeCategories(id),
+        getHomeRanking(id),
+        getHomeKit(id),
+      ])
+    : [[], [], { mode: 'picks' as const, entries: [] }, null]
+  const categoryNames = Object.fromEntries(
+    categories.map((category) => [category.slug, category.name]),
+  )
+
+  return (
+    <div className="hm-page">
+      <HomeHero gameServerName={gameServer?.name ?? null} />
+      <TrustStrip />
+      <RankingSection ranking={ranking} />
+      <ShowcaseFilterProvider>
+        <KitWindow kit={kit} categories={categories} />
+        <Showcase cards={showcase} categoryNames={categoryNames} />
+      </ShowcaseFilterProvider>
+      <WhySection />
+      <FaqSection
+        faq={homeFaq(settings?.deliveryTimeText ?? '')}
+        whatsappUrl={safeExternalUrl(settings?.whatsappUrl)}
+        discordUrl={safeExternalUrl(settings?.discordUrl)}
+      />
+    </div>
+  )
 }

@@ -70,7 +70,7 @@ export const separatePriceCentsSql = sql<number | null>`CASE WHEN "items"."kind"
   ) END`.mapWith((value) => (value === null ? null : Number(value)))
 
 /** The pieces of kit `kitId`, in display order. */
-async function kitPiecesOf(kitId: number): Promise<KitPiece[]> {
+export async function kitPiecesOf(kitId: number): Promise<KitPiece[]> {
   return db
     .select({
       id: items.id,

@@ -1,5 +1,6 @@
 // Playwright end-to-end tests (e2e/): builds the app, boots it like production against an
-// empty database, and checks it at a phone width (375 px) and a desktop width (1440 px).
+// empty database (it migrates itself), then writes the demo data (e2e/seed-database.ts) and
+// checks it at a phone width (375 px) and a desktop width (1440 px).
 import { defineConfig, devices } from '@playwright/test'
 
 const port = 3100
@@ -9,6 +10,8 @@ const adminBase = (process.env.DATABASE_URL_ADMIN ?? 'postgres://lojinha:lojinha
 
 export default defineConfig({
   testDir: 'e2e',
+  // Runs after the web server booted on the empty database: the demo data for the home tests.
+  globalSetup: './e2e/seed-database.ts',
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 1 : 0,
   reporter: process.env.CI ? [['list'], ['html', { open: 'never' }]] : 'list',
