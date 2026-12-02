@@ -5,7 +5,8 @@
 #   - runs as root,
 #   - answers without Strict-Transport-Security on itodev (HSTS depends on the runtime
 #     APP_ENV, not on the environment of `docker build`),
-#   - boots with DEMO_MODE=1 and APP_ENV=production (it must refuse to start).
+#   - boots with DEMO_MODE=1 and APP_ENV=production (it must refuse to start),
+#   - boots without APP_ENV (it must refuse to start: no stage runs with the local rules).
 # Needs the Postgres of docker-compose.yml (or the CI service) on port 5435.
 # Linux: the default host networking reaches it on 127.0.0.1. Docker Desktop without host
 # networking: DOCKER_NETWORK=bridge DB_HOST=host.docker.internal scripts/docker-smoke.sh
@@ -72,6 +73,23 @@ if [ "$code" -eq 0 ]; then
 fi
 if ! echo "$log" | grep -q "DEMO_MODE=1 is not allowed when APP_ENV=production"; then
   echo "FAIL: exited $code without the expected DEMO_MODE message" >&2
+  exit 1
+fi
+
+echo "checking that a container without APP_ENV refuses to start..."
+set +e
+log="$(docker run --rm --network "$network" -e PORT=3001 \
+  -e NEXT_PUBLIC_SITE_URL=https://x.com \
+  -e "DATABASE_URL=postgres://x:x@${db_host}:5435/x" "$image" 2>&1)"
+code=$?
+set -e
+echo "$log" | tail -3
+if [ "$code" -eq 0 ]; then
+  echo "FAIL: the container started without APP_ENV" >&2
+  exit 1
+fi
+if ! echo "$log" | grep -q "APP_ENV: is required"; then
+  echo "FAIL: exited $code without the expected APP_ENV message" >&2
   exit 1
 fi
 

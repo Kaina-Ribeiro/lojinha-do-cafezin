@@ -3,11 +3,15 @@
 //
 // Flat config replaces a rule's options when a later block matches the same file, so the
 // folder blocks below never overlap and each one lists every pattern that applies to it.
-// Convention the rules rely on: inside a feature, import siblings with relative paths;
-// `@/features/<other>/…` is only for another feature.
+// Convention: inside a feature, import siblings with relative paths; `@/features/<other>/…` is
+// for another feature. The rules do not depend on it: each pattern matches the `@/` alias and the
+// same import written as a relative path (`../../<other>/…`).
 import { defineConfig, globalIgnores } from 'eslint/config'
 import nextVitals from 'eslint-config-next/core-web-vitals'
 import nextTs from 'eslint-config-next/typescript'
+
+/** One or more `../`, then one or more folder names: a relative path into another folder. */
+const upAndInto = '(\\.\\./)+([^/.][^/]*/)+'
 
 /** D3.2: only server-only modules touch the database. Matches `@/db…` and `../db…`. */
 const noDatabase = (where) => ({
@@ -17,7 +21,7 @@ const noDatabase = (where) => ({
 
 /** D3.4: a feature's components are private to it (the app/ routes may still render them). */
 const noOtherFeatureComponents = {
-  regex: '^@/features/[^/]+/components(/|$)',
+  regex: `^(@/features/[^/]+/|${upAndInto})components(/|$)`,
   message:
     "A feature may use another feature only through its domain/ and server/ folders, never its components/. Inside your own feature, import siblings with a relative path ('../components/x').",
 }
@@ -77,7 +81,8 @@ export default defineConfig([
               message: 'domain/ is pure TypeScript: no Next.js imports. Move this to server/.',
             },
             {
-              regex: '^(@/features/[^/]+/|(\\.\\./)+)(server|components)(/|$)',
+              // Another feature's (alias or relative) or this feature's own (`../server`).
+              regex: `^(@/features/[^/]+/|(\\.\\./)+|${upAndInto})(server|components)(/|$)`,
               message:
                 'domain/ imports only other domain/ folders and lib/. Move the caller to server/ or the shared rule to domain/.',
             },
@@ -106,7 +111,7 @@ export default defineConfig([
         {
           patterns: [
             {
-              regex: '^@/features(/|$)',
+              regex: '^(@/|(\\.\\./)+)features(/|$)',
               message:
                 'lib/ imports from no feature. If this code is about one subject, move it into that feature.',
             },
@@ -124,7 +129,7 @@ export default defineConfig([
         {
           patterns: [
             {
-              regex: '^@/features(/|$)',
+              regex: '^(@/|(\\.\\./)+)features(/|$)',
               message:
                 'lib/ imports from no feature. If this code is about one subject, move it into that feature.',
             },

@@ -20,9 +20,11 @@ ENV NEXT_TELEMETRY_DISABLED=1
 # Public URL baked into client code at build time (not a secret).
 ARG NEXT_PUBLIC_SITE_URL
 ENV NEXT_PUBLIC_SITE_URL=$NEXT_PUBLIC_SITE_URL
-# Placeholder so src/lib/env.ts validates while Next.js loads route modules. Never connected
-# (no page reads the database at build time) and absent from the final image.
-ENV DATABASE_URL=postgres://build:build@127.0.0.1:5432/build
+# Placeholders so src/lib/env.ts validates while Next.js loads route modules. The database is
+# never connected (no page reads it at build time). Both are absent from the final image: the
+# runner stage sets no APP_ENV, so a deploy that forgets it refuses to start.
+ENV DATABASE_URL=postgres://build:build@127.0.0.1:5432/build \
+    APP_ENV=local
 RUN pnpm build
 
 # 3. runner: the standalone server only. Real configuration comes from the container's env.

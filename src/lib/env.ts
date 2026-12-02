@@ -11,7 +11,7 @@ export type AppEnv = 'local' | 'itodev' | 'production'
 
 /** The validated configuration the rest of the code reads instead of process.env. */
 export type Env = {
-  /** Which stage this is; drives HSTS, demo rules and the site URL check. */
+  /** Which stage this is (required); drives HSTS, demo rules and the site URL check. */
   appEnv: AppEnv
   /** Demo data and shortcuts on (`DEMO_MODE=1`); refused in production. */
   demoMode: boolean
@@ -77,9 +77,14 @@ const schema = z
     DATABASE_URL: z
       .string({ error: 'is required' })
       .regex(/^postgres(ql)?:\/\//, 'must start with postgres:// or postgresql://'),
-    APP_ENV: z
-      .enum(['local', 'itodev', 'production'], { error: 'must be local, itodev or production' })
-      .default('local'),
+    // No default on purpose: a deploy that forgets APP_ENV must fail to boot, not run with the
+    // local rules (http allowed, storage on 127.0.0.1, no HSTS).
+    APP_ENV: z.enum(['local', 'itodev', 'production'], {
+      error: (issue) =>
+        issue.input === undefined
+          ? 'is required (local, itodev or production)'
+          : 'must be local, itodev or production',
+    }),
     DEMO_MODE: flag,
     NEXT_PUBLIC_SITE_URL: z
       .url({ protocol: /^https?$/, error: 'must be an http(s) URL' })
