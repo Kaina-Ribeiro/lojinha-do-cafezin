@@ -64,3 +64,19 @@ export function PillCloseIcon() {
     </svg>
   )
 }
+
+/** Discord's mark, before "Entrar com Discord": its own blue, or `color` on the blue button. */
+export function DiscordIcon({ size = 20, color = '#5865F2' }: { size?: number; color?: string }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden="true">
+      <path
+        d="M8.5 6.5c2.3-.8 4.7-.8 7 0l1.8.7c1.6 2.6 2.3 5.4 2.2 8.6c-1.2 1.2-2.7 2-4.3 2.4l-.9-1.6M8.5 6.5l-1.8.7C5.1 9.8 4.4 12.6 4.5 15.8c1.2 1.2 2.7 2 4.3 2.4l.9-1.6M7.6 15.6c2.9 1.4 5.9 1.4 8.8 0"
+        fill="none"
+        stroke={color}
+        strokeWidth="1.7"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  )
+}

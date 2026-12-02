@@ -1,10 +1,21 @@
 // Integration tests for `pnpm seed` against the real Postgres and the local image storage: what
 // an empty database holds after the seed, and that a second run changes nothing.
+import { verifyPassword } from 'better-auth/crypto'
 import { eq, sql } from 'drizzle-orm'
-import { beforeAll, describe, expect, it } from 'vitest'
+import { afterEach, beforeAll, describe, expect, it } from 'vitest'
 import { db } from '@/db/client'
-import { categories, gameServers, items, kitPieces, sellers, settings, users } from '@/db/schema'
+import {
+  accounts,
+  categories,
+  gameServers,
+  items,
+  kitPieces,
+  sellers,
+  settings,
+  users,
+} from '@/db/schema'
 import { findItemBySlug } from '@/features/catalog/server/queries'
+import { env } from '@/lib/env'
 import { resetCatalog } from '@/test/catalog'
 import { ensureTestBucket } from '@/test/storage'
 import { demoGameServer, demoKit, demoSettings } from '../domain/demo-data'
@@ -154,5 +165,44 @@ describe('seedDemo run again', () => {
 
     await seedDemo()
     expect(await findItemBySlug(gameServerId, demoKit.slug)).toMatchObject({ availableStock: 1 })
+  }, 60_000)
+})
+
+describe('the password of the demo accounts (DEMO_PASSWORD)', () => {
+  const initial = env.auth.demoPassword
+  afterEach(() => {
+    env.auth.demoPassword = initial
+  })
+
+  /** The three password logins in the database, by e-mail. */
+  const logins = () =>
+    db
+      .select({ email: users.email, provider: accounts.providerId, hash: accounts.password })
+      .from(accounts)
+      .innerJoin(users, eq(users.id, accounts.userId))
+      .orderBy(users.email)
+
+  it('is stored as a hash on the three accounts, and replaced when it changes', async () => {
+    for (const password of ['first-password', 'second-password']) {
+      env.auth.demoPassword = password
+      await seedDemo()
+      const rows = await logins()
+      expect(rows.map((row) => [row.email, row.provider])).toEqual([
+        ['comprador@lojinha.test', 'credential'],
+        ['dona@lojinha.test', 'credential'],
+        ['neru@lojinha.test', 'credential'],
+      ])
+      for (const { hash } of rows) {
+        expect(hash).not.toContain(password)
+        expect(await verifyPassword({ hash: hash!, password })).toBe(true)
+      }
+      expect(new Set(rows.map((row) => row.hash)).size).toBe(3)
+    }
+  }, 60_000)
+
+  it('leaves no password login when the variable is not set', async () => {
+    env.auth.demoPassword = null
+    await seedDemo()
+    expect(await logins()).toEqual([])
   }, 60_000)
 })

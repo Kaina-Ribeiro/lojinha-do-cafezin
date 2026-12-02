@@ -10,6 +10,8 @@ behind this page are in [specs/2026-12-01-foundation-design.md](specs/2026-12-01
 src/
 ├─ app/                 ROUTES ONLY: thin pages, layouts and route handlers
 │  ├─ api/health/       GET /api/health (Docker healthcheck, deploy check)
+│  ├─ api/auth/[...all]/  GET /api/auth/callback/discord|google; everything else there is 404
+│  ├─ entrar/           the login page (task 2.2)
 │  ├─ imagens/[id]/[file]/  GET /imagens/<id>/<size>.webp: storage images, served by this site
 │  ├─ page.tsx          the home (task 1.5)
 │  ├─ itens/, item/[slug]/, kit/[slug]/  the catalog, an item and a kit (task 1.6)
@@ -25,6 +27,8 @@ src/
 │   home → the home's sections, category filter and FAQ;
 │   media → saveImage / imageUrl / readImage, storage.ts private;
 │   demo → the prototype's demo data and seedDemo(), run by `pnpm seed`;
+│   auth → the login: getCurrentUser() (server/session.ts), the login and logout actions, the
+│   return path (domain/return-path.ts) and the login page;
 │   settings → getSettings(); shell → site header, footer, theme button, theme script and the
 │   body of the 404 and error pages)
 ├─ db/                  Drizzle client (client.ts), schema/ (one file per table), migrations/
@@ -74,6 +78,34 @@ page (src/app) → feature server function (features/x/server) → access check 
 
 The page only calls the function and renders the result. The server function checks who is
 asking, validates the input, runs the query and returns only the columns the page needs.
+
+## Login and session
+
+Better Auth 1.7 with the Drizzle adapter (`src/features/auth/server/auth.ts`, the only file that
+configures it). Only `features/auth/server/` imports it; everyone else calls `getCurrentUser()`.
+
+```
+"Entrar com Discord" → server action → Discord → GET /api/auth/callback/discord → back to ?voltar=
+```
+
+- **Start and end are server actions** (`server/actions.ts`), so they work without JavaScript. Over
+  HTTP only the callback is open (`server/handler.ts`): Better Auth's own sign-up, update and session
+  routes answer 404.
+- **Account:** the existing `users` table, plus `accounts` (one row per Discord or Google login),
+  `sessions` and `verifications` (a login on its way, with its `state`). `role` cannot come from the
+  client or from the provider: a new account is always `buyer`.
+- **Linking by e-mail** only when the e-mail is verified on both sides. A Discord or Google account
+  without a verified e-mail becomes an account of its own, with a made-up `…@sem-email.invalid`
+  address that cannot receive mail (`domain/profile.ts`): whoever sends notices must skip it.
+- **Session:** a row in `sessions` for 30 days and an httpOnly, SameSite=Lax cookie (Secure outside
+  local). Logging out deletes the row. The user, with the role, is read on every request.
+- **Not stored:** provider tokens, IP address and browser of the session.
+- **Return path:** always through `safeReturnPath()` and `loginHref()` (`domain/return-path.ts`),
+  which accept only paths of this site.
+- **Demo login:** e-mail and password of the three seed accounts, only with `DEMO_MODE=1`. With `0`
+  the form is not rendered and the action and the library refuse it. `pnpm seed` stores the hash of
+  `DEMO_PASSWORD` (`features/demo/server/demo-passwords.ts`); nobody can sign up with a password.
+- **Keys:** `docs/LOGIN-SETUP.md`. A provider without keys is not offered; production needs both.
 
 ## How to add a feature
 
@@ -216,6 +248,10 @@ Server actions and route handlers are public endpoints, whoever the page was mea
   written above the policy), `X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy`,
   no `X-Powered-By`. HSTS (itodev and production only) is added per request by `src/proxy.ts`:
   `next.config.ts` headers are frozen at build time, and one image serves both stages.
+- The login (task 2.2) changed one CSP directive: `form-action` names Discord and Google, because the
+  login buttons are forms that redirect there. Profile pictures are not loaded, so `img-src` is
+  unchanged. Starting a login, the callback and the password attempts are rate limited per visitor
+  (`src/features/auth/server/limits.ts`).
 - The rate limiter trusts `X-Real-IP` (set by Cubeship's proxy), then the last
   `X-Forwarded-For` hop; earlier hops can be forged by the client.
 - The Docker image runs as the `node` user, migrates on boot (with an advisory lock, so two

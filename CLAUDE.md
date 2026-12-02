@@ -12,8 +12,15 @@ Rules for AI coding sessions in this repository. Details: [README.md](README.md)
   weekly sales: the home ranking, the cards, and the rating line and numbers box of the item and kit
   pages. With `0` they are hidden. The numbers live in `src/features/demo/domain/demo-numbers.ts` and are read only
   by `src/features/catalog/server/numbers.ts`.
+- Login: `getCurrentUser()` (`src/features/auth/server/session.ts`) says who is logged in; only
+  `features/auth/server/` imports Better Auth. A link to the login is `loginHref(path)`. Discord and
+  Google keys: [docs/LOGIN-SETUP.md](docs/LOGIN-SETUP.md); without keys a provider is not offered.
+- Demo login, only with `DEMO_MODE=1`: `dona@lojinha.test` (owner), `neru@lojinha.test` (seller) and
+  `comprador@lojinha.test` (buyer), password `DEMO_PASSWORD` (`.env.example`), at `/entrar`. Run
+  `pnpm seed` after changing it.
 - Before every push: `pnpm check` (lint + typecheck + format check + unit and integration tests;
-  needs `pnpm db:up`). End to end: `pnpm e2e` (boots on an empty database, then seeds it).
+  needs `pnpm db:up`). End to end: `pnpm e2e` (boots on an empty database, then seeds it; a second
+  server of the same build runs with `DEMO_MODE=1` for the login tests).
 - New table: one file in `src/db/schema/`, re-exported by its `index.ts`, then `pnpm db:generate`;
   never hand-edit generated SQL.
 - Images: only through `saveImage` / `imageUrl` (`src/features/media/server/images.ts`).

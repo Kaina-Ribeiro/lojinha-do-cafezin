@@ -2,6 +2,15 @@
 import { describe, expect, it } from 'vitest'
 import { parseEnv } from './env'
 
+/** Login variables that production must set (local has a default secret and no provider). */
+const login = {
+  BETTER_AUTH_SECRET: 'a-random-secret-of-at-least-32-characters',
+  DISCORD_CLIENT_ID: 'discord-id',
+  DISCORD_CLIENT_SECRET: 'discord-secret',
+  GOOGLE_CLIENT_ID: 'google-id',
+  GOOGLE_CLIENT_SECRET: 'google-secret',
+}
+
 const ok = { DATABASE_URL: 'postgres://u:p@localhost:5435/lojinha', APP_ENV: 'local' }
 
 /** Storage variables that itodev and production must set (local has defaults). */
@@ -29,6 +38,12 @@ describe('parseEnv', () => {
         secretAccessKey: 'lojinha-secret',
         publicUrl: 'http://127.0.0.1:9435/lojinha-images',
         forcePathStyle: true,
+      },
+      auth: {
+        secret: expect.stringMatching(/^.{32,}$/),
+        discord: null,
+        google: null,
+        demoPassword: null,
       },
     })
   })
@@ -72,6 +87,7 @@ describe('parseEnv', () => {
     const env = parseEnv({
       ...ok,
       ...storage,
+      ...login,
       APP_ENV: 'itodev',
       DEMO_MODE: '1',
       NEXT_PUBLIC_SITE_URL: 'https://x.com',
@@ -87,6 +103,7 @@ describe('parseEnv', () => {
     const env = parseEnv({
       ...ok,
       ...storage,
+      ...login,
       NEXT_PUBLIC_SITE_URL: ' https://x.com/ ',
       APP_ENV: ' itodev ',
     })
@@ -133,6 +150,7 @@ describe('parseEnv', () => {
     const env = parseEnv({
       ...ok,
       ...storage,
+      ...login,
       S3_PUBLIC_URL: 'https://images.example.test/',
       S3_REGION: 'sa-east-1',
       S3_FORCE_PATH_STYLE: '0',
@@ -164,5 +182,67 @@ describe('parseEnv', () => {
 
   it('rejects a bucket name S3 would refuse', () => {
     expect(() => parseEnv({ ...ok, S3_BUCKET: 'Bad_Bucket' })).toThrow(/S3_BUCKET/)
+  })
+})
+
+describe('parseEnv: login', () => {
+  const itodev = {
+    ...ok,
+    ...storage,
+    APP_ENV: 'itodev',
+    NEXT_PUBLIC_SITE_URL: 'https://x.com',
+  }
+
+  it('reads the secret, both providers and the demo password', () => {
+    expect(parseEnv({ ...ok, ...login, DEMO_PASSWORD: 'demo-password' }).auth).toEqual({
+      secret: login.BETTER_AUTH_SECRET,
+      discord: { clientId: 'discord-id', clientSecret: 'discord-secret' },
+      google: { clientId: 'google-id', clientSecret: 'google-secret' },
+      demoPassword: 'demo-password',
+    })
+  })
+
+  it('requires the secret outside local, where the default one would let anyone sign a cookie', () => {
+    expect(() => parseEnv(itodev)).toThrow('- BETTER_AUTH_SECRET: is required when APP_ENV=itodev')
+  })
+
+  it('refuses a short secret', () => {
+    expect(() => parseEnv({ ...ok, BETTER_AUTH_SECRET: 'short' })).toThrow(
+      '- BETTER_AUTH_SECRET: must have at least 32 characters',
+    )
+  })
+
+  it('needs no provider on itodev', () => {
+    const { auth } = parseEnv({ ...itodev, BETTER_AUTH_SECRET: login.BETTER_AUTH_SECRET })
+    expect(auth.discord).toBeNull()
+    expect(auth.google).toBeNull()
+  })
+
+  it('refuses half a provider anywhere', () => {
+    expect(() => parseEnv({ ...ok, DISCORD_CLIENT_ID: 'id' })).toThrow(
+      'DISCORD_CLIENT_ID and DISCORD_CLIENT_SECRET must be set together',
+    )
+    expect(() => parseEnv({ ...ok, GOOGLE_CLIENT_SECRET: 'secret' })).toThrow(
+      'GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET must be set together',
+    )
+  })
+
+  it('requires the secret and both providers in production', () => {
+    const production = { ...itodev, APP_ENV: 'production' }
+    for (const name of Object.keys(login)) {
+      expect(() => parseEnv({ ...production, ...login, [name]: '' })).toThrow(
+        `- ${name}: is required when APP_ENV=production`,
+      )
+    }
+    expect(parseEnv({ ...production, ...login }).auth.google).not.toBeNull()
+  })
+
+  it('refuses a demo password in production, and a short one anywhere', () => {
+    expect(() =>
+      parseEnv({ ...itodev, ...login, APP_ENV: 'production', DEMO_PASSWORD: 'demo-password' }),
+    ).toThrow('- DEMO_PASSWORD: is not allowed when APP_ENV=production')
+    expect(() => parseEnv({ ...ok, DEMO_PASSWORD: '1234' })).toThrow(
+      '- DEMO_PASSWORD: must have at least 8 characters',
+    )
   })
 })

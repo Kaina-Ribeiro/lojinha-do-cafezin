@@ -23,6 +23,26 @@ export type Env = {
   runMigrationsOnBoot: boolean
   /** S3-compatible object storage for item images (features/media/server only). */
   storage: StorageEnv
+  /** Login: session secret, Discord, Google and the demo password (features/auth, demo seed). */
+  auth: AuthEnv
+}
+
+/** The keys of one login provider's app (docs/LOGIN-SETUP.md). */
+export type ProviderKeys = { clientId: string; clientSecret: string }
+
+/** Login settings. A provider without keys is not offered on the login page. */
+export type AuthEnv = {
+  /** Signs the session and login cookies (`BETTER_AUTH_SECRET`). */
+  secret: string
+  /** Discord app keys; null when not configured (never in production). */
+  discord: ProviderKeys | null
+  /** Google OAuth client keys; null when not configured (never in production). */
+  google: ProviderKeys | null
+  /**
+   * Password of the three seed accounts (`DEMO_PASSWORD`): `pnpm seed` stores its hash, and it
+   * works only with `DEMO_MODE=1`. Refused in production.
+   */
+  demoPassword: string | null
 }
 
 /** Where item images are stored and served from. Local defaults match docker-compose.yml. */
@@ -53,6 +73,17 @@ const localStorageDefaults = {
   S3_ACCESS_KEY_ID: 'lojinha',
   S3_SECRET_ACCESS_KEY: 'lojinha-secret',
 } as const
+
+/** Signs cookies only when APP_ENV=local; every other stage must set BETTER_AUTH_SECRET. */
+const localAuthSecret = 'lojinha-local-development-secret-not-for-any-deploy'
+
+/** Login variables that production must set. */
+const productionLoginNames = [
+  'DISCORD_CLIENT_ID',
+  'DISCORD_CLIENT_SECRET',
+  'GOOGLE_CLIENT_ID',
+  'GOOGLE_CLIENT_SECRET',
+] as const
 
 /** Storage variables without a default outside local, in the order errors list them. */
 const remoteStorageNames = [
@@ -108,6 +139,12 @@ const schema = z
       .enum(['0', '1'], { error: 'must be 0 or 1' })
       .default('1')
       .transform((value) => value === '1'),
+    BETTER_AUTH_SECRET: z.string().min(32, 'must have at least 32 characters').optional(),
+    DISCORD_CLIENT_ID: z.string().optional(),
+    DISCORD_CLIENT_SECRET: z.string().optional(),
+    GOOGLE_CLIENT_ID: z.string().optional(),
+    GOOGLE_CLIENT_SECRET: z.string().optional(),
+    DEMO_PASSWORD: z.string().min(8, 'must have at least 8 characters').optional(),
   })
   .superRefine((value, ctx) => {
     if (value.APP_ENV === 'production' && value.DEMO_MODE) {
@@ -144,7 +181,48 @@ const schema = z
         })
       }
     }
+    if (value.APP_ENV !== 'local' && !value.BETTER_AUTH_SECRET) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['BETTER_AUTH_SECRET'],
+        message: `is required when APP_ENV=${value.APP_ENV}`,
+      })
+    }
+    for (const provider of ['DISCORD', 'GOOGLE'] as const) {
+      const id = `${provider}_CLIENT_ID` as const
+      const secret = `${provider}_CLIENT_SECRET` as const
+      if (!value[id] !== !value[secret]) {
+        ctx.addIssue({
+          code: 'custom',
+          path: [value[id] ? secret : id],
+          message: `${id} and ${secret} must be set together`,
+        })
+      }
+    }
+    if (value.APP_ENV === 'production') {
+      for (const name of productionLoginNames) {
+        if (!value[name]) {
+          ctx.addIssue({
+            code: 'custom',
+            path: [name],
+            message: 'is required when APP_ENV=production',
+          })
+        }
+      }
+      if (value.DEMO_PASSWORD) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['DEMO_PASSWORD'],
+          message: 'is not allowed when APP_ENV=production',
+        })
+      }
+    }
   })
+
+/** Both keys of a provider, or null when it is not configured. */
+function providerKeys(clientId?: string, clientSecret?: string): ProviderKeys | null {
+  return clientId && clientSecret ? { clientId, clientSecret } : null
+}
 
 /** Trims every value and drops empty ones, so `DEMO_MODE=` behaves like an unset variable. */
 function normalize(source: Record<string, string | undefined>): Record<string, string> {
@@ -186,6 +264,12 @@ export function parseEnv(source: Record<string, string | undefined>): Env {
       secretAccessKey: value.S3_SECRET_ACCESS_KEY ?? localStorageDefaults.S3_SECRET_ACCESS_KEY,
       publicUrl: value.S3_PUBLIC_URL ?? `${endpoint}/${bucket}`,
       forcePathStyle: value.S3_FORCE_PATH_STYLE,
+    },
+    auth: {
+      secret: value.BETTER_AUTH_SECRET ?? localAuthSecret,
+      discord: providerKeys(value.DISCORD_CLIENT_ID, value.DISCORD_CLIENT_SECRET),
+      google: providerKeys(value.GOOGLE_CLIENT_ID, value.GOOGLE_CLIENT_SECRET),
+      demoPassword: value.DEMO_PASSWORD ?? null,
     },
   }
 }

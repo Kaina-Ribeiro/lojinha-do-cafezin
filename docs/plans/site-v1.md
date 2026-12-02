@@ -34,8 +34,8 @@
 | 1 | 1.4 Tokens, tema claro/escuro, cabeçalho e rodapé | ✅ |
 | 1 | 1.5 Home (desktop responsiva + celular), páginas 404 e de erro | ✅ |
 | 1 | 1.6 Página do item, página do Kit, catálogo com filtros | ✅ |
-| 2 | 2.1 Checklist do Gabriel: app do Discord e cliente OAuth do Google (dev e itodev) | ⏳ |
-| 2 | 2.2 Login Discord e Google (Better Auth), sessão, tela Entrar, cabeçalho logado, login de teste por e-mail e senha das contas do seed (`DEMO_MODE=1`) | ⏳ |
+| 2 | 2.1 Checklist do Gabriel: app do Discord e cliente OAuth do Google (dev e itodev) | ⏳ checklist pronto em `docs/LOGIN-SETUP.md`; espera o Gabriel criar os apps e as chaves |
+| 2 | 2.2 Login Discord e Google (Better Auth), sessão, tela Entrar, cabeçalho logado, login de teste por e-mail e senha das contas do seed (`DEMO_MODE=1`) | ✅ (falta testar Discord e Google com as chaves reais da 2.1) |
 | 2 | 2.3 Papéis e acesso (`requireRole`, `features/auth/domain/access.ts`), testes da matriz "Quem vê o quê" | ⏳ |
 | 3 | 3.1 Checklist do Gabriel: termos do Mercado Pago lidos e conta sandbox | ⏳ |
 | 3 | 3.2 Tabela `orders`, estados e `transitionOrder` | ⏳ |

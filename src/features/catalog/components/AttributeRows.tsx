@@ -1,6 +1,7 @@
 // The list of the attributes sheet (class `at-rows`): an icon, the label and the value per line.
 import type { Attribute } from '../domain/card'
-import { attributeIcon, LineIcon } from './icons'
+import { LineIcon } from '@/lib/ui/LineIcon'
+import { attributeIcon } from './icons'
 
 /** The lines of `attributeRows()`; the quality takes the item's quality colour. */
 export function AttributeRows({ rows }: { rows: Attribute[] }) {

@@ -10,6 +10,17 @@ export function itemHref(item: {
   return item.kind === 'kit' ? `/kit/${item.slug}` : `/item/${item.slug}`
 }
 
+/** The item or kit whose page `path` is, or null for any other page. */
+export function itemOfPath(path: string): { kind: 'item' | 'kit'; slug: string } | null {
+  const match = /^\/(item|kit)\/([^/?#]+)(?:[?#]|$)/.exec(path)
+  return match ? { kind: match[1] as 'item' | 'kit', slug: match[2]! } : null
+}
+
+/** "1 unidade", "1 pacote com 1.000", "1 kit": what one unit is, in the order summary. */
+export function oneUnitLabel(item: { kind: 'item' | 'kit'; saleUnit: string | null }): string {
+  return `1 ${item.saleUnit ?? (item.kind === 'kit' ? 'kit' : 'unidade')}`
+}
+
 /**
  * The "Atributos" list of an item (or of a kit's piece): the quality, then the lines of the card's
  * window. Not "Venda": the buy box says it next to the price.

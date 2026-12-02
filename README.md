@@ -24,6 +24,10 @@ To see the home ranking, the cards and the item pages with the prototype's made-
 weekly sales, set `DEMO_MODE=1` in `.env` and restart `pnpm dev`. With `0` (the default, and the only
 value production accepts) they are hidden.
 
+The same `DEMO_MODE=1` opens the demo login at `/entrar`: `dona@lojinha.test`, `neru@lojinha.test` or
+`comprador@lojinha.test`, with the `DEMO_PASSWORD` of `.env`. Discord and Google need their own keys:
+[docs/LOGIN-SETUP.md](docs/LOGIN-SETUP.md).
+
 `http://localhost:3000/api/health` answers `{"ok":true,"db":true}` when everything is up.
 
 ## Commands

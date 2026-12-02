@@ -29,7 +29,13 @@ const EXTRA_ITEMS = `
 export default async function seedDatabase() {
   const url = `${adminBase}/lojinha_e2e`
   // A variable already set wins over .env, so the seed goes to the e2e database, never `lojinha`.
-  const env = { ...process.env, APP_ENV: 'local', DATABASE_URL: url }
+  // The password is the one of e2e/login.spec.ts.
+  const env = {
+    ...process.env,
+    APP_ENV: 'local',
+    DATABASE_URL: url,
+    DEMO_PASSWORD: 'cafezin-e2e',
+  }
   execSync('pnpm storage:setup && pnpm seed', { env, stdio: 'inherit' })
 
   const client = new pg.Client({ connectionString: url })
