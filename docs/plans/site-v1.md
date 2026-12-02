@@ -47,7 +47,7 @@
 | 4 | 4.4 Aviso no Discord da Neru quando o pedido fica pago | ⏳ |
 | 5 | 5.1 Avaliações: avaliar no pedido, estrelas na página do item | ⏳ |
 | 5 | 5.2 Textos editáveis: termos, reembolso, privacidade, rodapé, prazos | ⏳ |
-| 6 | 6.1 Deploy no itodev (Cubeship): app, banco, armazenamento, segredos, health | ⏳ |
+| 6 | 6.1 Deploy no itodev (Cubeship): app, banco, armazenamento, segredos, health | 🟡 parcial: tudo criado; falta o Cubeship ter acesso ao repo privado e o deploy do site |
 | 6 | 6.2 E2E de ponta a ponta por papel no itodev e HANDOFF.md | ⏳ |
 | 6 | 6.3 Teste de carga: 500 pessoas ao mesmo tempo no itodev | ⏳ |
 
@@ -316,6 +316,19 @@ Os nomes que as outras fases usam são estes (em inglês, decisão 28); não mud
 - a rotina interna de expiração ligada;
 - o deploy pelo release-kit (Cubeship).
 - **Teste:** health e smoke de checkout no itodev.
+- **Feito (2026-12-02, `docs/ITODEV.md`):**
+  - no Cubeship: projeto `lojinha-do-cafezin`, ambiente `itodev`, banco `lojinha-itodev-db` (Postgres 17), armazenamento `storage` (RustFS com volume, porque o Cubeship não tem armazenamento gerenciado), app `web` montado do `Dockerfile`, domínio `lojinha-itodev.13-140-33-41.sslip.io` e health `/api/health`;
+  - o seed roda quando o servidor sobe (`SEED_ON_BOOT=1`), cria o bucket e é recusado em produção. Rodar o seed de novo = fazer o deploy de novo;
+  - ⚠️ cada restart re-semeia: estoque, preços e configurações do itodev voltam aos do seed. A 6.2 precisa contar com isso (ou desligar `SEED_ON_BOOT`).
+- **Falta na 6.1:**
+  - o Cubeship ter acesso ao repositório privado (sim do Gabriel), o primeiro deploy do `web` e os prints de `.screenshots/6.1/`;
+  - a rotina interna de expiração (quando o checkout existir, fase 3);
+  - o smoke de checkout no itodev (quando o checkout existir);
+  - o deploy pelo release-kit, com o sim do Gabriel (chave de API do Cubeship, variáveis e segredo do repositório):
+    1. `install.sh --deploy` do release-kit neste repositório;
+    2. variável `DEPLOY_URL` = endereço do Cubeship;
+    3. variável `DEPLOY_TEST_APPS` = `lojinha-do-cafezin/itodev/web`;
+    4. segredo `DEPLOY_TOKEN` = uma chave de API do Cubeship só para deploy.
 
 **6.2 E2E e entrega:**
 - Playwright contra o itodev: comprador (entrar, comprar, Pix de teste, chat, confirmar, avaliar), vendedora (painel, enviado) e dona (configuração muda o rodapé);

@@ -17,6 +17,9 @@ Rules for AI coding sessions in this repository. Details: [README.md](README.md)
 - Styles: global CSS in `src/styles/` with the prototype's class names; `tokens.css` is generated
   by `pnpm tokens` from `prototipo/design-system/tokens.json` (never edit it by hand). Header,
   footer and theme button live in `src/features/shell/`; store values come from `getSettings()`.
+- itodev (Cubeship, `docs/ITODEV.md`): `lojinha-do-cafezin/itodev/web`. Re-seed = redeploy: with
+  `SEED_ON_BOOT=1` the server writes the demo seed on every start (refused in production), so
+  stock and settings changed there go back to the seed's.
 - Demo data: the typed lists in `src/features/demo/domain/demo-data.ts`, written by `pnpm seed`
   (upserts, safe to run again, refused when `APP_ENV=production`). Tests reuse the same lists.
 
