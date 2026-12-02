@@ -66,6 +66,37 @@ describe('forbidden imports fail lint', () => {
       `import { putObject } from '../features/media/server/storage'\nexport const y = putObject\n`,
       'no-restricted-imports',
     ],
+    // The same rules by relative path: an import that avoids the `@/` alias is still refused.
+    [
+      'src/features/orders/server/actions.ts',
+      `import { Card } from '../../catalog/components/Card'\nexport const y = Card\n`,
+      'no-restricted-imports',
+    ],
+    [
+      'src/features/orders/components/Row.tsx',
+      `import { Card } from '../../catalog/components/Card'\nexport const y = Card\n`,
+      'no-restricted-imports',
+    ],
+    [
+      'src/features/catalog/domain/filters.ts',
+      `import { x } from '../../orders/server/queries'\nexport const y = x\n`,
+      'no-restricted-imports',
+    ],
+    [
+      'src/features/catalog/domain/filters.ts',
+      `import { Card } from '../components/Card'\nexport const y = Card\n`,
+      'no-restricted-imports',
+    ],
+    [
+      'src/lib/money.ts',
+      `import { x } from '../features/catalog/domain/filters'\nexport const y = x\n`,
+      'no-restricted-imports',
+    ],
+    [
+      'src/lib/rate-limit.ts',
+      `import { x } from '../features/catalog/domain/filters'\nexport const y = x\n`,
+      'no-restricted-imports',
+    ],
   ])('%s: %s → %s', async (filePath, code, ruleId) => {
     expect(await ruleIdsFor(filePath, code)).toContain(ruleId)
   })
@@ -90,6 +121,24 @@ describe('allowed imports pass lint', () => {
       'src/features/media/server/images.ts',
       `import { putObject } from './storage'\nexport const y = putObject\n`,
     ],
+    // Inside one feature, siblings are imported by relative path.
+    [
+      'src/features/catalog/server/actions.ts',
+      `import { Card } from '../components/Card'\nexport const y = Card\n`,
+    ],
+    [
+      'src/features/catalog/components/list/Grid.tsx',
+      `import { Card } from '../../components/Card'\nexport const y = Card\n`,
+    ],
+    [
+      'src/features/catalog/components/List.tsx',
+      `import { x } from '../domain/filters'\nexport const y = x\n`,
+    ],
+    [
+      'src/features/orders/domain/order-status.ts',
+      `import { x } from '../../catalog/domain/filters'\nexport const y = x\n`,
+    ],
+    ['src/lib/money.ts', `import { x } from './format'\nexport const y = x\n`],
     ['src/lib/rate-limit.ts', db],
     ['src/lib/health.ts', db],
     ['src/lib/env.ts', `export const x = process.env.X\n`],

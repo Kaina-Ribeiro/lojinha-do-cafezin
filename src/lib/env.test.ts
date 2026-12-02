@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest'
 import { parseEnv } from './env'
 
-const ok = { DATABASE_URL: 'postgres://u:p@localhost:5435/lojinha' }
+const ok = { DATABASE_URL: 'postgres://u:p@localhost:5435/lojinha', APP_ENV: 'local' }
 
 /** Storage variables that itodev and production must set (local has defaults). */
 const storage = {
@@ -44,8 +44,17 @@ describe('parseEnv', () => {
     )
   })
 
+  it('requires APP_ENV: a deploy that forgets it must not boot with the local rules', () => {
+    expect(() => parseEnv({ DATABASE_URL: ok.DATABASE_URL })).toThrow(
+      '- APP_ENV: is required (local, itodev or production)',
+    )
+    expect(() => parseEnv({ ...ok, APP_ENV: ' ' })).toThrow(/APP_ENV: is required/)
+  })
+
   it('rejects an unknown APP_ENV', () => {
-    expect(() => parseEnv({ ...ok, APP_ENV: 'staging' })).toThrow(/APP_ENV/)
+    expect(() => parseEnv({ ...ok, APP_ENV: 'staging' })).toThrow(
+      '- APP_ENV: must be local, itodev or production',
+    )
   })
 
   it('refuses DEMO_MODE=1 in production', () => {

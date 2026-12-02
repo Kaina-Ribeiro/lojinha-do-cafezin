@@ -24,7 +24,7 @@ export default defineConfig({
           exclude: ['**/*.int.test.ts', '**/node_modules/**'],
           // `@/lib/env` validates process.env when imported. Unit tests never connect, but this
           // lets them import modules that read `env` (port 1 refuses any accidental connection).
-          env: { DATABASE_URL: 'postgres://unit:unit@127.0.0.1:1/unit' },
+          env: { APP_ENV: 'local', DATABASE_URL: 'postgres://unit:unit@127.0.0.1:1/unit' },
         },
       },
       {

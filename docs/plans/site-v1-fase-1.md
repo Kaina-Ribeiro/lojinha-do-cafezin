@@ -193,7 +193,7 @@ Convention the rules rely on: **inside a feature, import siblings with relative 
   export const env: Env // parseEnv(process.env), evaluated on import
   ```
 
-Variables: `DATABASE_URL` (required, `postgres://` or `postgresql://`), `APP_ENV` (default `local`), `DEMO_MODE` (`0` or `1`, default `0`), `NEXT_PUBLIC_SITE_URL` (default `http://localhost:3000`), `RUN_MIGRATIONS_ON_BOOT` (`0` or `1`, default `0`). Later phases add their own variables to the same schema.
+Variables: `DATABASE_URL` (required, `postgres://` or `postgresql://`), `APP_ENV` (required since the fix after task 1.2; it first defaulted to `local`), `DEMO_MODE` (`0` or `1`, default `0`), `NEXT_PUBLIC_SITE_URL` (default `http://localhost:3000`), `RUN_MIGRATIONS_ON_BOOT` (`0` or `1`, default `0`). Later phases add their own variables to the same schema.
 
 - [ ] **Step 1: Write the failing tests** (`parseEnv` only; never touch `process.env` in tests). `ok` is `{ DATABASE_URL: 'postgres://u:p@localhost:5435/lojinha' }`:
   - `parseEnv(ok)` → `{ appEnv: 'local', demoMode: false, siteUrl: 'http://localhost:3000', databaseUrl: ok.DATABASE_URL, runMigrationsOnBoot: false }`

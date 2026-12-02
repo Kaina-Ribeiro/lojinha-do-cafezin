@@ -32,6 +32,8 @@ Planned features: `game-servers`, `catalog`, `media`, `settings`, `auth`, `order
 
 ESLint enforces them (`eslint.config.mjs`) and `tests/architecture.test.ts` proves it. Inside a
 feature, import siblings with relative paths; `@/features/<other>/…` is only for another feature.
+The rules hold either way: a forbidden import written as a relative path
+(`../../catalog/components/Card`) fails lint like its `@/` form.
 No barrel `index.ts` files (they blur the server/client boundary); the one exception is
 `src/db/schema/index.ts`, because Drizzle needs one schema object.
 
@@ -132,7 +134,9 @@ Server actions and route handlers are public endpoints, whoever the page was mea
 ## Security baseline
 
 - `src/lib/env.ts` validates every variable at boot; `DEMO_MODE=1` is refused when
-  `APP_ENV=production`; outside `local` the site URL must be https.
+  `APP_ENV=production`; outside `local` the site URL must be https. `APP_ENV` has no default: a
+  deploy that forgets it does not start (it would otherwise run with the local rules), and
+  `scripts/docker-smoke.sh` checks that on the built image.
 - Security headers on every route (`src/lib/security-headers.ts`, wired in `next.config.ts`):
   a static Content Security Policy (no per-request nonce, so pages stay cacheable; the reason is
   written above the policy), `X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy`,

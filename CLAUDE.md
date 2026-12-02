@@ -30,6 +30,9 @@ never `server`.
 5. `lib/` imports from no feature.
 6. Only `lib/env.ts` reads `process.env`.
 
+The rules apply to the `@/` alias and to relative paths alike. `APP_ENV` (`local`, `itodev` or
+`production`) is required everywhere and has no default: the app does not start without it.
+
 ## Next.js
 
 This is Next.js 16.4: read `node_modules/next/dist/docs/` before deciding a Next.js detail.
