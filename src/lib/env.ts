@@ -37,7 +37,10 @@ export type StorageEnv = {
   accessKeyId: string
   /** Secret of that access key. */
   secretAccessKey: string
-  /** Public base URL the browser loads images from (`<publicUrl>/<key>`), no trailing slash. */
+  /**
+   * Public base URL of the bucket, no trailing slash. Unused since task 1.5 (images go through the
+   * site's /imagens route); kept until it is retired from every environment.
+   */
   publicUrl: string
   /** Address the bucket as `<endpoint>/<bucket>` instead of `<bucket>.<endpoint>`. */
   forcePathStyle: boolean

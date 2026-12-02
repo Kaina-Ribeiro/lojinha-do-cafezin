@@ -1,0 +1,101 @@
+// Unit tests for what an item card shows, checked against the showcase of Main.dc.html (the card's
+// corner tag, the attributes tooltip, the quality label and the stock line) with the demo items.
+import { describe, expect, it } from 'vitest'
+import { demoKit, demoShowcaseItems } from '@/features/demo/domain/demo-data'
+import {
+  cardTag,
+  priceNote,
+  qualityClass,
+  qualityLabel,
+  stockLine,
+  tooltipLines,
+  type CardFacts,
+} from './card'
+
+const demo = (slug: string): CardFacts => {
+  if (slug === demoKit.slug) {
+    return { ...demoKit, kind: 'kit', pieceRoles: demoKit.pieces.map((piece) => piece.role) }
+  }
+  const item = demoShowcaseItems.find((entry) => entry.slug === slug)
+  if (!item) throw new Error(`no demo item ${slug}`)
+  return { ...item, kind: 'item', pieceRoles: [] }
+}
+
+describe('cardTag', () => {
+  it.each([
+    ['perola-de-super-dano-nivel-3', 'Nv. 3'],
+    ['bau-de-cartao-tauren', 'Por unidade'],
+    ['pet-germine-verde-3-estrelas', '★★★'],
+    ['pedra-de-composicao-suzaku-nivel-5', 'Por unidade'],
+    ['super-cesto-de-frutas-de-newton', '7 dias'],
+    ['pocao-de-exp-nivel-4', 'Nv. 4'],
+    ['kit-bakufu-feminino-completo', '3 peças'],
+    ['cupons-pacote-com-1000', '×1.000'],
+    ['pedra-de-fortalecimento-nivel-5', 'Nv. 5'],
+    ['princesa-risonha-feminino', null],
+    ['super-faca-do-bakufu', null],
+  ])('%s shows %s', (slug, tag) => expect(cardTag(demo(slug))).toBe(tag))
+})
+
+describe('tooltipLines', () => {
+  it('puts the type first, the level after it and the sale unit last', () => {
+    expect(tooltipLines(demo('pedra-de-composicao-suzaku-nivel-5'))).toEqual([
+      { label: 'Tipo', value: 'Pedra de composição' },
+      { label: 'Nível', value: '5' },
+      { label: 'Venda', value: 'por unidade' },
+    ])
+    expect(tooltipLines(demo('perola-de-super-dano-nivel-3'))).toEqual([
+      { label: 'Tipo', value: 'Pérola' },
+      { label: 'Nível', value: '3' },
+      { label: 'Efeito', value: 'aumenta o dano' },
+    ])
+  })
+
+  it('lists the pieces of a kit', () => {
+    expect(tooltipLines(demo('kit-bakufu-feminino-completo'))).toEqual([
+      { label: 'Tipo', value: 'Kit' },
+      { label: 'Peças', value: 'Roupa, Chapéu e Arma' },
+    ])
+  })
+
+  it('keeps every other attribute in order', () => {
+    expect(tooltipLines(demo('coroa-de-penas-feminino')).map((line) => line.label)).toEqual([
+      'Tipo',
+      'Ataque',
+      'Defesa',
+      'Agilidade',
+      'Sorte',
+    ])
+  })
+})
+
+describe('quality', () => {
+  it.each([
+    ['common', 'Comum', 'q-co'],
+    ['rare', 'Raro', 'q-ra'],
+    ['excellent', 'Excelente', 'q-ex'],
+    ['epic', 'Épico', 'q-ep'],
+  ] as const)('%s is "%s" (%s)', (quality, label, className) => {
+    expect(qualityLabel(quality)).toBe(label)
+    expect(qualityClass(quality)).toBe(className)
+  })
+})
+
+describe('stockLine', () => {
+  it.each([
+    [100, { text: 'Em estoque', low: false }],
+    [6, { text: 'Em estoque', low: false }],
+    [5, { text: 'Restam 5', low: true }],
+    [2, { text: 'Restam 2', low: true }],
+    [1, { text: 'Resta 1', low: true }],
+    [0, null],
+  ])('%i units', (units, line) => expect(stockLine(units)).toEqual(line))
+})
+
+describe('priceNote', () => {
+  it.each([
+    ['pacote com 1.000', 'por pacote, à vista no Pix'],
+    ['unidade', 'por unidade, à vista no Pix'],
+    [null, 'à vista no Pix'],
+  ])('%s', (saleUnit, note) => expect(priceNote(saleUnit)).toBe(note))
+})

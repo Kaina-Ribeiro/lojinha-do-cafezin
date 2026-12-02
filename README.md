@@ -17,29 +17,29 @@ cp .env.example .env   # local defaults, no secrets
 pnpm db:up             # Postgres on 127.0.0.1:5435, image storage on 127.0.0.1:9435
 pnpm db:migrate
 pnpm seed              # demo data of the prototype (safe to run again)
-pnpm dev               # http://localhost:3000
+pnpm dev               # http://localhost:3000 (the home, with the demo items)
 ```
 
 `http://localhost:3000/api/health` answers `{"ok":true,"db":true}` when everything is up.
 
 ## Commands
 
-| Command                             | Does                                                                          |
-| ----------------------------------- | ----------------------------------------------------------------------------- |
-| `pnpm db:up` / `pnpm db:down`       | Start / stop Postgres (5435) and the image storage (9435, bucket created)     |
-| `pnpm storage:setup`                | Create the local image bucket and make it publicly readable (part of db:up)   |
-| `pnpm db:generate`                  | Create a SQL migration in `src/db/migrations` from `src/db/schema`            |
-| `pnpm db:migrate`                   | Apply pending migrations to `DATABASE_URL`                                    |
-| `pnpm dev`                          | Development server with hot reload                                            |
-| `pnpm build`                        | Production build into `.next/standalone` (static files and migrations copied) |
-| `pnpm start`                        | Run the production build (`node .next/standalone/server.js`)                  |
-| `pnpm lint` · `pnpm typecheck`      | ESLint (with the architecture rules) · route types + TypeScript               |
-| `pnpm test` · `pnpm test:unit`      | Unit and integration tests (needs `pnpm db:up`) · unit tests only             |
-| `pnpm e2e`                          | Build, boot on an empty database, Playwright smoke at 375 and 1440 px         |
-| `pnpm check`                        | lint + typecheck + format check + tests: run it before every push             |
-| `pnpm format` · `pnpm format:check` | Prettier: fix · check                                                         |
-| `pnpm seed`                         | Demo data of the prototype; safe to run again, refused in production          |
-| `pnpm tokens`                       | Regenerate `src/styles/tokens.css` from `prototipo/design-system/tokens.json` |
+| Command                             | Does                                                                           |
+| ----------------------------------- | ------------------------------------------------------------------------------ |
+| `pnpm db:up` / `pnpm db:down`       | Start / stop Postgres (5435) and the image storage (9435, bucket created)      |
+| `pnpm storage:setup`                | Create the local image bucket (part of db:up); pages load images via /imagens  |
+| `pnpm db:generate`                  | Create a SQL migration in `src/db/migrations` from `src/db/schema`             |
+| `pnpm db:migrate`                   | Apply pending migrations to `DATABASE_URL`                                     |
+| `pnpm dev`                          | Development server with hot reload                                             |
+| `pnpm build`                        | Production build into `.next/standalone` (static files and migrations copied)  |
+| `pnpm start`                        | Run the production build (`node .next/standalone/server.js`)                   |
+| `pnpm lint` · `pnpm typecheck`      | ESLint (with the architecture rules) · route types + TypeScript                |
+| `pnpm test` · `pnpm test:unit`      | Unit and integration tests (needs `pnpm db:up`) · unit tests only              |
+| `pnpm e2e`                          | Build, boot on an empty database, seed it, Playwright tests at 375 and 1440 px |
+| `pnpm check`                        | lint + typecheck + format check + tests: run it before every push              |
+| `pnpm format` · `pnpm format:check` | Prettier: fix · check                                                          |
+| `pnpm seed`                         | Demo data of the prototype; safe to run again, refused in production           |
+| `pnpm tokens`                       | Regenerate `src/styles/tokens.css` from `prototipo/design-system/tokens.json`  |
 
 The first `pnpm e2e` needs the browser once: `pnpm exec playwright install chromium`.
 

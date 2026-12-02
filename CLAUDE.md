@@ -9,10 +9,11 @@ Rules for AI coding sessions in this repository. Details: [README.md](README.md)
 - Setup: `pnpm install`, `cp .env.example .env`, `pnpm db:up` (Postgres + image storage),
   `pnpm db:migrate`, `pnpm seed` (demo data of the prototype), `pnpm dev`.
 - Before every push: `pnpm check` (lint + typecheck + format check + unit and integration tests;
-  needs `pnpm db:up`). End to end: `pnpm e2e`.
+  needs `pnpm db:up`). End to end: `pnpm e2e` (boots on an empty database, then seeds it).
 - New table: one file in `src/db/schema/`, re-exported by its `index.ts`, then `pnpm db:generate`;
   never hand-edit generated SQL.
 - Images: only through `saveImage` / `imageUrl` (`src/features/media/server/images.ts`).
+  Pages load them from this site (`/imagens/<id>/<size>.webp`), never from a storage URL.
 - Styles: global CSS in `src/styles/` with the prototype's class names; `tokens.css` is generated
   by `pnpm tokens` from `prototipo/design-system/tokens.json` (never edit it by hand). Header,
   footer and theme button live in `src/features/shell/`; store values come from `getSettings()`.

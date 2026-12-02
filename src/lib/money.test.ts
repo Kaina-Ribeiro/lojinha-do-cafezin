@@ -1,6 +1,6 @@
 // Unit tests for formatBRL: prices are stored as whole cents and printed the Brazilian way.
 import { describe, expect, it } from 'vitest'
-import { formatBRL } from './money'
+import { brlParts, formatBRL } from './money'
 
 describe('formatBRL', () => {
   const nbsp = ' ' // Intl puts a non-breaking space after "R$": the price never wraps
@@ -16,4 +16,19 @@ describe('formatBRL', () => {
   it.each([18.5, -1, NaN, Infinity])('rejects %s', (bad) =>
     expect(() => formatBRL(bad)).toThrow(RangeError),
   )
+})
+
+describe('brlParts', () => {
+  it('splits a price into the currency, the whole reais and the cents, as the big prices show it', () => {
+    expect(brlParts(1800)).toEqual({ currency: 'R$', whole: '18', cents: ',00' })
+    expect(brlParts(4)).toEqual({ currency: 'R$', whole: '0', cents: ',04' })
+    expect(brlParts(123456)).toEqual({ currency: 'R$', whole: '1.234', cents: ',56' })
+  })
+
+  it.each([0, 4, 250, 6999, 123456])('agrees with formatBRL for %i cents', (cents) => {
+    const { currency, whole, cents: rest } = brlParts(cents)
+    expect(`${currency} ${whole}${rest}`).toBe(formatBRL(cents))
+  })
+
+  it('rejects what formatBRL rejects', () => expect(() => brlParts(-1)).toThrow(RangeError))
 })

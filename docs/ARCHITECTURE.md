@@ -9,14 +9,21 @@ behind this page are in [specs/2026-12-01-foundation-design.md](specs/2026-12-01
 ```
 src/
 ├─ app/                 ROUTES ONLY: thin pages, layouts and route handlers
-│  └─ api/health/       GET /api/health (Docker healthcheck, deploy check)
+│  ├─ api/health/       GET /api/health (Docker healthcheck, deploy check)
+│  ├─ imagens/[id]/[file]/  GET /imagens/<id>/<size>.webp: storage images, served by this site
+│  ├─ page.tsx          the home (task 1.5)
+│  └─ not-found.tsx, error.tsx  the 404 and error pages, inside the site's header and footer
 ├─ features/<feature>/  ONE FOLDER PER SUBJECT (created by the phase that needs it)
 │  ├─ components/       React components (+ CSS Modules when needed)
 │  ├─ domain/           pure rules and types: no database, no Next.js
 │  └─ server/           server-only: queries.ts (reads), actions.ts (writes)
-│  (today: catalog → items and kits; media → saveImage / imageUrl, storage.ts private;
+│  (today: catalog → items, kits and the home queries (server/home.ts);
+│   game-servers → getCurrentGameServer() (null before `pnpm seed`);
+│   home → the home's sections, category filter, kit animation and FAQ;
+│   media → saveImage / imageUrl / readImage, storage.ts private;
 │   demo → the prototype's demo data and seedDemo(), run by `pnpm seed`;
-│   settings → getSettings(); shell → site header, footer, theme button and theme script)
+│   settings → getSettings(); shell → site header, footer, theme button, theme script and the
+│   body of the 404 and error pages)
 ├─ db/                  Drizzle client (client.ts), schema/ (one file per table), migrations/
 ├─ lib/                 SHARED AND SMALL: env, money, rate-limit, health, security-headers
 ├─ styles/              GLOBAL CSS: tokens.css (generated), then one file per prototype component
@@ -28,7 +35,7 @@ scripts/                migrate, seed, storage setup, design tokens, standalone 
 tests/                  repository-wide tests (architecture rules, design tokens)
 ```
 
-Planned features: `game-servers`, `catalog`, `media`, `settings`, `auth`, `orders`, `payments`,
+Planned features: `game-servers`, `catalog`, `home`, `media`, `settings`, `auth`, `orders`, `payments`,
 `chat`, `notifications`, `reviews`, `admin`.
 
 ## Import rules
@@ -89,7 +96,7 @@ asking, validates the input, runs the query and returns only the columns the pag
   `[data-theme='dark']`. Never edit it by hand; `tests/design-tokens.test.ts` fails when it drifts
   from the JSON. Use the tokens (`var(--ink)`), not hex values, in new CSS.
 - **Classes:** the prototype's own class names, split by component in `src/styles/` (`base`,
-  `motion`, `buttons`, `item`, `ranking`, `kit`, `showcase`, `shell`) and imported once through
+  `motion`, `buttons`, `item`, `ranking`, `kit`, `showcase`, `home`, `shell`) and imported once through
   `src/styles/index.css` by the root layout. A rule can be found in the artboard by its name.
   Page-only rules of an artboard go with the task that builds that page.
 - **Font:** Plus Jakarta Sans through `next/font/google`, downloaded at build time and served from
@@ -102,9 +109,21 @@ asking, validates the input, runs the query and returns only the columns the pag
   wrapper tells `shell.css` whether the home rules (`Main.dc.html`) or the inner rules (the other
   artboards) apply. Links to pages that do not exist yet are `<a>` without `href` (HTML's
   placeholder link); each gets its `href` in the task that builds its page.
+- **Home (task 1.5):** one DOM serves both artboards: `home.css` lays it out as `Main.dc.html`
+  from 431 px up (with its breakpoints at 1199, 1099, 999, 767, 651, 566 and 494 px) and as
+  `HomeCelular.dc.html` up to 430 px; parts drawn on only one artboard are hidden on the other.
+  Fields without a source yet (ratings, weekly sales, up/down markers) come back `null` and are
+  not rendered. Item images are plain `<img>` tags (`@next/next/no-img-element` is off): they are
+  already resized WebP files served by this site, so `next/image` would only resize them again.
+- **404 and error pages:** `src/app/not-found.tsx` and `src/app/error.tsx` (texts approved by the
+  owner on 2026-12-02) render `features/shell/components/StatusMessage.tsx`, centered, with the
+  existing `sec-title`, `sec-lead` and `btn-cta` classes; there is no artboard for them. The error
+  page never shows the error; "Tentar de novo" calls Next.js's `retry()`.
 - **Rendering:** the root layout reads the settings row for the footer, so it calls `connection()`
-  and renders on each request (the Docker build has no database). The cross-request cache is
-  decided with the catalog caching in task 1.5.
+  and every page renders on each request (the Docker build has no database; nothing is
+  pre-rendered). There is no cross-request cache (decided in task 1.5): React `cache()` removes
+  repeated reads inside one request, and a changed price or stock shows on the next visit. A
+  cache needs an invalidation on every write, and the first write path is the panel (task 4.3).
 
 ## Naming
 
@@ -167,7 +186,13 @@ Server actions and route handlers are public endpoints, whoever the page was mea
 - The visual base (task 1.4) needed no CSP change: the font is self-hosted (`font-src 'self'`),
   the header and footer use inline SVG only, and the inline theme script is covered by the
   `'unsafe-inline'` the policy already keeps for Next.js's own inline scripts (a hash for it would
-  turn `'unsafe-inline'` off and break those). Storage images (`img-src`) are decided in task 1.5.
+  turn `'unsafe-inline'` off and break those).
+- Storage images (task 1.5) keep `img-src 'self' data: blob:` unchanged, with no storage origin:
+  the browser loads them from this site at `/imagens/<id>/<size>.webp`, a route that checks the id
+  (a UUID) and size (`thumb` or `full`), streams the object from the storage and answers with a
+  one-year immutable cache (the key never changes for one image; a new upload gets a new id). The
+  bucket can therefore stay private. `S3_PUBLIC_URL` is no longer read by any page; retiring it
+  from every environment is a follow-up.
 - Security headers on every route (`src/lib/security-headers.ts`, wired in `next.config.ts`):
   a static Content Security Policy (no per-request nonce, so pages stay cacheable; the reason is
   written above the policy), `X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy`,

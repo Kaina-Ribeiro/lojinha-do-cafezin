@@ -618,3 +618,73 @@ anchors (`/#mais`, `/#cats`, `/#como`) are real links: their sections arrive in 
 - **4.2:** turn "Minhas compras" into a real link. **5.2:** the legal pages' links.
 - `error.tsx` and `not-found.tsx` in Portuguese (moved here from 1.1) still have no approved text
   in the prototype: proposed texts go in the PR of 1.4, to be built once approved.
+
+---
+
+# Phase 1 · Part 5: Home (task 1.5)
+
+**Goal:** the home page (`/`) matching `Main.dc.html` / `MainEscuro.dc.html` from 431 px up and
+`HomeCelular.dc.html` up to 430 px, in both themes, with the ranking, the kit, the categories and
+the showcase read from the database of the current game server.
+
+**Decided (brief of 2026-12-02):**
+
+- Every section of the artboard, in its order and with its exact words: hero, trust strip,
+  ranking (`#mais`), kit window with the categories (`#cats`), showcase ("Itens à venda",
+  `#vitrine`), "Por que comprar aqui" with "Como funciona" (`#como`), FAQ (`#perguntas`). The
+  hero carries `data-hero`, so the header turns transparent over it.
+- Data through `features/catalog/server/home.ts` (`getHomeShowcase`, `getHomeCategories`,
+  `getHomeRanking`, `getHomeKit`), each taking the game server id from `getCurrentGameServer()`
+  (`features/game-servers/server/queries.ts`). Prices through `formatBRL`; the big prices split
+  "R$ / 18 / ,00" with `brlParts`, built on `formatBRL`.
+- Numbers without a source are not invented: ratings (`reviews`, phase 5), "vendas na semana" and
+  the up/down marker (`orders`, phase 3) come back as `null` and their parts are not rendered. In
+  phase 1 the ranking is the owner's picks (`items.rankingPosition`, decision 52).
+- Categories: only those with at least one active item of the game server ("Roupas" stays
+  hidden). Clicking one filters the showcase on the home, without leaving the page.
+- Links to pages that do not exist yet (item, kit, catalog, search) are `<a>` without `href`, as
+  in task 1.4. The FAQ's WhatsApp and Discord buttons appear only when `settings` holds the link.
+- Storage images are served from this site (`/imagens/<id>/<size>.webp`, a route that streams the
+  object from the storage), so the CSP keeps `img-src 'self' data: blob:`.
+- No cross-request cache yet: the home renders on each request (the root layout already calls
+  `connection()`, so nothing is pre-rendered at build time) and React `cache()` removes repeated
+  reads inside one request. Reason: there is no write path to invalidate a cache yet (the panel is
+  task 4.3), and a cache without invalidation would show stale prices and stock.
+- Hero badge "Servidor <name>": kept as drawn, with the name read from `getCurrentGameServer()`
+  (coordinator, 2026-12-02; decision 27 only rules out the switch screen in v1).
+- Error pages, added to this task on 2026-12-02: the owner approved their texts that day.
+  `src/app/not-found.tsx`: "Página não encontrada" / "Esse endereço não existe ou mudou." /
+  "Voltar para a loja" (to the home). `src/app/error.tsx`: "Algo deu errado" / "Tente de novo em
+  alguns instantes." / "Tentar de novo" (`retry()`). No artboard: centered, existing classes and
+  tokens only, no error detail on screen.
+
+## Status
+
+| Step                                                                                           | Status |
+| ---------------------------------------------------------------------------------------------- | ------ |
+| 1 `brlParts` (unit test first) and `getCurrentGameServer()` (integration test first)           | ✅     |
+| 2 Home queries: showcase, categories, ranking, kit (integration tests first, real Postgres)    | ✅     |
+| 3 Image route `/imagens/<id>/<size>.webp` (integration test first)                             | ✅     |
+| 4 Home sections and CSS (`src/styles/home.css`), category filter, kit animation, FAQ           | ✅     |
+| 5 E2E at 375 and 1440: no horizontal scroll, "Pérolas" filters the showcase, theme still works | ✅     |
+| 6 Visual check against the artboards (375, 768, 1024, 1440, both themes), fix every difference | ✅     |
+| 7 `pnpm check`, `pnpm e2e`, Docker smoke, docs (README, ARCHITECTURE, CLAUDE.md, plan) and PR  | ✅     |
+| 8 Error pages `not-found.tsx` and `error.tsx` (texts approved 2026-12-02), e2e 404 check       | ✅     |
+
+## Tests (written first)
+
+- Unit (`src/lib/money.test.ts`): `brlParts(1800)` is `{ currency: 'R$', whole: '18', cents: ',00' }`
+  and agrees with `formatBRL` for 0, 4, 250, 6999 and 123456 cents.
+- Integration (`features/game-servers/server/queries.int.test.ts`): the active game server is
+  returned; with none active it returns `null` (a fresh database before `pnpm seed`).
+- Integration (`features/catalog/server/home.int.test.ts`, seeded demo data): the showcase has 24
+  entries (23 items and the kit), only active ones of the game server, kit with `availableStock`
+  1 and `separatePriceCents` 9000; ratings and weekly sales are `null`; categories are the 9 of
+  the row in their order ("Roupas" hidden); the ranking is the 8 picks in `rankingPosition` order;
+  the kit has its 3 pieces in order; items of another game server never appear; a changed price
+  shows on the next read.
+- Integration (`src/app/imagens/.../route.int.test.ts` or the media feature): a stored image is
+  served as `image/webp` with a one-year immutable cache; a malformed id or size answers 404.
+- E2E (`e2e/home.spec.ts`, 375 and 1440, seeded): no horizontal scroll; the sections are present;
+  "Pérolas" filters the showcase to the pearls and the pill clears it; the theme button still
+  works on the home.
