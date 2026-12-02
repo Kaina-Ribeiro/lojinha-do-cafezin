@@ -1,7 +1,6 @@
-// Table `users`: one row per login account (buyer, seller or owner). Kept minimal until phase 2:
-// the columns other than `role` carry Better Auth's core user field names (id, name, email,
-// emailVerified, image, createdAt, updatedAt), so its Drizzle adapter can use this table as is.
-// Sessions and linked Discord/Google accounts are Better Auth tables, added in phase 2.
+// Table `users`: one row per person who logs in (buyer, seller or owner). Better Auth's `user`
+// model plus `role`; the linked Discord and Google accounts are in `accounts`, the logins in
+// `sessions`.
 import { sql } from 'drizzle-orm'
 import { boolean, pgEnum, pgTable, text } from 'drizzle-orm/pg-core'
 import { timestamps } from './columns'
@@ -9,7 +8,11 @@ import { timestamps } from './columns'
 /** Who the account is: `buyer` (default), `seller` (Neru) or `owner` (the store owner). */
 export const userRole = pgEnum('user_role', ['buyer', 'seller', 'owner'])
 
-/** Login accounts. `name` is the display name, `image` the avatar URL (dia 0 `avatarUrl`). */
+/**
+ * People who log in. `name` is the display name, `image` the avatar URL (dia 0 `avatarUrl`).
+ * `email` is a real address only when the provider verified it; otherwise it is a placeholder
+ * (src/features/auth/domain/profile.ts). `role` never comes from a login or a request.
+ */
 export const users = pgTable('users', {
   id: text()
     .primaryKey()
