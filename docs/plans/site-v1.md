@@ -24,14 +24,14 @@
 - Design system: https://claude.ai/artifact/Q45QcRaVFWcDEiRK7Cm4vW (`project/tokens.json`, `project/components/bundle.css`).
 
 ## Status
-**Fase 1 liberada:** a arquitetura foi fechada em 2026-12-01 (decisões 19 a 30 do dia 0). O plano detalhado das tarefas 1.1 a 1.3 está em `docs/plans/site-v1-fase-1.md`.
+**Fase 1 liberada:** a arquitetura foi fechada em 2026-12-01 (decisões 19 a 30 do dia 0). O plano detalhado das tarefas 1.1 a 1.4 está em `docs/plans/site-v1-fase-1.md`.
 
 | Fase | Tarefa | Status |
 |---|---|---|
 | 1 | 1.1 Projeto limpo (Next.js + Drizzle), Postgres no Docker, CI | ✅ |
 | 1 | 1.2 Tabelas `users`, `game_servers`, `sellers`, `categories`, `items`, `kit_pieces`, `settings`, o armazenamento local no Docker e o envio de imagens | ✅ |
 | 1 | 1.3 Seed: Neru, 10 categorias, os 24 itens do protótipo (23 itens e o Kit Bakufu), uma conta por papel | ✅ |
-| 1 | 1.4 Tokens, tema claro/escuro, cabeçalho e rodapé | ⏳ |
+| 1 | 1.4 Tokens, tema claro/escuro, cabeçalho e rodapé | ✅ |
 | 1 | 1.5 Home (desktop responsiva + celular) | ⏳ |
 | 1 | 1.6 Página do item, página do Kit, catálogo com filtros | ⏳ |
 | 2 | 2.1 Checklist do Gabriel: app do Discord e cliente OAuth do Google (dev e itodev) | ⏳ |
@@ -124,7 +124,7 @@ Os nomes que as outras fases usam são estes (em inglês, decisão 28); não mud
 | `src/db/schema/` · `src/db/client.ts` | as tabelas do Drizzle · `db` (a conexão) | o banco; as migrações saem do drizzle-kit |
 | `src/lib/money.ts` | `formatBRL(cents: number): string` | "R$ 18,00" |
 | `src/lib/rate-limit.ts` | `hit(limit: RateLimit, who: string): Promise<boolean>` · `clientIp()` | limite de requisições guardado no Postgres; cada recurso declara os próprios limites |
-| `src/features/settings/server/queries.ts` | `getSettings(): Promise<Settings>` | lê a linha única da tabela `settings`, com cache |
+| `src/features/settings/server/queries.ts` | `getSettings(): Promise<Settings \| null>` | lê a linha única da tabela `settings` (`null` enquanto a linha não existe, como num banco novo); memorizada por requisição, o cache entre requisições é decidido na 1.5 |
 | `src/features/game-servers/server/queries.ts` | `getCurrentGameServer(): Promise<GameServer>` | o servidor do jogo em uso; na v1 devolve o único ativo. É o único ponto que muda quando existir a tela de troca |
 | `src/features/auth/server/session.ts` | `getCurrentUser(): Promise<User \| null>` · `requireRole(user: User \| null, roles: Role[]): User` (lança 401/403) | sessão do comprador, da vendedora e da dona (Better Auth por baixo) |
 | `src/features/auth/domain/access.ts` | `isOwner(user)`, `isSellerOfItem(user, item)`, `isSellerOfOrder(user, order)`, `isBuyerOfOrder(user, order)` | funções puras de acesso, usadas por toda rota e ação do servidor |
