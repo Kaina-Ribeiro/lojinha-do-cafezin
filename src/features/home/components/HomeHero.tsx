@@ -3,14 +3,18 @@
 // `data-hero`, which makes the header transparent over it (shell.css). Static words only; the
 // "Servidor …" badge names the current game server.
 //
-// The search box, its button and the "Mais buscados" chips lead to the catalog, which arrives in
-// task 1.6: until then they are <a> without href (HTML's placeholder link), like the header's.
+// The search box opens the catalog (`/itens?q=…`) and works without JavaScript; the "Mais buscados"
+// chips open the same search, and "Kit Bakufu" the kit's own page, as the artboard links them.
+import Form from 'next/form'
+import Link from 'next/link'
 import { Fragment, type CSSProperties } from 'react'
+import { catalogHref } from '@/features/catalog/domain/filters'
+import { SearchIcon } from '@/lib/ui/icons'
 import { desktopStars, phoneStars, type Star } from '../domain/stars'
-import { SearchIcon } from './parts'
 
 const HEADLINE = ['Itens', 'do', 'DDTank', 'com', 'entrega', 'no', 'correio', 'do', 'jogo']
-const CHIPS = ['Cupons', 'Pérolas', 'Pets', 'Kit Bakufu']
+const CHIPS = ['Cupons', 'Pérolas', 'Pets']
+const KIT_CHIP = 'Kit Bakufu'
 const DESKTOP_FLIGHT = 'M712 600 Q 770 -10 930 300'
 const PHONE_FLIGHT = 'M314 6 Q 180 -40 44 62'
 
@@ -43,7 +47,14 @@ function Stars({
 }
 
 /** The hero: sky, stars, headline, search, the order card and the wave into the page. */
-export function HomeHero({ gameServerName }: { gameServerName: string | null }) {
+export function HomeHero({
+  gameServerName,
+  kit,
+}: {
+  gameServerName: string | null
+  /** The kit on sale, for the "Kit Bakufu" chip. */
+  kit: { slug: string; name: string } | null
+}) {
   return (
     <section className="rs-hero" data-hero>
       <div className="hm-sky" aria-hidden="true" />
@@ -90,28 +101,45 @@ export function HomeHero({ gameServerName }: { gameServerName: string | null }) 
           <p className="rise2 hm-lead">
             Pague com Pix, acompanhe pelo chat do pedido e receba no correio do seu personagem.
           </p>
-          <div className="rise3 hm-find">
+          <Form action="/itens" className="rise3 hm-find" role="search">
             <label className="hm-search">
               <span className="hm-search-ic">
                 <SearchIcon />
               </span>
               <span className="sr-only">Buscar itens</span>
-              <input type="search" placeholder="Buscar cupons, pérolas, pets, armas…" />
-              <a className="btn btn-cta hm-search-go">Buscar</a>
+              <input
+                type="search"
+                name="q"
+                autoComplete="off"
+                placeholder="Buscar cupons, pérolas, pets, armas…"
+              />
+              <button type="submit" className="btn btn-cta hm-search-go">
+                Buscar
+              </button>
             </label>
-            <a className="btn btn-cta hm-go">
+            <button type="submit" className="btn btn-cta hm-go">
               <SearchIcon />
               Buscar
-            </a>
+            </button>
             <div className="hm-chips">
               <span>Mais buscados:</span>
               {CHIPS.map((chip) => (
-                <a key={chip} className="chip">
+                <Link key={chip} href={catalogHref({ search: chip })} className="chip">
                   {chip}
-                </a>
+                </Link>
               ))}
+              <Link
+                href={
+                  kit?.name.startsWith(KIT_CHIP)
+                    ? `/kit/${kit.slug}`
+                    : catalogHref({ search: KIT_CHIP })
+                }
+                className="chip"
+              >
+                {KIT_CHIP}
+              </Link>
             </div>
-          </div>
+          </Form>
         </div>
         <div className="hm-traj" aria-hidden="true">
           <svg width="343" height="84" viewBox="0 0 343 84">

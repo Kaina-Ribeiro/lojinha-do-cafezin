@@ -1,0 +1,62 @@
+// The item card of every grid: the home's showcase, the catalog and the row of other items. Its
+// attributes window (class `itip`) opens on hover and keyboard focus. Ratings have no source
+// before phase 5, so the card shows none.
+import Link from 'next/link'
+import { formatBRL } from '@/lib/money'
+import { MailIcon } from '@/lib/ui/icons'
+import { Price } from '@/lib/ui/Price'
+import { Slot } from '@/lib/ui/Slot'
+import { Stock } from '@/lib/ui/Stock'
+import { cardTag, qualityClass, qualityLabel, stockLine, tooltipLines } from '../domain/card'
+import { itemHref } from '../domain/item-page'
+import type { CatalogCard } from '../server/cards'
+
+/** One item card, a link to the item's (or kit's) page. */
+export function ItemCard({ card }: { card: CatalogCard }) {
+  const tag = cardTag(card)
+  return (
+    <Link href={itemHref(card)} className={`icard vr ${qualityClass(card.quality)}`}>
+      <span className="vr-tile parch">
+        <span className="vr-q">
+          <i />
+          {qualityLabel(card.quality)}
+        </span>
+        {tag ? <span className="vr-tag">{tag}</span> : null}
+        <Slot size="s-card" tone="br" src={card.image?.thumb} alt={card.name} />
+      </span>
+      <span className="vr-body">
+        <span className="of-cat">{card.category.name}</span>
+        <strong className="of-name">{card.name}</strong>
+        <span className="of-seller">
+          <span className="av">{card.sellerName.charAt(0)}</span>
+          <strong>{card.sellerName}</strong>
+        </span>
+        <span className="of-foot">
+          <span className="of-price">
+            {card.separatePriceCents !== null ? (
+              <span className="old">{formatBRL(card.separatePriceCents)}</span>
+            ) : null}
+            <Price cents={card.priceCents} className="vr-price" />
+          </span>
+          <span className="of-side">
+            <Stock line={stockLine(card.availableStock)} />
+            <span className="of-del">
+              <MailIcon size={15} />
+              Correio do jogo
+            </span>
+          </span>
+        </span>
+      </span>
+      <span className="itip" role="tooltip">
+        <b>{card.name}</b>
+        <span className="tq">Qualidade: {qualityLabel(card.quality)}</span>
+        {tooltipLines(card).map((line) => (
+          <span key={line.label}>
+            {line.label}: <em>{line.value}</em>
+          </span>
+        ))}
+        <span className="tf">Vendido por {card.sellerName}. Chega no correio do jogo.</span>
+      </span>
+    </Link>
+  )
+}

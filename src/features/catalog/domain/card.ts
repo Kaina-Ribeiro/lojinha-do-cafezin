@@ -53,7 +53,7 @@ export function pieceRoleLabel(role: PieceRole): string {
 }
 
 /** "Roupa, Chapéu e Arma": Portuguese list of the given words. */
-function joinPt(words: string[]): string {
+export function joinPt(words: string[]): string {
   if (words.length <= 1) return words.join('')
   return `${words.slice(0, -1).join(', ')} e ${words.at(-1)}`
 }
@@ -119,4 +119,9 @@ export function stockLine(units: number): { text: string; low: boolean } | null 
 export function priceNote(saleUnit: string | null): string {
   const unit = saleUnit?.trim().split(/\s+/)[0]
   return unit ? `por ${unit}, à vista no Pix` : 'à vista no Pix'
+}
+
+/** "24 itens à venda", "1 item à venda". */
+export function countLabel(count: number): string {
+  return `${count} ${count === 1 ? 'item' : 'itens'} à venda`
 }

@@ -22,9 +22,9 @@ const plusJakartaSans = Plus_Jakarta_Sans({
   variable: '--font-plus-jakarta-sans',
 })
 
-/** Default page metadata; pages override the title as they are built. */
+/** Default page metadata; a page's own title reads "Pérola de Dano nível 4 | Lojinha do Cafezin". */
 export const metadata: Metadata = {
-  title: 'Lojinha do Cafezin',
+  title: { default: 'Lojinha do Cafezin', template: '%s | Lojinha do Cafezin' },
 }
 
 /**

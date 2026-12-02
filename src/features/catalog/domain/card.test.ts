@@ -10,6 +10,7 @@ import {
   stockLine,
   tooltipLines,
   type CardFacts,
+  countLabel,
 } from './card'
 
 const demo = (slug: string): CardFacts => {
@@ -98,4 +99,12 @@ describe('priceNote', () => {
     ['unidade', 'por unidade, à vista no Pix'],
     [null, 'à vista no Pix'],
   ])('%s', (saleUnit, note) => expect(priceNote(saleUnit)).toBe(note))
+})
+
+describe('countLabel', () => {
+  it.each([
+    [24, '24 itens à venda'],
+    [1, '1 item à venda'],
+    [0, '0 itens à venda'],
+  ])('%i → %s', (count, label) => expect(countLabel(count)).toBe(label))
 })

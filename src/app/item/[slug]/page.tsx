@@ -1,0 +1,29 @@
+// One item (task 1.6): Item.dc.html from 600 px, ItemCelular.dc.html below. An unknown or inactive
+// slug, or a kit's, answers 404 with the site's not-found page.
+import type { Metadata } from 'next'
+import { notFound } from 'next/navigation'
+import { ItemDetail } from '@/features/catalog/components/ItemDetail'
+import { itemSummary } from '@/features/catalog/domain/item-page'
+import { getItemPage, getMoreItems } from '@/features/catalog/server/item-page'
+import { getCurrentGameServer } from '@/features/game-servers/server/queries'
+import { getSettings } from '@/features/settings/server/queries'
+
+/** Title and description from the item's own data. */
+export async function generateMetadata({ params }: PageProps<'/item/[slug]'>): Promise<Metadata> {
+  const [{ slug }, gameServer] = await Promise.all([params, getCurrentGameServer()])
+  const item = gameServer && (await getItemPage(gameServer.id, 'item', slug))
+  return item ? { title: item.name, description: itemSummary(item) } : {}
+}
+
+/** The item page. */
+export default async function ItemRoute({ params }: PageProps<'/item/[slug]'>) {
+  const [{ slug }, gameServer, settings] = await Promise.all([
+    params,
+    getCurrentGameServer(),
+    getSettings(),
+  ])
+  const item = gameServer && (await getItemPage(gameServer.id, 'item', slug))
+  if (!item) notFound()
+  const more = await getMoreItems(gameServer.id, item)
+  return <ItemDetail item={item} more={more} deliveryTimeText={settings?.deliveryTimeText ?? ''} />
+}

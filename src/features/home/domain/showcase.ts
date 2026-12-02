@@ -34,11 +34,6 @@ export function showcaseView<T extends { category: { slug: string } }>(
   }
 }
 
-/** "24 itens à venda", "1 item à venda". */
-export function countLabel(count: number): string {
-  return `${count} ${count === 1 ? 'item' : 'itens'} à venda`
-}
-
 /**
  * The "Você economiza" amount at `progress` (0 to 1) of its count-up: the whole difference eased
  * out with a cubic curve, as the artboard animates it over 1.4 s.
