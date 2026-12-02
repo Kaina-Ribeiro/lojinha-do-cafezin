@@ -53,8 +53,10 @@ test.describe('in demo mode', () => {
       await openPhoneMenu(page)
       const chip = header(page).getByRole('button', { name: `Sua conta: ${account.name}` })
       const isPhone = await chip.isHidden()
-      if (isPhone) await expect(header(page).getByText(account.name)).toBeVisible()
-      else await chip.click()
+      if (isPhone) {
+        const menu = header(page).getByRole('navigation', { name: 'Menu', exact: true })
+        await expect(menu).toContainText(`${account.name}Conta de teste`)
+      } else await chip.click()
 
       // Who is logged in has nothing to do on the login page.
       const other = await context.newPage()
