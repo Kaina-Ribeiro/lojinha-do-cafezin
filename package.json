@@ -19,10 +19,11 @@
     "test:unit": "vitest run --project unit",
     "e2e": "playwright test",
     "check": "pnpm lint && pnpm typecheck && pnpm format:check && pnpm test",
-    "db:up": "docker compose up -d --wait",
+    "db:up": "docker compose up -d --wait && pnpm storage:setup",
     "db:down": "docker compose down",
     "db:generate": "drizzle-kit generate",
-    "db:migrate": "tsx --env-file-if-exists=.env --conditions=react-server scripts/migrate.ts"
+    "db:migrate": "tsx --env-file-if-exists=.env --conditions=react-server scripts/migrate.ts",
+    "storage:setup": "tsx --env-file-if-exists=.env --conditions=react-server scripts/storage-setup.ts"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "3.1181.0",

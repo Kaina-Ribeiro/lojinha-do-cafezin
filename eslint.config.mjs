@@ -22,6 +22,13 @@ const noOtherFeatureComponents = {
     "A feature may use another feature only through its domain/ and server/ folders, never its components/. Inside your own feature, import siblings with a relative path ('../components/x').",
 }
 
+/** The image storage is reached only through features/media/server/images.ts (saveImage, imageUrl). */
+const noStorage = {
+  regex: '^@/features/media/server/storage$',
+  message:
+    "The image storage is private to features/media. Use saveImage() and imageUrl() from '@/features/media/server/images'.",
+}
+
 export default defineConfig([
   ...nextVitals,
   ...nextTs,
@@ -31,7 +38,7 @@ export default defineConfig([
   {
     files: ['src/app/**'],
     rules: {
-      'no-restricted-imports': ['error', { patterns: [noDatabase('A route in app/')] }],
+      'no-restricted-imports': ['error', { patterns: [noDatabase('A route in app/'), noStorage] }],
     },
   },
 
@@ -41,7 +48,7 @@ export default defineConfig([
     rules: {
       'no-restricted-imports': [
         'error',
-        { patterns: [noDatabase('A component'), noOtherFeatureComponents] },
+        { patterns: [noDatabase('A component'), noOtherFeatureComponents, noStorage] },
       ],
     },
   },
@@ -80,7 +87,7 @@ export default defineConfig([
   {
     files: ['src/features/*/server/**'],
     rules: {
-      'no-restricted-imports': ['error', { patterns: [noOtherFeatureComponents] }],
+      'no-restricted-imports': ['error', { patterns: [noOtherFeatureComponents, noStorage] }],
     },
   },
 
