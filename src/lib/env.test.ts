@@ -4,6 +4,15 @@ import { parseEnv } from './env'
 
 const ok = { DATABASE_URL: 'postgres://u:p@localhost:5435/lojinha' }
 
+/** Storage variables that itodev and production must set (local has defaults). */
+const storage = {
+  S3_ENDPOINT: 'https://s3.example.test',
+  S3_BUCKET: 'images',
+  S3_ACCESS_KEY_ID: 'key',
+  S3_SECRET_ACCESS_KEY: 'secret',
+  S3_PUBLIC_URL: 'https://images.example.test',
+}
+
 describe('parseEnv', () => {
   it('applies the local defaults', () => {
     expect(parseEnv(ok)).toEqual({
@@ -12,6 +21,15 @@ describe('parseEnv', () => {
       siteUrl: 'http://localhost:3000',
       databaseUrl: ok.DATABASE_URL,
       runMigrationsOnBoot: false,
+      storage: {
+        endpoint: 'http://127.0.0.1:9435',
+        region: 'us-east-1',
+        bucket: 'lojinha-images',
+        accessKeyId: 'lojinha',
+        secretAccessKey: 'lojinha-secret',
+        publicUrl: 'http://127.0.0.1:9435/lojinha-images',
+        forcePathStyle: true,
+      },
     })
   })
 
@@ -44,6 +62,7 @@ describe('parseEnv', () => {
   it('allows DEMO_MODE=1 on itodev', () => {
     const env = parseEnv({
       ...ok,
+      ...storage,
       APP_ENV: 'itodev',
       DEMO_MODE: '1',
       NEXT_PUBLIC_SITE_URL: 'https://x.com',
@@ -56,7 +75,12 @@ describe('parseEnv', () => {
   })
 
   it('trims values and drops the trailing slash of the site URL', () => {
-    const env = parseEnv({ ...ok, NEXT_PUBLIC_SITE_URL: ' https://x.com/ ', APP_ENV: ' itodev ' })
+    const env = parseEnv({
+      ...ok,
+      ...storage,
+      NEXT_PUBLIC_SITE_URL: ' https://x.com/ ',
+      APP_ENV: ' itodev ',
+    })
     expect(env.siteUrl).toBe('https://x.com')
     expect(env.appEnv).toBe('itodev')
   })
@@ -76,5 +100,60 @@ describe('parseEnv', () => {
     expect(message).toMatch(/^Invalid environment:/)
     expect(message).toContain('DATABASE_URL')
     expect(message).toContain('APP_ENV')
+  })
+
+  it('derives the local public image URL from the endpoint and bucket', () => {
+    const env = parseEnv({ ...ok, S3_ENDPOINT: 'http://localhost:9999/', S3_BUCKET: 'bkt' })
+    expect(env.storage.endpoint).toBe('http://localhost:9999')
+    expect(env.storage.publicUrl).toBe('http://localhost:9999/bkt')
+  })
+
+  it('requires every storage variable outside local', () => {
+    let message = ''
+    try {
+      parseEnv({ ...ok, APP_ENV: 'production', NEXT_PUBLIC_SITE_URL: 'https://x.com' })
+    } catch (error) {
+      message = (error as Error).message
+    }
+    for (const name of Object.keys(storage)) {
+      expect(message).toContain(`${name}: is required when APP_ENV=production`)
+    }
+  })
+
+  it('accepts the storage of a remote stage and drops trailing slashes', () => {
+    const env = parseEnv({
+      ...ok,
+      ...storage,
+      S3_PUBLIC_URL: 'https://images.example.test/',
+      S3_REGION: 'sa-east-1',
+      S3_FORCE_PATH_STYLE: '0',
+      APP_ENV: 'production',
+      NEXT_PUBLIC_SITE_URL: 'https://x.com',
+    })
+    expect(env.storage).toEqual({
+      endpoint: 'https://s3.example.test',
+      region: 'sa-east-1',
+      bucket: 'images',
+      accessKeyId: 'key',
+      secretAccessKey: 'secret',
+      publicUrl: 'https://images.example.test',
+      forcePathStyle: false,
+    })
+  })
+
+  it('requires an https public image URL outside local', () => {
+    expect(() =>
+      parseEnv({
+        ...ok,
+        ...storage,
+        S3_PUBLIC_URL: 'http://images.example.test',
+        APP_ENV: 'itodev',
+        NEXT_PUBLIC_SITE_URL: 'https://x.com',
+      }),
+    ).toThrow(/S3_PUBLIC_URL: must use https/)
+  })
+
+  it('rejects a bucket name S3 would refuse', () => {
+    expect(() => parseEnv({ ...ok, S3_BUCKET: 'Bad_Bucket' })).toThrow(/S3_BUCKET/)
   })
 })

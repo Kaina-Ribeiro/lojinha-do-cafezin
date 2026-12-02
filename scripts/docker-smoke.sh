@@ -21,8 +21,11 @@ trap cleanup EXIT
 cleanup
 
 # Runs as on itodev (the image is built once and deployed to itodev and production).
+# The S3_* values are required outside local; the smoke test never stores an image.
 docker run -d --name "$name" --network "$network" -e APP_ENV=itodev \
   -e NEXT_PUBLIC_SITE_URL=https://itodev.example.test \
+  -e S3_ENDPOINT=https://s3.example.test -e S3_BUCKET=images -e S3_ACCESS_KEY_ID=x \
+  -e S3_SECRET_ACCESS_KEY=x -e S3_PUBLIC_URL=https://images.example.test \
   -e "DATABASE_URL=postgres://lojinha:lojinha@${db_host}:5435/lojinha" "$image" >/dev/null
 
 user="$(docker exec "$name" whoami)"

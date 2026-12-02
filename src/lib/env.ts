@@ -21,13 +21,56 @@ export type Env = {
   databaseUrl: string
   /** Apply pending migrations when the server starts (the Docker image sets it). */
   runMigrationsOnBoot: boolean
+  /** S3-compatible object storage for item images (features/media/server only). */
+  storage: StorageEnv
 }
+
+/** Where item images are stored and served from. Local defaults match docker-compose.yml. */
+export type StorageEnv = {
+  /** S3 API base URL, without a trailing slash. */
+  endpoint: string
+  /** Signing region; S3-compatible stores accept any value, `us-east-1` by default. */
+  region: string
+  /** Bucket that holds every image. */
+  bucket: string
+  /** Access key with read and write rights on the bucket. */
+  accessKeyId: string
+  /** Secret of that access key. */
+  secretAccessKey: string
+  /** Public base URL the browser loads images from (`<publicUrl>/<key>`), no trailing slash. */
+  publicUrl: string
+  /** Address the bucket as `<endpoint>/<bucket>` instead of `<bucket>.<endpoint>`. */
+  forcePathStyle: boolean
+}
+
+/** Storage defaults used only when APP_ENV=local: the RustFS container of docker-compose.yml. */
+const localStorageDefaults = {
+  S3_ENDPOINT: 'http://127.0.0.1:9435',
+  S3_BUCKET: 'lojinha-images',
+  S3_ACCESS_KEY_ID: 'lojinha',
+  S3_SECRET_ACCESS_KEY: 'lojinha-secret',
+} as const
+
+/** Storage variables without a default outside local, in the order errors list them. */
+const remoteStorageNames = [
+  'S3_ENDPOINT',
+  'S3_BUCKET',
+  'S3_ACCESS_KEY_ID',
+  'S3_SECRET_ACCESS_KEY',
+  'S3_PUBLIC_URL',
+] as const
 
 /** A `0`/`1` switch; unset means off. */
 const flag = z
   .enum(['0', '1'], { error: 'must be 0 or 1' })
   .default('0')
   .transform((value) => value === '1')
+
+/** An optional http(s) URL with its trailing slashes removed. */
+const optionalUrl = z
+  .url({ protocol: /^https?$/, error: 'must be an http(s) URL' })
+  .transform((url) => url.replace(/\/+$/, ''))
+  .optional()
 
 const schema = z
   .object({
@@ -43,6 +86,20 @@ const schema = z
       .default('http://localhost:3000')
       .transform((url) => url.replace(/\/+$/, '')),
     RUN_MIGRATIONS_ON_BOOT: flag,
+    S3_ENDPOINT: optionalUrl,
+    S3_REGION: z.string().default('us-east-1'),
+    S3_BUCKET: z
+      .string()
+      .regex(/^[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]$/, 'must be a valid S3 bucket name')
+      .optional(),
+    S3_ACCESS_KEY_ID: z.string().optional(),
+    S3_SECRET_ACCESS_KEY: z.string().optional(),
+    S3_PUBLIC_URL: optionalUrl,
+    // Path style (`<endpoint>/<bucket>`) works with every S3-compatible store we may use.
+    S3_FORCE_PATH_STYLE: z
+      .enum(['0', '1'], { error: 'must be 0 or 1' })
+      .default('1')
+      .transform((value) => value === '1'),
   })
   .superRefine((value, ctx) => {
     if (value.APP_ENV === 'production' && value.DEMO_MODE) {
@@ -58,6 +115,26 @@ const schema = z
         path: ['NEXT_PUBLIC_SITE_URL'],
         message: `must use https when APP_ENV=${value.APP_ENV}`,
       })
+    }
+    if (value.APP_ENV !== 'local') {
+      // No storage default is safe outside a developer machine: each stage sets its own.
+      for (const name of remoteStorageNames) {
+        if (!value[name]) {
+          ctx.addIssue({
+            code: 'custom',
+            path: [name],
+            message: `is required when APP_ENV=${value.APP_ENV}`,
+          })
+        }
+      }
+      // An http image on an https page is blocked as mixed content.
+      if (value.S3_PUBLIC_URL && !value.S3_PUBLIC_URL.startsWith('https://')) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['S3_PUBLIC_URL'],
+          message: `must use https when APP_ENV=${value.APP_ENV}`,
+        })
+      }
     }
   })
 
@@ -84,12 +161,24 @@ export function parseEnv(source: Record<string, string | undefined>): Env {
     throw new Error(`Invalid environment:\n${lines.join('\n')}`)
   }
   const value = result.data
+  // Outside local every storage variable was checked above; in local the defaults fill gaps.
+  const endpoint = value.S3_ENDPOINT ?? localStorageDefaults.S3_ENDPOINT
+  const bucket = value.S3_BUCKET ?? localStorageDefaults.S3_BUCKET
   return {
     appEnv: value.APP_ENV,
     demoMode: value.DEMO_MODE,
     siteUrl: value.NEXT_PUBLIC_SITE_URL,
     databaseUrl: value.DATABASE_URL,
     runMigrationsOnBoot: value.RUN_MIGRATIONS_ON_BOOT,
+    storage: {
+      endpoint,
+      region: value.S3_REGION,
+      bucket,
+      accessKeyId: value.S3_ACCESS_KEY_ID ?? localStorageDefaults.S3_ACCESS_KEY_ID,
+      secretAccessKey: value.S3_SECRET_ACCESS_KEY ?? localStorageDefaults.S3_SECRET_ACCESS_KEY,
+      publicUrl: value.S3_PUBLIC_URL ?? `${endpoint}/${bucket}`,
+      forcePathStyle: value.S3_FORCE_PATH_STYLE,
+    },
   }
 }
 

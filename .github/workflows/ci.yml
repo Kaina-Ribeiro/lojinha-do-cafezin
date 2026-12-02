@@ -32,6 +32,19 @@ jobs:
           --health-interval 2s
           --health-timeout 3s
           --health-retries 30
+      # Image storage, same image and credentials as docker-compose.yml.
+      storage:
+        image: rustfs/rustfs:1.0.7
+        env:
+          RUSTFS_ACCESS_KEY: lojinha
+          RUSTFS_SECRET_KEY: lojinha-secret
+        ports:
+          - 9435:9000
+        options: >-
+          --health-cmd "curl -sf http://127.0.0.1:9000/health/ready"
+          --health-interval 2s
+          --health-timeout 3s
+          --health-retries 30
     steps:
       - uses: actions/checkout@v7
       - uses: pnpm/action-setup@v6
