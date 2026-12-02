@@ -1,0 +1,29 @@
+// The item being bought, as the purchase screens sum it up (fl-item of Entrar.dc.html): picture, name,
+// quality and level, seller.
+import { Slot } from '@/lib/ui/Slot'
+import { qualityClass, qualityLabel } from '../domain/card'
+import type { ItemPage } from '../server/item-page'
+
+/** One item or kit in the order summary. */
+export function PurchaseItem({
+  item,
+}: {
+  item: Pick<ItemPage, 'name' | 'quality' | 'level' | 'sellerName' | 'image'>
+}) {
+  return (
+    <div className={`fl-item ${qualityClass(item.quality)}`}>
+      <Slot size="fl-slot" tone="br" src={item.image?.thumb} />
+      <div className="fl-itx">
+        <p className="fl-iname">{item.name}</p>
+        <p className="fl-imeta">
+          <span className="fl-q">
+            <i />
+            {qualityLabel(item.quality)}
+          </span>
+          {item.level === null ? null : <span className="fl-lv">Nv. {item.level}</span>}
+        </p>
+        <p className="fl-iby">Vendido por {item.sellerName} · Lojinha do Cafezin</p>
+      </div>
+    </div>
+  )
+}

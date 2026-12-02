@@ -3,8 +3,10 @@ import {
   attributeRows,
   availableLabel,
   itemHref,
+  itemOfPath,
   itemSummary,
   moreItemsTitle,
+  oneUnitLabel,
   qualityLine,
 } from './item-page'
 
@@ -22,6 +24,28 @@ describe('itemHref', () => {
   it('sends a kit to the kit page and the rest to the item page', () => {
     expect(itemHref({ kind: 'item', slug: 'dom-de-anjo' })).toBe('/item/dom-de-anjo')
     expect(itemHref({ kind: 'kit', slug: 'kit-bakufu' })).toBe('/kit/kit-bakufu')
+  })
+})
+
+describe('itemOfPath', () => {
+  it('reads the item or kit an address shows, with or without a query', () => {
+    expect(itemOfPath('/item/dom-de-anjo')).toEqual({ kind: 'item', slug: 'dom-de-anjo' })
+    expect(itemOfPath('/kit/kit-bakufu?x=1')).toEqual({ kind: 'kit', slug: 'kit-bakufu' })
+    expect(itemOfPath('/item/dom-de-anjo#a')).toEqual({ kind: 'item', slug: 'dom-de-anjo' })
+  })
+
+  it.each(['/', '/itens', '/item', '/item/', '/item/a/b', '/itens?x=/item/a', '/outro/item/a'])(
+    'is null for %s',
+    (path) => expect(itemOfPath(path)).toBeNull(),
+  )
+})
+
+describe('oneUnitLabel', () => {
+  it('says what one unit of the item is', () => {
+    expect(oneUnitLabel({ kind: 'item', saleUnit: 'unidade' })).toBe('1 unidade')
+    expect(oneUnitLabel({ kind: 'item', saleUnit: 'pacote com 1.000' })).toBe('1 pacote com 1.000')
+    expect(oneUnitLabel({ kind: 'item', saleUnit: null })).toBe('1 unidade')
+    expect(oneUnitLabel({ kind: 'kit', saleUnit: null })).toBe('1 kit')
   })
 })
 

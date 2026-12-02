@@ -3,7 +3,6 @@ import 'server-only'
 // The only login address open over HTTP: GET /api/auth/callback/<provider>, where Discord and Google
 // send the person back. Better Auth serves many more (sign-up, change user, list sessions, …); this
 // site starts and ends logins with server actions (./actions.ts), so all the others answer 404.
-import { env } from '@/lib/env'
 import { clientIpFrom, hit } from '@/lib/rate-limit'
 import { loginHref } from '../domain/return-path'
 import { auth, type Auth } from './auth'

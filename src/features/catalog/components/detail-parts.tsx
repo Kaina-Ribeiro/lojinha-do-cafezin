@@ -6,6 +6,7 @@
 // (HTML's placeholder link) until then.
 import Link from 'next/link'
 import type { ReactNode } from 'react'
+import { LineIcon, type LineIconName } from '@/lib/ui/LineIcon'
 import { MailIcon } from '@/lib/ui/icons'
 import { Star } from '@/lib/ui/Star'
 import { Stock } from '@/lib/ui/Stock'
@@ -16,7 +17,7 @@ import { ratingAverage, reviewsLabel, type Rating } from '../domain/numbers'
 import type { CatalogCard } from '../server/cards'
 import type { ItemPage } from '../server/item-page'
 import { CardGrid } from './CardGrid'
-import { CrumbArrow, LineIcon, type LineIconName } from './icons'
+import { CrumbArrow } from './icons'
 import { ItemCard } from './ItemCard'
 import { QuantityButtons, TotalPrice } from './Quantity'
 

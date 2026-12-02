@@ -53,7 +53,7 @@ export function parseLoginError(value: unknown): LoginError | null {
 }
 
 /** Address of the login page that returns to `path`, with the error of a login that failed. */
-export function loginHref(path: string, error?: LoginError): `/entrar${string}` {
+export function loginHref(path: string, error?: LoginError): '/entrar' | `/entrar?${string}` {
   const params = new URLSearchParams()
   const back = safeReturnPath(path)
   if (back !== '/') params.set('voltar', back)

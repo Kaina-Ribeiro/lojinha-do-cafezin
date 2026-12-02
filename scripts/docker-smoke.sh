@@ -10,6 +10,7 @@
 # Needs the Postgres of docker-compose.yml (or the CI service) on port 5435.
 # Linux: the default host networking reaches it on 127.0.0.1. Docker Desktop without host
 # networking: DOCKER_NETWORK=bridge DB_HOST=host.docker.internal scripts/docker-smoke.sh
+# The container migrates the database it uses: DB_NAME=another points it away from `lojinha`.
 set -euo pipefail
 
 image="${IMAGE:-lojinha:local}"
@@ -27,7 +28,7 @@ docker run -d --name "$name" --network "$network" -e APP_ENV=itodev \
   -e NEXT_PUBLIC_SITE_URL=https://itodev.example.test \
   -e S3_ENDPOINT=https://s3.example.test -e S3_BUCKET=images -e S3_ACCESS_KEY_ID=x \
   -e S3_SECRET_ACCESS_KEY=x -e S3_PUBLIC_URL=https://images.example.test \
-  -e "DATABASE_URL=postgres://lojinha:lojinha@${db_host}:5435/lojinha" "$image" >/dev/null
+  -e "DATABASE_URL=postgres://lojinha:lojinha@${db_host}:5435/${DB_NAME:-lojinha}" "$image" >/dev/null
 
 user="$(docker exec "$name" whoami)"
 echo "container user: $user"

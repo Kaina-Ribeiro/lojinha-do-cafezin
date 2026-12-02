@@ -22,6 +22,7 @@ import {
   type DemoImage,
   type DemoItem,
 } from '../domain/demo-data'
+import { saveDemoPasswords } from './demo-passwords'
 
 /** The prototype's item art (`/_blob/<id>` in the artboards), read from the repository. */
 const imageFolder = new URL('../../../../prototipo/imagens/', import.meta.url)
@@ -110,6 +111,11 @@ export async function seedDemo(): Promise<SeedSummary> {
         set: { name: sql`excluded.name`, role: sql`excluded.role` },
       })
       .returning({ id: users.id, email: users.email })
+    await saveDemoPasswords(
+      tx,
+      accounts.map((account) => account.id),
+      env.auth.demoPassword,
+    )
     const sellerUserId = accounts.find((account) => account.email === demoSeller.userEmail)!.id
 
     const [seller] = await tx

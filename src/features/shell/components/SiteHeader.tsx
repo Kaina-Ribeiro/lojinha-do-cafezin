@@ -1,15 +1,21 @@
 'use client'
-// Site header, logged-out state (login arrives in phase 2), with the words and order of the
-// artboards. The three-line button opens the menu: a dropdown on the home from 431 to 999 px, a
-// list under the header on phones and inner screens (shell.css decides by width and page).
+// Site header, with the words and order of the artboards: "Entrar com Discord" for a visitor, the
+// account (AccountMenu.tsx) for who is logged in. The three-line button opens the menu: a dropdown
+// on the home from 431 to 999 px, a list under the header on phones and inner screens (shell.css
+// decides by width and page).
 //
-// Links whose page does not exist yet ("Minhas compras", "Entrar com Discord") are <a> without
-// href: HTML's placeholder link. They look the same, are not focusable and lead nowhere; each
-// gets its href in the task that builds its page (typedRoutes refuses a link to a missing route).
+// "Minhas compras" is an <a> without href, HTML's placeholder link, until its page exists: it looks
+// the same, is not focusable and leads nowhere (typedRoutes refuses a link to a missing route).
 import Link from 'next/link'
-import { useEffect, useId, useRef, useState } from 'react'
-import { BrandMark, CloseIcon, DiscordIcon, MenuIcon } from './icons'
+import { usePathname, useSearchParams } from 'next/navigation'
+import { useCallback, useId, useRef, useState } from 'react'
+import type { AccountSummary } from '@/features/auth/domain/account'
+import { loginHref } from '@/features/auth/domain/return-path'
+import { DiscordIcon } from '@/lib/ui/icons'
+import { AccountChip, AccountRows } from './AccountMenu'
+import { BrandMark, CloseIcon, MenuIcon } from './icons'
 import { ThemeButton } from './ThemeButton'
+import { useDismiss } from './use-dismiss'
 
 /** The three home sections of the nav; the sections themselves arrive with the home (1.5). */
 const sections = [
@@ -18,34 +24,24 @@ const sections = [
   { href: '/#como', label: 'Como funciona' },
 ] as const
 
-/** The header of every page. */
-export function SiteHeader() {
+/** The login page, coming back to the current page; on the login page itself, to its own return. */
+function useLoginHref() {
+  const path = usePathname()
+  const params = useSearchParams()
+  if (path === '/entrar') return loginHref(params.get('voltar') ?? '/')
+  return loginHref(params.size > 0 ? `${path}?${params}` : path)
+}
+
+/** The header of every page. `account` is who is logged in; null for a visitor. */
+export function SiteHeader({ account }: { account: AccountSummary | null }) {
   const [open, setOpen] = useState(false)
   const menuId = useId()
   const headerRef = useRef<HTMLElement>(null)
   const buttonRef = useRef<HTMLButtonElement>(null)
 
-  // While the menu is open, Escape closes it (focus back on the button) and so does a click
-  // outside the header.
-  useEffect(() => {
-    if (!open) return
-    function onKey(event: KeyboardEvent) {
-      if (event.key !== 'Escape') return
-      setOpen(false)
-      buttonRef.current?.focus()
-    }
-    function onPointer(event: PointerEvent) {
-      if (!headerRef.current?.contains(event.target as Node)) setOpen(false)
-    }
-    document.addEventListener('keydown', onKey)
-    document.addEventListener('pointerdown', onPointer)
-    return () => {
-      document.removeEventListener('keydown', onKey)
-      document.removeEventListener('pointerdown', onPointer)
-    }
-  }, [open])
-
-  const close = () => setOpen(false)
+  const close = useCallback(() => setOpen(false), [])
+  useDismiss(open, close, headerRef, buttonRef)
+  const loginLink = useLoginHref()
 
   return (
     <header className="it-hd" ref={headerRef}>
@@ -64,10 +60,14 @@ export function SiteHeader() {
         <span className="it-sp" />
         <ThemeButton />
         <a className="lnk it-hd-wide">Minhas compras</a>
-        <a className="btn btn-light it-hd-wide">
-          <DiscordIcon />
-          Entrar com Discord
-        </a>
+        {account ? (
+          <AccountChip account={account} onOpen={close} />
+        ) : (
+          <Link href={loginLink} className="btn btn-light it-hd-wide">
+            <DiscordIcon />
+            Entrar com Discord
+          </Link>
+        )}
         <button
           ref={buttonRef}
           type="button"
@@ -89,10 +89,14 @@ export function SiteHeader() {
           </Link>
         ))}
         <a className="it-mx">Minhas compras</a>
-        <a className="btn btn-light it-mx">
-          <DiscordIcon />
-          Entrar com Discord
-        </a>
+        {account ? (
+          <AccountRows account={account} />
+        ) : (
+          <Link href={loginLink} className="btn btn-light it-mx" onClick={close}>
+            <DiscordIcon />
+            Entrar com Discord
+          </Link>
+        )}
       </nav>
     </header>
   )

@@ -118,7 +118,11 @@ export async function logIn(provider: Provider, profile: object, returnPath = '/
 }
 
 /** A buyer with a password, as the demo seed stores it. */
-export async function createDemoAccount(account: { email: string; name: string; password: string }) {
+export async function createDemoAccount(account: {
+  email: string
+  name: string
+  password: string
+}) {
   const [user] = await db
     .insert(users)
     .values({ email: account.email, name: account.name })

@@ -26,6 +26,12 @@ describe('buildSecurityHeaders', () => {
     expect(csp).not.toContain('unsafe-eval')
   })
 
+  it('lets a form go only to this site, Discord and Google (where the login buttons lead)', () => {
+    expect(production['Content-Security-Policy']).toContain(
+      "form-action 'self' https://discord.com https://accounts.google.com",
+    )
+  })
+
   it('sends no HSTS locally (plain http)', () => {
     expect(headersFor({ appEnv: 'local', dev: false })['Strict-Transport-Security']).toBeUndefined()
   })

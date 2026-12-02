@@ -52,7 +52,13 @@ describe('first login', () => {
   it('keeps no provider token, IP address or browser name', async () => {
     await logIn('google', googleProfile())
     expect(await db.select().from(accounts)).toMatchObject([
-      { providerId: 'google', accountId: 'g-1', accessToken: null, refreshToken: null, idToken: null },
+      {
+        providerId: 'google',
+        accountId: 'g-1',
+        accessToken: null,
+        refreshToken: null,
+        idToken: null,
+      },
     ])
     expect(await db.select().from(sessions)).toMatchObject([{ ipAddress: null, userAgent: null }])
   })
@@ -127,7 +133,10 @@ describe('the role', () => {
 
   it('cannot be changed by the logged-in person', async () => {
     const response = await logIn('discord', discordProfile())
-    const cookie = response.headers.getSetCookie().map((value) => value.split(';')[0]).join('; ')
+    const cookie = response.headers
+      .getSetCookie()
+      .map((value) => value.split(';')[0])
+      .join('; ')
 
     const overHttp = await handleAuthRequest(
       new Request(`${testSite}/api/auth/update-user`, {

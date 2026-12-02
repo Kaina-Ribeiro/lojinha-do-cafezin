@@ -203,9 +203,7 @@ describe('parseEnv: login', () => {
   })
 
   it('requires the secret outside local, where the default one would let anyone sign a cookie', () => {
-    expect(() => parseEnv(itodev)).toThrow(
-      '- BETTER_AUTH_SECRET: is required when APP_ENV=itodev',
-    )
+    expect(() => parseEnv(itodev)).toThrow('- BETTER_AUTH_SECRET: is required when APP_ENV=itodev')
   })
 
   it('refuses a short secret', () => {
