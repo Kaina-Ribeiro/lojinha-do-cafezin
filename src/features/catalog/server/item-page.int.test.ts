@@ -1,16 +1,21 @@
 // Integration tests for the item and kit page reads, on the real Postgres with the demo data:
 // what the page shows, when the address answers 404, and the row of other items.
 import { eq } from 'drizzle-orm'
-import { beforeAll, describe, expect, it } from 'vitest'
+import { beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { db } from '@/db/client'
 import { categories, gameServers, items } from '@/db/schema'
 import { demoGameServer } from '@/features/demo/domain/demo-data'
 import { seedDemo } from '@/features/demo/server/seed'
+import { env } from '@/lib/env'
 import { createGameServer, createItem, createSeller, resetCatalog } from '@/test/catalog'
 import { ensureTestBucket } from '@/test/storage'
 import { getItemPage, getMoreItems } from './item-page'
 
 let gameServerId: number
+
+beforeEach(() => {
+  env.demoMode = false
+})
 
 beforeAll(async () => {
   await ensureTestBucket()
@@ -62,6 +67,16 @@ describe('getItemPage', () => {
         { label: 'Dano', value: '1.181' },
       ],
     })
+  })
+
+  it("has the prototype's rating in demo mode, and none outside it", async () => {
+    const rating = async (kind: 'item' | 'kit', slug: string) =>
+      (await getItemPage(gameServerId, kind, slug))!.rating
+    expect(await rating('item', 'perola-de-dano-nivel-4')).toBeNull()
+    expect(await rating('kit', 'kit-bakufu-feminino-completo')).toBeNull()
+    env.demoMode = true
+    expect(await rating('item', 'perola-de-dano-nivel-4')).toEqual({ average: 5, count: 21 })
+    expect(await rating('kit', 'kit-bakufu-feminino-completo')).toEqual({ average: 5, count: 6 })
   })
 
   it('is null for an unknown, inactive or foreign slug and for the wrong kind of page', async () => {

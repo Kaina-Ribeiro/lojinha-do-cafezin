@@ -21,6 +21,7 @@ import {
   HowYouReceive,
   MoreItems,
   Numbers,
+  RatingLine,
   SellerCard,
   UnitsLeft,
 } from './detail-parts'
@@ -94,6 +95,7 @@ export function KitDetail({
                   <UnitsLeft units={kit.availableStock} />
                 </div>
                 <p className="it-unit">o kit inteiro, à vista no Pix</p>
+                <RatingLine rating={kit.rating} />
                 <BuyActions units={kit.availableStock} action={ACTION} />
                 <BuyNotes
                   promises={

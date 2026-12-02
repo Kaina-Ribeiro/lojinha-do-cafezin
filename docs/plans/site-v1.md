@@ -182,6 +182,7 @@ Os nomes que as outras fases usam são estes (em inglês, decisão 28); não mud
 **1.5 Home:**
 - a seção `Main.dc.html` com as regras responsivas aprovadas (até 1199, até 999, até 767) e a `HomeCelular.dc.html` para até 430;
 - os dados vêm do banco: a vitrine e o ranking de verdade (decisão 40), com "vendas na semana" e "subiu ou desceu" contados pelos pedidos pagos dos últimos 7 dias contra os 7 anteriores. Na fase 1 ainda não existe `orders`: o ranking lê de uma função em `features/catalog/server` que devolve a ordem do seed, e passa a contar pedidos na tarefa 3.2. Sem vendas, o ranking mostra os itens com `rankingPosition` (decisão 52); o que a linha mostra no lugar de "vendas na semana" está em A confirmar no dia 0;
+- **Números de exemplo no modo demo (decisão do Gabriel, 2026-12-02):** com `DEMO_MODE=1` (local e itodev, nunca em produção) o ranking aparece como no protótipo, com os números inventados dele: vendas na semana, notas, "subiu ou desceu" e os textos em volta. As mesmas notas aparecem nos cards e na linha de nota das páginas de item e Kit. Avaliações escritas e nomes de quem avaliou continuam escondidos até a fase 5. Com `DEMO_MODE=0` nada disso aparece. Os números saem de um lugar só (`features/catalog/server/numbers.ts`), que as tarefas 3.2 (pedidos) e 5.1 (avaliações) trocam pelos de verdade;
 - a animação do Kit é copiada igual.
 - **Teste:** e2e com Playwright em 375 e 1440 (sem rolagem lateral; "Pérolas" filtra a vitrine).
 

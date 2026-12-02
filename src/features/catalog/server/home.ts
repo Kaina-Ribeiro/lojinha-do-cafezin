@@ -3,16 +3,17 @@ import 'server-only'
 // The home page reads (task 1.5): the showcase, the category row, the "Mais vendidos" ranking and
 // the kit block. Each takes the game server (from getCurrentGameServer()) and is memoized only
 // inside one request: there is no cache across requests, so a changed price shows on the next
-// visit (docs/ARCHITECTURE.md, "Rendering and cache"). Numbers that have no source yet come back
-// as null and are not shown: ratings (`reviews`, phase 5), weekly sales and the up/down marker
-// (`orders`, phase 3).
+// visit (docs/ARCHITECTURE.md, "Rendering and cache"). Ratings, weekly sales and the up/down
+// marker come from numbers.ts and are null when there is none to show.
 import { and, asc, eq, isNotNull, sql } from 'drizzle-orm'
 import { cache } from 'react'
 import { db } from '@/db/client'
 import { categories, items } from '@/db/schema'
 import { imageUrl } from '@/features/media/server/images'
 import type { PieceRole } from '../domain/card'
+import type { Movement } from '../domain/numbers'
 import { readCards, onSale, toImage, type CatalogCard, type CatalogImage } from './cards'
+import { itemNumbers } from './numbers'
 import { availableStockSql, kitPiecesOf, separatePriceCentsSql } from './queries'
 
 /** A category of the home's row. */
@@ -21,15 +22,16 @@ export type HomeCategory = { slug: string; name: string; icon: string | null }
 /** One row of the ranking. */
 export type HomeRankingEntry = CatalogCard & {
   position: number
-  /** Units sold in the last 7 days: null until orders exist (phase 3). */
-  weeklySales: null
-  /** Up or down since last week: null until orders exist (phase 3). */
-  movement: null
+  /** Units sold in the last 7 days; null when there is none to show (numbers.ts). */
+  weeklySales: number | null
+  /** Where it went since last week; null for the first place and without weekly sales. */
+  movement: Movement | null
 }
 
 /**
  * The ranking. `picks`: the owner's order (`items.rankingPosition`, decision 52), shown while
- * there are no sales; `sales` arrives with orders in phase 3.
+ * there are no sales. `sales`: with the numbers of the week, in demo mode only until orders exist
+ * (phase 3); the order is still the owner's.
  */
 export type HomeRanking = { mode: 'picks' | 'sales'; entries: HomeRankingEntry[] }
 
@@ -62,21 +64,23 @@ export const getHomeCategories = cache(async (gameServerId: number): Promise<Hom
   return rows.map((row) => ({ ...row, icon: row.icon ? imageUrl(row.icon, 'thumb') : null }))
 })
 
-/** The ranking: in phase 1 always the owner's picks (decision 52), on sale, in her order. */
+/** The ranking: the owner's picks (decision 52), on sale, in her order. */
 export const getHomeRanking = cache(async (gameServerId: number): Promise<HomeRanking> => {
   const rows = await readCards(and(onSale(gameServerId), isNotNull(items.rankingPosition)), [
     asc(items.rankingPosition),
     asc(items.id),
   ])
-  return {
-    mode: 'picks',
-    entries: rows.map((row) => ({
+  const entries = rows.map((row) => {
+    const { week } = itemNumbers(row.card.slug)
+    return {
       ...row.card,
       position: row.rankingPosition!,
-      weeklySales: null,
-      movement: null,
-    })),
-  }
+      weeklySales: week?.sales ?? null,
+      movement: week?.movement ?? null,
+    }
+  })
+  const hasSales = entries.some((entry) => entry.weeklySales !== null)
+  return { mode: hasSales ? 'sales' : 'picks', entries }
 })
 
 /** The kit block: the first kit on sale in the game server, or null when there is none. */

@@ -1,6 +1,7 @@
 // The catalog, the item page and the kit page (task 1.6) with the demo data, at a phone width
 // (375 px) and a desktop width (1440 px): from the home to an item, filters that live in the
-// address, the empty and sold-out states, the kit, real 404s, and the theme on every one of them.
+// address, the empty and sold-out states, the kit, real 404s, the theme on every one of them, and no
+// made-up number outside demo mode.
 import { expect, test, type Page } from '@playwright/test'
 
 const PEARL = { name: 'Pérola de Dano nível 4', url: '/item/perola-de-dano-nivel-4' }
@@ -206,5 +207,19 @@ test('the three pages fit the screen in both themes', async ({ page }) => {
       const fits = await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)
       expect(fits, `${url} ${theme}`).toBe(true)
     }
+  }
+})
+
+test('without demo mode, no rating or weekly sale appears anywhere', async ({ page }) => {
+  // The e2e server runs with DEMO_MODE=0 (playwright.config.ts), like a real store.
+  for (const url of ['/', '/itens', PEARL.url, KIT.url]) {
+    await page.goto(url)
+    await expect(heading(page)).toBeVisible()
+    await expect(page.locator('.star, .of-rate, .it-rline, .mv, .wk, .hm-row-w'), url).toHaveCount(
+      0,
+    )
+    await expect(page.locator('main'), url).not.toContainText(
+      /na semana|vendido da semana|últimos 7 dias|segunda-feira|\d avaliaç/i,
+    )
   }
 })
