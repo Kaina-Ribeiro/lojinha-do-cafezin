@@ -56,6 +56,16 @@ describe('forbidden imports fail lint', () => {
       `import { putObject } from '@/features/media/server/storage'\nexport const y = putObject\n`,
       'no-restricted-imports',
     ],
+    [
+      'src/features/catalog/server/actions.ts',
+      `import { putObject } from '../../media/server/storage'\nexport const y = putObject\n`,
+      'no-restricted-imports',
+    ],
+    [
+      'src/app/page.tsx',
+      `import { putObject } from '../features/media/server/storage'\nexport const y = putObject\n`,
+      'no-restricted-imports',
+    ],
   ])('%s: %s → %s', async (filePath, code, ruleId) => {
     expect(await ruleIdsFor(filePath, code)).toContain(ruleId)
   })

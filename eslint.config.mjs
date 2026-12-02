@@ -22,9 +22,13 @@ const noOtherFeatureComponents = {
     "A feature may use another feature only through its domain/ and server/ folders, never its components/. Inside your own feature, import siblings with a relative path ('../components/x').",
 }
 
-/** The image storage is reached only through features/media/server/images.ts (saveImage, imageUrl). */
+/**
+ * The image storage is reached only through features/media/server/images.ts (saveImage,
+ * imageUrl). Matches the alias and relative paths (`../../media/server/storage`); inside the media
+ * feature, `./storage` stays allowed.
+ */
 const noStorage = {
-  regex: '^@/features/media/server/storage$',
+  regex: '(^|/)media/server/storage$',
   message:
     "The image storage is private to features/media. Use saveImage() and imageUrl() from '@/features/media/server/images'.",
 }
