@@ -410,3 +410,52 @@ Reference to port (read, do not copy): `checkpoint-geek/apps/web/src/lib/rate-li
 - **Task 1.2** adds the local S3-compatible storage to `docker-compose.yml` (check which image is still maintained before choosing), `sharp` and `@aws-sdk/client-s3`, and shapes `users` so Better Auth 1.7 can use it without a migration.
 - **Task 1.5**: pages that read the database must not be pre-rendered at build time (the Docker build has no database). Use the caching API that is stable in 16.4, with cache tags that carry the game server id.
 - Making the `CI` workflow a **required** check changes a ruleset: ask Gabriel first.
+
+---
+
+# Phase 1 · Part 2: Catalog tables and image storage (task 1.2)
+
+**Goal:** the catalog tables of the dia 0 data model, a local S3-compatible storage in Docker,
+and `saveImage` / `imageUrl` with thumbnails, so the seed (1.3) and the screens (1.4 to 1.6)
+have something to read.
+
+**Decided (brief of 2026-12-01):** one file per table in `src/db/schema/`; `items.kind`
+`item`/`kit`; `quality` fixed list; kit pieces are normal items of the same game server and the
+kit has no stock of its own (decision 45): its stock is the lowest piece stock and
+`separatePriceCents` the sum of the piece prices, both computed, never stored; `users` stays
+minimal until Better Auth (phase 2); no `orders`, `messages` or `reviews`.
+
+**Storage image:** MinIO stopped publishing community images in October 2025 and its repository
+is archived, so dev and CI use **RustFS** (`rustfs/rustfs:1.0.7`, Apache-2.0, S3-compatible, no
+command arguments needed, so it also runs as a GitHub Actions service).
+
+## Status
+
+| Step                                                                           | Status |
+| ------------------------------------------------------------------------------ | ------ |
+| 1 Storage container (compose + CI service) and `S3_*` variables in `env.ts`    | ⏳     |
+| 2 Tables `users`, `game_servers`, `sellers`, `categories`, `items`, `kit_pieces`, `settings` + migration | ⏳ |
+| 3 Catalog query `findItem(gameServerId, slug)` with computed kit stock and price | ⏳   |
+| 4 `saveImage` / `imageUrl` (sharp thumbnails, type and size checks) + bucket setup | ⏳   |
+| 5 `pnpm check`, `pnpm e2e`, migrate on an empty database                       | ⏳     |
+| 6 Docs (README, ARCHITECTURE, CLAUDE.md, plan status) and PR                   | ⏳     |
+
+## Tests (written first)
+
+- (a) create an item and a kit through Drizzle; (b) the kit stock is the lowest piece stock and
+  0 when one piece is at 0; (c) `separatePriceCents` is the sum of the piece prices; (d) the same
+  `slug` lives in two game servers and is refused twice in one; (e) an uploaded image comes back
+  with its thumbnail from the local storage.
+- Database guards: a kit cannot hold stock, a kit piece must be an `item` of the kit's game
+  server, `settings` holds one row only.
+- Upload guards: a file over the size limit, a non-image (or SVG) file and a corrupt image are
+  refused; keys are generated, never taken from the caller; `imageUrl` refuses a malformed key.
+
+## Notes for later tasks
+
+- **1.4 to 1.6:** the CSP has `img-src 'self' data: blob:`. Images served from the storage URL
+  need either that origin in `img-src` (per request in `src/proxy.ts`, since `next.config.ts`
+  headers are frozen at build) or a same-origin route that streams them. Decide when the first
+  image is rendered.
+- **6.1:** Cubeship has no object storage yet; set the `S3_*` variables on itodev before that
+  deploy (outside `local` they are required).
