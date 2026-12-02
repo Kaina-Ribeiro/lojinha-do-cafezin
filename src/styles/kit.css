@@ -504,32 +504,33 @@
   outline-offset: 4px;
   border-radius: 12px;
 }
-/* categories of the parchment as the showcase filter */
+/* Categories of the parchment as the filter: toggle buttons on the home (aria-pressed), links on
+   the catalog (aria-current) */
 .kwin .kparch .catb {
   position: relative;
   transition:
     opacity 0.2s ease,
     filter 0.2s ease;
 }
-.kwin .kparch.has-f .catb[aria-pressed='false'] {
+.kwin .kparch.has-f .catb:not([aria-pressed='true'], [aria-current='true']) {
   opacity: 0.5;
   filter: saturate(0.55);
 }
-.kwin .kparch.has-f .catb[aria-pressed='false']:hover {
+.kwin .kparch.has-f .catb:not([aria-pressed='true'], [aria-current='true']):hover {
   opacity: 1;
   filter: none;
 }
-.kwin .kparch .catb[aria-pressed='true'] .islot {
+.kwin .kparch .catb:is([aria-pressed='true'], [aria-current='true']) .islot {
   box-shadow:
     inset 0 1px 0 rgba(255, 244, 210, 0.7),
     0 0 0 3px var(--bronze-lit),
     0 0 22px rgba(240, 176, 74, 0.7),
     0 10px 20px rgba(120, 70, 20, 0.32);
 }
-.kwin .kparch .catb[aria-pressed='true'] strong {
+.kwin .kparch .catb:is([aria-pressed='true'], [aria-current='true']) strong {
   color: var(--parch-active);
 }
-.kwin .kparch .catb[aria-pressed='true']::after {
+.kwin .kparch .catb:is([aria-pressed='true'], [aria-current='true'])::after {
   content: '';
   position: absolute;
   left: 50%;
@@ -539,4 +540,95 @@
   margin-left: -14px;
   border-radius: 3px;
   background: var(--gold-3);
+}
+/* The window and the scene's layout (inline styles of the artboards), on the home and the kit page */
+.kwin {
+  position: relative;
+  border-radius: 32px;
+  overflow: hidden;
+  padding-bottom: 32px;
+  background:
+    radial-gradient(48% 378px at 30% 259px, var(--leather-glow) 0%, rgba(232, 136, 58, 0) 72%),
+    linear-gradient(120deg, var(--leather-1) 0%, var(--leather-2) 50%, var(--leather-3) 100%);
+  box-shadow: var(--shadow-window);
+}
+.k-grid {
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(rgba(255, 220, 170, 0.04) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 220, 170, 0.04) 1px, transparent 1px);
+  background-size: 36px 36px;
+  -webkit-mask-image: radial-gradient(ellipse 55% 75% at 28% 45%, #000 25%, transparent 75%);
+  mask-image: radial-gradient(ellipse 55% 75% at 28% 45%, #000 25%, transparent 75%);
+}
+.k-stage {
+  position: relative;
+  width: 580px;
+  height: 360px;
+}
+.k-stage .k-lines {
+  position: absolute;
+  left: 0;
+  top: 0;
+}
+.k-line {
+  fill: none;
+  stroke: var(--kit-line);
+  stroke-width: 1.5;
+  stroke-dasharray: 3 5;
+}
+.k-stage .k-slot {
+  position: absolute;
+  left: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  width: 84px;
+}
+.k-label {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--kit-label);
+}
+.k-stage .k-prev {
+  position: absolute;
+  left: 180px;
+  top: 36px;
+  display: block;
+  line-height: 0;
+}
+/* Toggle buttons on the home, links on the catalog; both look like the artboard's links. */
+.catb {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--parch-ink);
+  font: inherit;
+  text-decoration: none;
+  cursor: pointer;
+}
+.catb strong {
+  font-size: 15px;
+}
+.k-rv-tl {
+  left: 9px;
+  top: 9px;
+}
+.k-rv-tr {
+  right: 9px;
+  top: 9px;
+}
+.k-rv-bl {
+  left: 9px;
+  bottom: 9px;
+}
+.k-rv-br {
+  right: 9px;
+  bottom: 9px;
 }

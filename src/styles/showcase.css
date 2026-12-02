@@ -385,7 +385,7 @@
   font-size: 14px;
   font-weight: 700;
 }
-.vpill button {
+.vpill :is(button, a) {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -398,12 +398,8 @@
   color: var(--ink-inverse);
   cursor: pointer;
 }
-.vpill button:hover {
+.vpill :is(button, a):hover {
   background: var(--pill-button-hover);
-}
-/* 12 items in view, then "see all" */
-.vit:not([data-all='1'])[data-f='all'] .vgrid .icard.is-more {
-  display: none !important;
 }
 .vmorebar {
   display: flex;
@@ -458,4 +454,13 @@
     0 0 0 1px rgba(0, 0, 0, 0.35),
     0 6px 16px rgba(0, 0, 0, 0.45),
     0 0 22px var(--qg);
+}
+.vr .pr.vr-price {
+  font-size: 26px;
+}
+.vempty strong {
+  color: var(--ink);
+}
+.vempty span {
+  color: var(--ink-2);
 }

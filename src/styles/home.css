@@ -38,23 +38,6 @@
 .hm-s-row .in {
   border-radius: 11px;
 }
-.hm-s-kit {
-  width: 78px;
-  height: 78px;
-  border-radius: 18px;
-}
-.hm-s-kit .in {
-  border-radius: 15px;
-}
-.hm-s-prev {
-  width: 384px;
-  height: 288px;
-  border-radius: 22px;
-}
-.hm-s-prev .in {
-  position: relative;
-  border-radius: 19px;
-}
 .hm-s-cat {
   width: 84px;
   height: 84px;
@@ -62,14 +45,6 @@
 }
 .hm-s-cat .in {
   border-radius: 16px;
-}
-.hm-s-card {
-  width: 100px;
-  height: 100px;
-  border-radius: 22px;
-}
-.hm-s-card .in {
-  border-radius: 19px;
 }
 .hm-avatar {
   position: relative;
@@ -731,31 +706,11 @@
   margin: 0 auto;
   padding: 72px 20px 0;
 }
-.kwin {
-  position: relative;
-  border-radius: 32px;
-  overflow: hidden;
-  padding-bottom: 32px;
-  background:
-    radial-gradient(48% 378px at 30% 259px, var(--leather-glow) 0%, rgba(232, 136, 58, 0) 72%),
-    linear-gradient(120deg, var(--leather-1) 0%, var(--leather-2) 50%, var(--leather-3) 100%);
-  box-shadow: var(--shadow-window);
-}
 .hm-kitb {
   position: relative;
   height: 540px;
   overflow: hidden;
   color: var(--white);
-}
-.hm-kgrid {
-  position: absolute;
-  inset: 0;
-  background-image:
-    linear-gradient(rgba(255, 220, 170, 0.04) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(255, 220, 170, 0.04) 1px, transparent 1px);
-  background-size: 36px 36px;
-  -webkit-mask-image: radial-gradient(ellipse 55% 75% at 28% 45%, #000 25%, transparent 75%);
-  mask-image: radial-gradient(ellipse 55% 75% at 28% 45%, #000 25%, transparent 75%);
 }
 .hm-kitb .k-light {
   position: absolute;
@@ -772,43 +727,6 @@
   top: 60px;
   width: 580px;
   height: 360px;
-}
-.hm-kstage {
-  position: relative;
-  width: 580px;
-  height: 360px;
-}
-.hm-kstage .k-lines {
-  position: absolute;
-  left: 0;
-  top: 0;
-}
-.hm-kline {
-  fill: none;
-  stroke: var(--kit-line);
-  stroke-width: 1.5;
-  stroke-dasharray: 3 5;
-}
-.hm-kstage .k-slot {
-  position: absolute;
-  left: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 6px;
-  width: 84px;
-}
-.hm-kslot-l {
-  font-size: 14px;
-  font-weight: 600;
-  color: var(--kit-label);
-}
-.hm-kstage .k-prev {
-  position: absolute;
-  left: 180px;
-  top: 36px;
-  display: block;
-  line-height: 0;
 }
 .rs-kt {
   position: absolute;
@@ -914,53 +832,12 @@
   grid-template-columns: repeat(9, minmax(0, 1fr));
   gap: 10px;
 }
-/* Category toggles are buttons (they filter this page); they look like the artboard's links. */
-.catb {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 10px;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--parch-ink);
-  font: inherit;
-  cursor: pointer;
-}
-.catb strong {
-  font-size: 15px;
-}
-.hm-rv-tl {
-  left: 9px;
-  top: 9px;
-}
-.hm-rv-tr {
-  right: 9px;
-  top: 9px;
-}
-.hm-rv-bl {
-  left: 9px;
-  bottom: 9px;
-}
-.hm-rv-br {
-  right: 9px;
-  bottom: 9px;
-}
 
 /* --- showcase (#vitrine) --- */
 .hm-vit {
   max-width: var(--container);
   margin: 0 auto;
   padding: 72px 20px 0;
-}
-.vr .pr.hm-pr-card {
-  font-size: 26px;
-}
-.vempty strong {
-  color: var(--ink);
-}
-.vempty span {
-  color: var(--ink-2);
 }
 
 /* --- why buy here, how it works (#como) --- */
@@ -1423,7 +1300,7 @@
     margin: 0 auto;
     padding: 32px 0 104px;
   }
-  .kwin .k-light {
+  .hm-page .kwin .k-light {
     left: 50%;
     transform: translateX(-50%);
   }
@@ -1431,7 +1308,7 @@
     grid-template-columns: repeat(5, minmax(0, 1fr));
     row-gap: 18px;
   }
-  .vgrid {
+  .hm-page .vgrid {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
   .rs-bento > * {
@@ -1483,7 +1360,7 @@
     flex-wrap: wrap;
     gap: 4px 12px;
   }
-  .vgrid {
+  .hm-page .vgrid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .hm-chatcard {
@@ -1839,7 +1716,7 @@
     max-width: 462px;
     padding: 56px 16px 0;
   }
-  .kwin {
+  .hm-page .kwin {
     border-radius: 26px;
     padding-bottom: 22px;
   }
@@ -1862,7 +1739,7 @@
     height: calc(360px * var(--ks));
     margin: 0 auto 22px;
   }
-  .hm-kstage {
+  .hm-page .k-stage {
     position: absolute;
     left: 0;
     top: 0;
@@ -1881,7 +1758,7 @@
     width: 24px;
     height: 24px;
   }
-  .hm-kslot-l {
+  .hm-page .k-label {
     font-size: 25px;
   }
   .rs-kt {
@@ -1905,12 +1782,12 @@
   .hm-kgo {
     align-self: stretch;
   }
-  .kcat {
+  .hm-page .kcat {
     margin: 0 16px;
     padding: 18px 0 16px;
     border-radius: 16px;
   }
-  .kcat.hm-nokit {
+  .hm-page .kcat.hm-nokit {
     margin-top: 22px;
   }
   .hm-cat-h {
@@ -1945,7 +1822,7 @@
     gap: 8px;
     padding: 4px 0 6px;
   }
-  .catb strong {
+  .hm-page .catb strong {
     font-size: 14px;
   }
   .hm-s-cat {
@@ -1961,38 +1838,38 @@
   .hm-vit {
     padding: 56px 16px 0;
   }
-  .vhead {
+  .hm-page .vhead {
     flex-direction: column;
     align-items: stretch;
     gap: 12px;
   }
-  .vright {
+  .hm-page .vright {
     justify-content: space-between;
   }
-  .vgrid {
+  .hm-page .vgrid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 10px;
     margin-top: 18px;
   }
-  .vr {
+  .hm-page .vr {
     padding: 5px;
     border-radius: 18px;
   }
-  .vr .vr-tile {
+  .hm-page .vr .vr-tile {
     height: 156px;
     padding-top: 32px;
     align-items: flex-start;
     border-radius: 12px;
   }
-  .vr .vr-tile .islot {
+  .hm-page .vr .vr-tile .islot {
     width: 84px;
     height: 84px;
     border-radius: 19px;
   }
-  .vr .vr-tile .islot .in {
+  .hm-page .vr .vr-tile .islot .in {
     border-radius: 16px;
   }
-  .vr .vr-q {
+  .hm-page .vr .vr-q {
     left: 6px;
     top: 6px;
     height: 22px;
@@ -2001,11 +1878,11 @@
     font-size: 11px;
     letter-spacing: -0.01em;
   }
-  .vr .vr-q i {
+  .hm-page .vr .vr-q i {
     width: 7px;
     height: 7px;
   }
-  .vr .vr-tag {
+  .hm-page .vr .vr-tag {
     top: auto;
     bottom: 6px;
     right: 6px;
@@ -2015,45 +1892,45 @@
     font-size: 11px;
     letter-spacing: -0.01em;
   }
-  .vr .vr-body {
+  .hm-page .vr .vr-body {
     padding: 12px 6px 6px;
     gap: 4px;
   }
-  .vr .of-name {
+  .hm-page .vr .of-name {
     font-size: 15px;
     min-height: 2.6em;
   }
-  .vr .of-seller {
+  .hm-page .vr .of-seller {
     flex-wrap: wrap;
     row-gap: 2px;
     font-size: 13px;
   }
-  .vr .of-foot {
+  .hm-page .vr .of-foot {
     flex-direction: column;
     align-items: flex-start;
     gap: 6px;
     padding-top: 10px;
   }
-  .vr .of-side {
+  .hm-page .vr .of-side {
     align-items: flex-start;
     gap: 3px;
   }
-  .vr .pr.hm-pr-card {
+  .hm-page .vr .pr.vr-price {
     font-size: 23px;
   }
-  .itip {
+  .hm-page .itip {
     display: none;
   }
-  .icard:hover {
+  .hm-page .icard:hover {
     transform: none;
   }
-  .vmorebar {
+  .hm-page .vmorebar {
     margin-top: 20px;
   }
-  .vmore {
+  .hm-page .vmore {
     width: 100%;
   }
-  .vempty {
+  .hm-page .vempty {
     padding: 22px;
   }
 

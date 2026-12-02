@@ -2,7 +2,7 @@
 // toggles the filter, the count says "N itens à venda", 12 cards show until "Ver todos", and the
 // kit's "Você economiza" counts up to the difference.
 import { describe, expect, it } from 'vitest'
-import { ALL, SHOWCASE_PREVIEW, countLabel, nextFilter, savingsAt, showcaseView } from './showcase'
+import { ALL, SHOWCASE_PREVIEW, nextFilter, savingsAt, showcaseView } from './showcase'
 
 const cards = Array.from({ length: 24 }, (_, index) => ({
   slug: `item-${index}`,
@@ -48,14 +48,6 @@ describe('showcaseView', () => {
   it('matches nothing for a category without cards (the empty state)', () => {
     expect(showcaseView(cards, 'pets', false).matching).toBe(0)
   })
-})
-
-describe('countLabel', () => {
-  it.each([
-    [24, '24 itens à venda'],
-    [1, '1 item à venda'],
-    [0, '0 itens à venda'],
-  ])('%i → %s', (count, label) => expect(countLabel(count)).toBe(label))
 })
 
 describe('savingsAt', () => {

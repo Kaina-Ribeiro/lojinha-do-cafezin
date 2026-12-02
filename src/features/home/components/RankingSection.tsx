@@ -3,12 +3,15 @@
 // arrive in phase 3, reviews in phase 5), so in `picks` mode, the owner's order (decision 52), the
 // section shows only what is true: title, the level note, positions and medals, items, prices,
 // stock, seller and the buttons. In `sales` mode it will add the weekly numbers back.
-//
-// Item pages and the catalog arrive in task 1.6: rows and buttons are <a> without href until then.
+import Link from 'next/link'
+import { priceNote, stockLine } from '@/features/catalog/domain/card'
+import { itemHref } from '@/features/catalog/domain/item-page'
 import type { HomeRanking, HomeRankingEntry } from '@/features/catalog/server/home'
-import { priceNote } from '@/features/catalog/domain/card'
 import { formatBRL } from '@/lib/money'
-import { Price, RowArrow, Slot, Stock } from './parts'
+import { Price } from '@/lib/ui/Price'
+import { Slot } from '@/lib/ui/Slot'
+import { Stock } from '@/lib/ui/Stock'
+import { RowArrow } from './parts'
 
 const ROW_TONE: Record<number, 'ms' | 'mb'> = { 2: 'ms', 3: 'mb' }
 
@@ -42,7 +45,7 @@ function TopCard({ entry, sales }: { entry: HomeRankingEntry; sales: boolean }) 
           <span className="medal g hm-medal">{entry.position}º</span>
           {sales ? <span className="hm-top-tag">Mais vendido da semana</span> : null}
         </span>
-        <Slot size="top" tone="mg" src={entry.image?.full} alt={entry.name} />
+        <Slot size="hm-s-top" tone="mg" src={entry.image?.full} alt={entry.name} />
       </div>
       <div className="hm-top-body">
         <span className="hm-top-cat">
@@ -62,7 +65,9 @@ function TopCard({ entry, sales }: { entry: HomeRankingEntry; sales: boolean }) 
             <Price cents={entry.priceCents} className="hm-pr-38" />
             <span className="hm-top-note">{priceNote(entry.saleUnit)}</span>
           </span>
-          <a className="btn btn-cta hm-buy">Comprar agora</a>
+          <Link href={itemHref(entry)} className="btn btn-cta hm-buy">
+            Comprar agora
+          </Link>
         </span>
       </div>
     </article>
@@ -72,11 +77,16 @@ function TopCard({ entry, sales }: { entry: HomeRankingEntry; sales: boolean }) 
 /** One row of places 2 and below. */
 function Row({ entry }: { entry: HomeRankingEntry }) {
   return (
-    <a className="trow hm-row">
+    <Link href={itemHref(entry)} className="trow hm-row">
       <span className="rk">
         <strong>{entry.position}º</strong>
       </span>
-      <Slot size="row" tone={ROW_TONE[entry.position]} src={entry.image?.thumb} alt={entry.name} />
+      <Slot
+        size="hm-s-row"
+        tone={ROW_TONE[entry.position]}
+        src={entry.image?.thumb}
+        alt={entry.name}
+      />
       <span className="hm-row-m">
         <strong className="ell hm-row-n">{entry.name}</strong>
         <span className="meta">{entry.category.name}</span>
@@ -86,10 +96,10 @@ function Row({ entry }: { entry: HomeRankingEntry }) {
           <span className="old">{formatBRL(entry.separatePriceCents)}</span>
         ) : null}
         <Price cents={entry.priceCents} className="hm-pr-row" />
-        <Stock units={entry.availableStock} />
+        <Stock line={stockLine(entry.availableStock)} />
       </span>
       <RowArrow />
-    </a>
+    </Link>
   )
 }
 
@@ -123,7 +133,9 @@ export function RankingSection({ ranking }: { ranking: HomeRanking }) {
               <Row key={entry.slug} entry={entry} />
             ))}
             <div className="hm-rfoot">
-              <a className="lnk">Ver todos os itens</a>
+              <Link href="/itens" className="lnk">
+                Ver todos os itens
+              </Link>
             </div>
           </div>
         </div>
