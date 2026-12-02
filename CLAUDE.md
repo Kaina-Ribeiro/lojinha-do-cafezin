@@ -7,12 +7,14 @@ Rules for AI coding sessions in this repository. Details: [README.md](README.md)
 ## Commands
 
 - Setup: `pnpm install`, `cp .env.example .env`, `pnpm db:up` (Postgres + image storage),
-  `pnpm db:migrate`, `pnpm dev`.
+  `pnpm db:migrate`, `pnpm seed` (demo data of the prototype), `pnpm dev`.
 - Before every push: `pnpm check` (lint + typecheck + format check + unit and integration tests;
   needs `pnpm db:up`). End to end: `pnpm e2e`.
 - New table: one file in `src/db/schema/`, re-exported by its `index.ts`, then `pnpm db:generate`;
   never hand-edit generated SQL.
 - Images: only through `saveImage` / `imageUrl` (`src/features/media/server/images.ts`).
+- Demo data: the typed lists in `src/features/demo/domain/demo-data.ts`, written by `pnpm seed`
+  (upserts, safe to run again, refused when `APP_ENV=production`). Tests reuse the same lists.
 
 ## Language
 

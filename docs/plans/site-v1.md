@@ -24,18 +24,18 @@
 - Design system: https://claude.ai/artifact/Q45QcRaVFWcDEiRK7Cm4vW (`project/tokens.json`, `project/components/bundle.css`).
 
 ## Status
-**Fase 1 liberada:** a arquitetura foi fechada em 2026-12-01 (decisões 19 a 30 do dia 0). O plano detalhado das tarefas 1.1 e 1.2 está em `docs/plans/site-v1-fase-1.md`.
+**Fase 1 liberada:** a arquitetura foi fechada em 2026-12-01 (decisões 19 a 30 do dia 0). O plano detalhado das tarefas 1.1 a 1.3 está em `docs/plans/site-v1-fase-1.md`.
 
 | Fase | Tarefa | Status |
 |---|---|---|
 | 1 | 1.1 Projeto limpo (Next.js + Drizzle), Postgres no Docker, CI | ✅ |
 | 1 | 1.2 Tabelas `users`, `game_servers`, `sellers`, `categories`, `items`, `kit_pieces`, `settings`, o armazenamento local no Docker e o envio de imagens | ✅ |
-| 1 | 1.3 Seed: Neru, 10 categorias, os 24 itens e o Kit Bakufu do protótipo, uma conta por papel | ⏳ |
+| 1 | 1.3 Seed: Neru, 10 categorias, os 24 itens do protótipo (23 itens e o Kit Bakufu), uma conta por papel | ✅ |
 | 1 | 1.4 Tokens, tema claro/escuro, cabeçalho e rodapé | ⏳ |
 | 1 | 1.5 Home (desktop responsiva + celular) | ⏳ |
 | 1 | 1.6 Página do item, página do Kit, catálogo com filtros | ⏳ |
 | 2 | 2.1 Checklist do Gabriel: app do Discord e cliente OAuth do Google (dev e itodev) | ⏳ |
-| 2 | 2.2 Login Discord e Google (Better Auth), sessão, tela Entrar, cabeçalho logado | ⏳ |
+| 2 | 2.2 Login Discord e Google (Better Auth), sessão, tela Entrar, cabeçalho logado, login de teste por e-mail e senha das contas do seed (`DEMO_MODE=1`) | ⏳ |
 | 2 | 2.3 Papéis e acesso (`requireRole`, `features/auth/domain/access.ts`), testes da matriz "Quem vê o quê" | ⏳ |
 | 3 | 3.1 Checklist do Gabriel: termos do Mercado Pago lidos e conta sandbox | ⏳ |
 | 3 | 3.2 Tabela `orders`, estados e `transitionOrder` | ⏳ |
@@ -167,9 +167,10 @@ Os nomes que as outras fases usam são estes (em inglês, decisão 28); não mud
 
 **1.3 Seed** (`pnpm seed`, roda de novo sem duplicar):
 - o servidor do jogo "DD Clássico", a vendedora Neru e as 9 categorias com os ícones do protótipo, mais a categoria "Roupas" (decisão 51), que ainda não tem ícone aprovado e fica escondida enquanto não tiver item ativo;
-- os 24 itens da vitrine e o Kit Bakufu Feminino Completo (R$ 69,99, separado R$ 90,00, resta 1), com os dados das pranchetas (imagens em `local/blobs` do protótipo ou baixadas do canvas). As 3 peças do kit (Roupa, Chapéu, Arma) entram como itens inativos, com estoque 1 e R$ 30,00 cada [valor inventado para a demo, soma os R$ 90,00; o preço real é a pergunta 26 do dia 0];
+- os 24 itens da vitrine ("24 itens à venda"): 23 itens e o Kit Bakufu Feminino Completo (R$ 69,99, separado R$ 90,00, resta 1), com os dados das pranchetas e as imagens de `prototipo/imagens/`. A Arma do kit é a "Super Faca do Bakufu" da vitrine (R$ 30,00, resta 1), vendida sozinha com o mesmo estoque (decisão 45). A Roupa e o Chapéu entram como itens inativos na categoria "Roupas", com estoque 1 e R$ 30,00 cada [valor inventado para a demo, soma os R$ 90,00 com a faca; o preço real é a pergunta 26 do dia 0] [correção de 2026-12-02: o plano dizia 24 itens mais o kit e 3 peças inativas];
 - a linha de `settings` com os padrões das Regras para todas as fases;
-- as contas `dona@lojinha.test`, `neru@lojinha.test` e `comprador@lojinha.test`, com as senhas no `.env.example` e um login de teste por e-mail e senha que só liga com `DEMO_MODE=1` (local e itodev), nunca em produção.
+- as contas `dona@lojinha.test`, `neru@lojinha.test` e `comprador@lojinha.test`, uma por papel, com a da Neru ligada ao perfil de vendedora. Ainda sem login: o login de teste por e-mail e senha (senhas no `.env.example`, só com `DEMO_MODE=1`, local e itodev, nunca em produção) precisa do Better Auth e passou para a 2.2;
+- o seed não roda com `APP_ENV=production`.
 
 **1.4 Visual base:**
 - tokens do `tokens.json` como variáveis CSS, claro e escuro;
@@ -209,6 +210,7 @@ Os nomes que as outras fases usam são estes (em inglês, decisão 28); não mud
 - sessão em cookie httpOnly, guardada no Postgres;
 - telas `Entrar` e `EntrarCelular`;
 - voltar para a página de onde a pessoa veio (`?voltar=`).
+- login de teste por e-mail e senha para as três contas do seed (de 1.3), com as senhas no `.env.example`, que só liga com `DEMO_MODE=1` (local e itodev), nunca em produção;
 - **Teste:** `ligar contas` e o callback com `state` inválido (recusado, sem criar sessão).
 
 **2.3 Papéis:**
