@@ -431,14 +431,14 @@ command arguments needed, so it also runs as a GitHub Actions service).
 
 ## Status
 
-| Step                                                                           | Status |
-| ------------------------------------------------------------------------------ | ------ |
-| 1 Storage container (compose + CI service) and `S3_*` variables in `env.ts`    | ⏳     |
-| 2 Tables `users`, `game_servers`, `sellers`, `categories`, `items`, `kit_pieces`, `settings` + migration | ⏳ |
-| 3 Catalog query `findItem(gameServerId, slug)` with computed kit stock and price | ⏳   |
-| 4 `saveImage` / `imageUrl` (sharp thumbnails, type and size checks) + bucket setup | ⏳   |
-| 5 `pnpm check`, `pnpm e2e`, migrate on an empty database                       | ⏳     |
-| 6 Docs (README, ARCHITECTURE, CLAUDE.md, plan status) and PR                   | ⏳     |
+| Step                                                                                                     | Status |
+| -------------------------------------------------------------------------------------------------------- | ------ |
+| 1 Storage container (compose + CI service) and `S3_*` variables in `env.ts`                              | ✅     |
+| 2 Tables `users`, `game_servers`, `sellers`, `categories`, `items`, `kit_pieces`, `settings` + migration | ✅     |
+| 3 Catalog query `findItemBySlug(gameServerId, slug)` with computed kit stock and price                   | ✅     |
+| 4 `saveImage` / `imageUrl` (sharp thumbnails, type and size checks) + bucket setup                       | ✅     |
+| 5 `pnpm check`, `pnpm e2e`, migrate on an empty database                                                 | ✅     |
+| 6 Docs (README, ARCHITECTURE, CLAUDE.md, plan status) and PR                                             | ✅     |
 
 ## Tests (written first)
 

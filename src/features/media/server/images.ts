@@ -46,7 +46,7 @@ export async function saveImage(file: Blob | Uint8Array): Promise<SavedImage> {
   if (byteLength > IMAGE_MAX_BYTES) {
     throw new ImageError('too_large', `Image is larger than ${IMAGE_MAX_BYTES} bytes`)
   }
-  const input = Buffer.from(file instanceof Blob ? await file.arrayBuffer() : file)
+  const input = file instanceof Blob ? Buffer.from(await file.arrayBuffer()) : Buffer.from(file)
   // Only files that start like an accepted format ever reach sharp (it would parse SVG too).
   if (!sniffImageFormat(input)) {
     throw new ImageError('unsupported_type', 'Only JPEG, PNG, GIF and WebP images are accepted')

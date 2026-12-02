@@ -7,14 +7,14 @@ mail and a chat per order. One Next.js app holds the store, the admin panel and 
 
 - Node.js 24 (`.node-version`)
 - pnpm 12 (`corepack enable` picks the exact version from `package.json`)
-- Docker (Postgres 17 runs in a container)
+- Docker (Postgres 17 and the S3-compatible image storage run in containers)
 
 ## Quickstart
 
 ```bash
 pnpm install
 cp .env.example .env   # local defaults, no secrets
-pnpm db:up             # Postgres on 127.0.0.1:5435
+pnpm db:up             # Postgres on 127.0.0.1:5435, image storage on 127.0.0.1:9435
 pnpm db:migrate
 pnpm dev               # http://localhost:3000
 ```
@@ -25,7 +25,8 @@ pnpm dev               # http://localhost:3000
 
 | Command                             | Does                                                                          |
 | ----------------------------------- | ----------------------------------------------------------------------------- |
-| `pnpm db:up` / `pnpm db:down`       | Start / stop Postgres (port 5435)                                             |
+| `pnpm db:up` / `pnpm db:down`       | Start / stop Postgres (5435) and the image storage (9435, bucket created)     |
+| `pnpm storage:setup`                | Create the local image bucket and make it publicly readable (part of db:up)   |
 | `pnpm db:generate`                  | Create a SQL migration in `src/db/migrations` from `src/db/schema`            |
 | `pnpm db:migrate`                   | Apply pending migrations to `DATABASE_URL`                                    |
 | `pnpm dev`                          | Development server with hot reload                                            |
