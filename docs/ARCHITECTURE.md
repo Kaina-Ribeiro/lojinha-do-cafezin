@@ -12,20 +12,24 @@ src/
 │  ├─ api/health/       GET /api/health (Docker healthcheck, deploy check)
 │  ├─ imagens/[id]/[file]/  GET /imagens/<id>/<size>.webp: storage images, served by this site
 │  ├─ page.tsx          the home (task 1.5)
+│  ├─ itens/, item/[slug]/, kit/[slug]/  the catalog, an item and a kit (task 1.6)
 │  └─ not-found.tsx, error.tsx  the 404 and error pages, inside the site's header and footer
 ├─ features/<feature>/  ONE FOLDER PER SUBJECT (created by the phase that needs it)
 │  ├─ components/       React components (+ CSS Modules when needed)
 │  ├─ domain/           pure rules and types: no database, no Next.js
 │  └─ server/           server-only: queries.ts (reads), actions.ts (writes)
-│  (today: catalog → items, kits and the home queries (server/home.ts);
+│  (today: catalog → items and kits: the home (server/home.ts), the catalog (server/catalog.ts)
+│   and the item page (server/item-page.ts) queries, the address filters (domain/filters.ts), and
+│   the card, catalog, item and kit components;
 │   game-servers → getCurrentGameServer() (null before `pnpm seed`);
-│   home → the home's sections, category filter, kit animation and FAQ;
+│   home → the home's sections, category filter and FAQ;
 │   media → saveImage / imageUrl / readImage, storage.ts private;
 │   demo → the prototype's demo data and seedDemo(), run by `pnpm seed`;
 │   settings → getSettings(); shell → site header, footer, theme button, theme script and the
 │   body of the 404 and error pages)
 ├─ db/                  Drizzle client (client.ts), schema/ (one file per table), migrations/
 ├─ lib/                 SHARED AND SMALL: env, money, rate-limit, health, security-headers
+│  └─ ui/               presentational pieces two features draw: price, slot, stock, frame, icons
 ├─ styles/              GLOBAL CSS: tokens.css (generated), then one file per prototype component
 ├─ test/                test helpers (vitest setup, throwaway database URLs)
 ├─ instrumentation.ts   server start hook → instrumentation-node.ts (boot checks)
@@ -96,15 +100,17 @@ asking, validates the input, runs the query and returns only the columns the pag
   `[data-theme='dark']`. Never edit it by hand; `tests/design-tokens.test.ts` fails when it drifts
   from the JSON. Use the tokens (`var(--ink)`), not hex values, in new CSS.
 - **Classes:** the prototype's own class names, split by component in `src/styles/` (`base`,
-  `motion`, `buttons`, `item`, `ranking`, `kit`, `showcase`, `home`, `shell`) and imported once through
-  `src/styles/index.css` by the root layout. A rule can be found in the artboard by its name.
+  `motion`, `buttons`, `item`, `ranking`, `kit`, `showcase`, `home`, `item-page`, `kit-page`,
+  `catalog`, `shell`) and imported once through `src/styles/index.css` by the root layout. A rule can be found in the artboard by its name.
   Page-only rules of an artboard go with the task that builds that page.
 - **Font:** Plus Jakarta Sans through `next/font/google`, downloaded at build time and served from
   this site; `--font-sans` names its CSS variable first.
 - **Theme:** the site opens light (`data-theme="light"` on `<html>`). The sun/moon button
   (`features/shell/components/ThemeButton.tsx`) switches the attribute and stores the choice in
   `localStorage`; an inline script in `<head>` (`themeBootScript`) applies it before the first
-  paint, so there is no flash. Header and footer look the same in both themes.
+  paint, so there is no flash. Header and footer look the same in both themes. A page that throws
+  or calls `notFound()` arrives as an empty document that React draws in the browser, where that
+  script does not run: `ThemeButton` applies the saved theme there.
 - **Header and footer:** in the root layout, through `features/shell`. `data-page` on the page
   wrapper tells `shell.css` whether the home rules (`Main.dc.html`) or the inner rules (the other
   artboards) apply. Links to pages that do not exist yet are `<a>` without `href` (HTML's
@@ -115,6 +121,15 @@ asking, validates the input, runs the query and returns only the columns the pag
   Fields without a source yet (ratings, weekly sales, up/down markers) come back `null` and are
   not rendered. Item images are plain `<img>` tags (`@next/next/no-img-element` is off): they are
   already resized WebP files served by this site, so `next/image` would only resize them again.
+- **Item, kit and catalog (task 1.6):** each page is one DOM for its two artboards, laid out by
+  `item-page.css` (shared by the three), `kit-page.css` and `catalog.css` with the artboards'
+  breakpoints at 1099, 899, 599 and 369 px. Names and cards take their quality from `q-co`, `q-ra`,
+  `q-ex` or `q-ep`. A component two features need never crosses features: plain pieces go to
+  `src/lib/ui/`, and the page in `src/app/` passes the rest as nodes (the home's cards and kit
+  scene come from `features/catalog/components`).
+- **Catalog filters:** the address is the only state. `parseFilters` reads it (an unknown value is
+  ignored, never an error), `getCatalog` filters and orders in SQL, `catalogHref` writes every
+  link. The controls are real links and a real form, so they work without JavaScript.
 - **404 and error pages:** `src/app/not-found.tsx` and `src/app/error.tsx` (texts approved by the
   owner on 2026-12-02) render `features/shell/components/StatusMessage.tsx`, centered, with the
   existing `sec-title`, `sec-lead` and `btn-cta` classes; there is no artboard for them. The error

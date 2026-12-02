@@ -169,10 +169,6 @@
 .kt-piece .at-rows dd.q {
   color: var(--qp);
 }
-.kt-piece .at-rows dd.tbc {
-  font-weight: 600;
-  color: var(--parch-ink-2);
-}
 .kt-pn {
   position: absolute;
   right: 16px;

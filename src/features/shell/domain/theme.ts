@@ -27,6 +27,7 @@ export function themeLabel(current: Theme): string {
 /**
  * Inline script for <head>: sets `data-theme="dark"` when the visitor chose dark. It writes only
  * the fixed value "dark" (never the stored text) and swallows a blocked localStorage (private
- * windows, strict privacy settings), so the page then simply opens light.
+ * windows, strict privacy settings), so the page then simply opens light. ThemeButton does the
+ * same for the documents that React draws in the browser (404 and error pages).
  */
 export const themeBootScript = `try{if(localStorage.getItem(${JSON.stringify(THEME_STORAGE_KEY)})==="dark")document.documentElement.setAttribute("data-theme","dark")}catch(e){}`
