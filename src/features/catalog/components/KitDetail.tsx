@@ -72,7 +72,11 @@ export function KitDetail({
               </KitStage>
               <LeatherFrame />
             </div>
-            <Numbers units={kit.availableStock} label="Números do kit" />
+            <Numbers
+              units={kit.availableStock}
+              weeklySales={kit.weeklySales}
+              label="Números do kit"
+            />
             <aside className="it-rail" aria-label="Comprar">
               <div className="it-buy">
                 <span className="kt-tag">Kit com {count} peças, um pedido só</span>

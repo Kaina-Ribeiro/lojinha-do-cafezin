@@ -43,6 +43,8 @@ export type ItemPage = {
   sellerName: string
   /** Null when there is none to show (numbers.ts). */
   rating: Rating | null
+  /** Units sold in the last 7 days; null when there is none to show (numbers.ts). */
+  weeklySales: number | null
   image: CatalogImage | null
   /** A kit's pieces in display order; empty for an item. */
   pieces: ItemPagePiece[]
@@ -74,6 +76,7 @@ export const getItemPage = cache(
       .innerJoin(sellers, eq(sellers.id, item.sellerId))
       .where(eq(categories.id, item.categoryId))
     if (!names) return null
+    const { rating, week } = itemNumbers(item.slug)
     return {
       id: item.id,
       kind: item.kind,
@@ -88,7 +91,8 @@ export const getItemPage = cache(
       separatePriceCents: item.separatePriceCents,
       category: { slug: names.categorySlug, name: names.categoryName },
       sellerName: names.sellerName,
-      rating: itemNumbers(item.slug).rating,
+      rating,
+      weeklySales: week?.sales ?? null,
       image: toImage(item.imageKey),
       pieces: item.pieces.map((piece) => ({
         id: piece.id,
