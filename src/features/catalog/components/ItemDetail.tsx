@@ -17,6 +17,7 @@ import {
   HowYouReceive,
   MoreItems,
   Numbers,
+  RatingLine,
   SellerCard,
   UnitsLeft,
 } from './detail-parts'
@@ -69,6 +70,7 @@ export function ItemDetail({
                   <UnitsLeft units={item.availableStock} />
                 </div>
                 <p className="it-unit">{priceNote(item.saleUnit)}</p>
+                <RatingLine rating={item.rating} />
                 <BuyActions units={item.availableStock} action={ACTION} />
                 <BuyNotes
                   promises={

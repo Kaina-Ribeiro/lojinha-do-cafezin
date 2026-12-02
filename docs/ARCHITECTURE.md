@@ -118,8 +118,7 @@ asking, validates the input, runs the query and returns only the columns the pag
 - **Home (task 1.5):** one DOM serves both artboards: `home.css` lays it out as `Main.dc.html`
   from 431 px up (with its breakpoints at 1199, 1099, 999, 767, 651, 566 and 494 px) and as
   `HomeCelular.dc.html` up to 430 px; parts drawn on only one artboard are hidden on the other.
-  Fields without a source yet (ratings, weekly sales, up/down markers) come back `null` and are
-  not rendered. Item images are plain `<img>` tags (`@next/next/no-img-element` is off): they are
+  Item images are plain `<img>` tags (`@next/next/no-img-element` is off): they are
   already resized WebP files served by this site, so `next/image` would only resize them again.
 - **Item, kit and catalog (task 1.6):** each page is one DOM for its two artboards, laid out by
   `item-page.css` (shared by the three), `kit-page.css` and `catalog.css` with the artboards'
@@ -130,6 +129,10 @@ asking, validates the input, runs the query and returns only the columns the pag
 - **Catalog filters:** the address is the only state. `parseFilters` reads it (an unknown value is
   ignored, never an error), `getCatalog` filters and orders in SQL, `catalogHref` writes every
   link. The controls are real links and a real form, so they work without JavaScript.
+- **Ratings and weekly sales:** their tables do not exist yet (`reviews`: phase 5, `orders`: phase 3),
+  so `itemNumbers()` (`features/catalog/server/numbers.ts`) is the one place that knows them. It
+  answers `null`, and the pages leave no gap, unless `DEMO_MODE=1`: then it gives the prototype's
+  numbers (`features/demo/domain/demo-numbers.ts`). Nothing is written to the database.
 - **404 and error pages:** `src/app/not-found.tsx` and `src/app/error.tsx` (texts approved by the
   owner on 2026-12-02) render `features/shell/components/StatusMessage.tsx`, centered, with the
   existing `sec-title`, `sec-lead` and `btn-cta` classes; there is no artboard for them. The error

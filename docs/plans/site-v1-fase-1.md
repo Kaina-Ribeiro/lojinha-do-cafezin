@@ -711,9 +711,9 @@ placeholder links of the home that point at them turned into real ones. Closes p
   own page, with "Esgotado" in place of the buy button. A kit has the stock of its scarcest piece.
 - Unknown slug, inactive item, or an item on the kit's route (and the other way round): 404 with
   the existing page.
-- Not rendered, because they have no source yet or left v1: ratings and "Avaliações" (phase 5),
-  "vendas na semana" (phase 3), "Perguntas" (decision 17), attributes marked "[a confirmar]". The
-  last step of "Como você recebe" shows `settings.deliveryTimeText`.
+- Not rendered, because they have no source yet or left v1: "Avaliações" (phase 5), "vendas na
+  semana" on the item and kit pages (phase 3), "Perguntas" (decision 17), attributes marked
+  "[a confirmar]". Ratings show only in demo mode (below). The last step of "Como você recebe" shows `settings.deliveryTimeText`.
 - The kit's scene is one component (`KitScene`) for the home and the kit page; the approved
   animation did not change. Pieces the home and the catalog both draw (price, slot, stock, frame,
   kit stage) moved to `src/lib/ui/`; a feature still never imports another one's `components/`, so
@@ -721,6 +721,15 @@ placeholder links of the home that point at them turned into real ones. Closes p
 - **Theme on 404 and error pages (bug found here):** a page that throws or calls `notFound()` is
   drawn by React in the browser, where the inline theme script does not run, so a dark visitor saw
   it light. `ThemeButton` now applies the saved theme in those documents; e2e covers both.
+- **Demo numbers (Gabriel, 2026-12-02; added after the pages):** with `DEMO_MODE=1` the home ranking
+  matches the artboard (subtitle, "Mais vendido da semana", weekly sales, ratings, up/down/"Novo"
+  markers, "Atualizado toda segunda-feira…"), and the same ratings show on every card and as the
+  rating line of the item and kit pages. With `0`, and so always in production, everything stays
+  hidden. Written reviews and reviewer names stay hidden in both until phase 5.
+  - The numbers are typed data by item slug (`features/demo/domain/demo-numbers.ts`), read only by
+    `itemNumbers()` (`features/catalog/server/numbers.ts`). No table, no column.
+  - An item the prototype gives no number to (a kit's outfit and hat) shows none.
+  - The rating line is plain text until "Avaliações" exists to link to.
 
 ## Status
 
@@ -733,6 +742,7 @@ placeholder links of the home that point at them turned into real ones. Closes p
 | 5 Visual check against the artboards (375, 768, 1024, 1440, both themes); the home compared with 1.5 | ✅     |
 | 6 Theme on 404 and error pages: reproduced on the production build, fixed, e2e                       | ✅     |
 | 7 `pnpm check`, `pnpm e2e`, Docker smoke, docs and PR                                                | ✅     |
+| 8 Demo numbers: data, the one gated read, ranking, cards, rating lines; both modes checked           | ✅     |
 
 ## Tests (written first)
 
@@ -747,6 +757,10 @@ placeholder links of the home that point at them turned into real ones. Closes p
   back and forward; shared address; typing; empty list; quantity up to the stock; sold out; kit;
   404 addresses; the error page; no horizontal scroll in both themes. `e2e/seed-database.ts` adds
   three items without stock for the states the demo data does not have.
+- Demo numbers: unit (`catalog/domain/numbers.test.ts`, `demo/domain/demo-numbers.test.ts`,
+  `home/components/RankingSection.test.ts`: the words on screen in both modes), integration
+  (`home.int.test.ts`, `item-page.int.test.ts`: demo mode on and off), and e2e for the mode its
+  server runs in (`DEMO_MODE=0`: no rating or weekly sale on any of the four pages).
 
 ## Notes for later tasks
 
@@ -756,6 +770,10 @@ placeholder links of the home that point at them turned into real ones. Closes p
 - **3.2:** "vendas na semana" goes back into `Numbers` (`detail-parts.tsx`), next to the units
   left; `bestSellersFirst` (`server/catalog.ts`) is the one place that orders by `rankingPosition`
   and starts counting paid orders.
+  The week's sales and the marker of the ranking come from `itemNumbers()` (`server/numbers.ts`):
+  replace its `week`. It answers one slug at a time; the real one should read all of them in one
+  query.
 - **3.3:** the minimum order (`settings.minOrderCents`) is not applied on the pages yet, and some
   items cost R$ 0,02: the checkout has to say what happens below the minimum.
-- **5.1:** the rating line of the buy box and of the cards, and the "Avaliações" section.
+- **5.1:** replace the `rating` of `itemNumbers()`, build the "Avaliações" section and make the
+  rating line (`RatingLine`) link to it.

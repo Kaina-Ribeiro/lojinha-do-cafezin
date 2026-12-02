@@ -7,6 +7,8 @@ import { db } from '@/db/client'
 import { categories, items, kitPieces, sellers } from '@/db/schema'
 import { imageUrl } from '@/features/media/server/images'
 import type { Attribute, PieceRole, Quality } from '../domain/card'
+import type { Rating } from '../domain/numbers'
+import { itemNumbers } from './numbers'
 import { availableStockSql, separatePriceCentsSql } from './queries'
 
 /** The two same-site URLs of a stored image. */
@@ -31,8 +33,8 @@ export type CatalogCard = {
   sellerName: string
   /** A kit's piece roles in display order; empty for an item. */
   pieceRoles: PieceRole[]
-  /** Average rating: always null until reviews exist (phase 5). */
-  rating: null
+  /** Null when there is none to show (numbers.ts). */
+  rating: Rating | null
   image: CatalogImage | null
 }
 
@@ -102,7 +104,7 @@ export async function readCards(where: SQL | undefined, orderBy: SQL[], limit?: 
       category: { slug: row.categorySlug, name: row.categoryName },
       sellerName: row.sellerName,
       pieceRoles: roles.get(row.id) ?? [],
-      rating: null,
+      rating: itemNumbers(row.slug).rating,
       image: toImage(row.imageKey),
     } satisfies CatalogCard,
     rankingPosition: row.rankingPosition,

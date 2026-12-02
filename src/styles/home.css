@@ -516,6 +516,11 @@
   gap: 24px;
   margin-bottom: 26px;
 }
+.hm-rsub {
+  margin: 6px 0 0;
+  font-size: 17px;
+  color: var(--ink-2);
+}
 .hm-note {
   margin: 0;
   display: flex;
@@ -655,16 +660,27 @@
   display: flex;
   flex-direction: column;
 }
-/* Phase 1 shows the owner's picks: no "Na semana" column (it returns with sales in phase 3). */
+/* The owner's picks have no "Na semana" column; `hm-sales` adds it on wide screens. */
 .hm-thead,
 .hm-row {
   grid-template-columns: 52px 56px minmax(0, 1fr) 108px 40px;
 }
+@media (min-width: 768px) {
+  .hm-sales .hm-thead,
+  .hm-sales .hm-row {
+    grid-template-columns: 52px 56px minmax(0, 1fr) 84px 108px 40px;
+  }
+}
 .hm-thead > span:first-child {
   text-align: center;
 }
-.hm-thead > span:nth-child(4) {
+.hm-th-wk,
+.hm-th-pc {
   text-align: right;
+}
+/* Phones only (the last breakpoint of this file). */
+.hm-row-w {
+  display: none;
 }
 .hm-row-m {
   display: flex;
@@ -695,6 +711,9 @@
   background: var(--surface-sunken);
   font-size: 14px;
   color: var(--ink-3);
+}
+.hm-rfoot > span {
+  margin-right: auto;
 }
 .hm-rfoot .lnk {
   color: var(--violet-deep);
@@ -1339,7 +1358,9 @@
     padding-left: 14px;
     padding-right: 14px;
   }
-  .hm-thead > span:nth-child(5),
+  .hm-th-wk,
+  .hm-th-go,
+  .hm-row > .wk,
   .hm-row > .row-go {
     display: none;
   }
@@ -1616,6 +1637,9 @@
   .rs-rkh > div {
     margin-bottom: 14px;
   }
+  .hm-rsub {
+    font-size: 16px;
+  }
   .hm-note {
     align-items: flex-start;
     padding: 12px 14px;
@@ -1669,6 +1693,7 @@
     font-size: 17px;
     color: var(--ink);
   }
+  .hm-row > .wk,
   .hm-row > .row-go {
     display: none;
   }
@@ -1690,6 +1715,18 @@
   }
   .hm-row .meta {
     font-size: 13px;
+  }
+  .hm-row .mv {
+    font-size: 11px;
+    padding: 1px 5px;
+  }
+  .hm-row-w {
+    display: inline;
+    font-size: 12.5px;
+    color: var(--ink-3);
+  }
+  .hm-row-w strong {
+    color: var(--ink-2);
   }
   .hm-row .pc {
     text-align: right;
@@ -1904,6 +1941,10 @@
     flex-wrap: wrap;
     row-gap: 2px;
     font-size: 13px;
+  }
+  .hm-page .vr .of-rate {
+    margin-left: 0;
+    flex-basis: 100%;
   }
   .hm-page .vr .of-foot {
     flex-direction: column;

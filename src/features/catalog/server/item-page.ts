@@ -7,8 +7,10 @@ import { cache } from 'react'
 import { db } from '@/db/client'
 import { categories, items, sellers } from '@/db/schema'
 import type { Attribute, PieceRole, Quality } from '../domain/card'
+import type { Rating } from '../domain/numbers'
 import { bestSellersFirst } from './catalog'
 import { onSale, readCards, toImage, type CatalogCard, type CatalogImage } from './cards'
+import { itemNumbers } from './numbers'
 import { findItemBySlug } from './queries'
 
 /** One piece on the kit page. */
@@ -39,6 +41,8 @@ export type ItemPage = {
   separatePriceCents: number | null
   category: { slug: string; name: string }
   sellerName: string
+  /** Null when there is none to show (numbers.ts). */
+  rating: Rating | null
   image: CatalogImage | null
   /** A kit's pieces in display order; empty for an item. */
   pieces: ItemPagePiece[]
@@ -84,6 +88,7 @@ export const getItemPage = cache(
       separatePriceCents: item.separatePriceCents,
       category: { slug: names.categorySlug, name: names.categoryName },
       sellerName: names.sellerName,
+      rating: itemNumbers(item.slug).rating,
       image: toImage(item.imageKey),
       pieces: item.pieces.map((piece) => ({
         id: piece.id,

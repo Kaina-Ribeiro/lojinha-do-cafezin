@@ -1,14 +1,15 @@
 // The item card of every grid: the home's showcase, the catalog and the row of other items. Its
-// attributes window (class `itip`) opens on hover and keyboard focus. Ratings have no source
-// before phase 5, so the card shows none.
+// attributes window (class `itip`) opens on hover and keyboard focus.
 import Link from 'next/link'
 import { formatBRL } from '@/lib/money'
 import { MailIcon } from '@/lib/ui/icons'
 import { Price } from '@/lib/ui/Price'
 import { Slot } from '@/lib/ui/Slot'
+import { Star } from '@/lib/ui/Star'
 import { Stock } from '@/lib/ui/Stock'
 import { cardTag, qualityClass, qualityLabel, stockLine, tooltipLines } from '../domain/card'
 import { itemHref } from '../domain/item-page'
+import { ratingAverage } from '../domain/numbers'
 import type { CatalogCard } from '../server/cards'
 
 /** One item card, a link to the item's (or kit's) page. */
@@ -30,6 +31,11 @@ export function ItemCard({ card }: { card: CatalogCard }) {
         <span className="of-seller">
           <span className="av">{card.sellerName.charAt(0)}</span>
           <strong>{card.sellerName}</strong>
+          {card.rating ? (
+            <span className="of-rate">
+              <Star /> {ratingAverage(card.rating.average)} ({card.rating.count})
+            </span>
+          ) : null}
         </span>
         <span className="of-foot">
           <span className="of-price">

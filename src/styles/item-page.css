@@ -312,6 +312,16 @@
   font-size: 14px;
   color: var(--ink-3);
 }
+.it-rline {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin: 6px 0 0;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ink-2);
+}
 .it-qrow {
   display: flex;
   align-items: flex-end;

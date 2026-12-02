@@ -1,16 +1,18 @@
 // The parts the item page and the kit page share, with the words of Item.dc.html and Kit.dc.html.
 // Left out, because they have no source yet or were cut from v1: "vendas na semana" (orders,
-// phase 3), the rating line and "Avaliações" (reviews, phase 5), "Perguntas" (decision 17).
+// phase 3), "Avaliações" (reviews, phase 5), "Perguntas" (decision 17).
 //
 // The checkout and the login arrive in phases 2 and 3: the buy button is an <a> without href
 // (HTML's placeholder link) until then.
 import Link from 'next/link'
 import type { ReactNode } from 'react'
 import { MailIcon } from '@/lib/ui/icons'
+import { Star } from '@/lib/ui/Star'
 import { Stock } from '@/lib/ui/Stock'
 import { qualityLabel, stockLine, type Quality } from '../domain/card'
 import { catalogHref } from '../domain/filters'
 import { availableLabel, moreItemsTitle } from '../domain/item-page'
+import { ratingAverage, reviewsLabel, type Rating } from '../domain/numbers'
 import type { CatalogCard } from '../server/cards'
 import type { ItemPage } from '../server/item-page'
 import { CardGrid } from './CardGrid'
@@ -86,6 +88,19 @@ export function Numbers({ units, label }: { units: number; label: string }) {
 /** "Em estoque", "Restam 3", "Resta 1"; nothing when sold out. */
 export function UnitsLeft({ units }: { units: number }) {
   return <Stock line={stockLine(units)} />
+}
+
+/**
+ * "★ 5,0 · 21 avaliações" under the price; nothing without a rating. The artboard links it to
+ * "Avaliações", which arrives in phase 5: plain text until then.
+ */
+export function RatingLine({ rating }: { rating: Rating | null }) {
+  if (!rating) return null
+  return (
+    <p className="it-rline">
+      <Star /> {ratingAverage(rating.average)} · {reviewsLabel(rating.count)}
+    </p>
+  )
 }
 
 /** The quantity, the total and the buy button; "Esgotado" when there are no units left. */
