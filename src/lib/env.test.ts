@@ -10,7 +10,6 @@ const storage = {
   S3_BUCKET: 'images',
   S3_ACCESS_KEY_ID: 'key',
   S3_SECRET_ACCESS_KEY: 'secret',
-  S3_PUBLIC_URL: 'https://images.example.test',
 }
 
 describe('parseEnv', () => {
@@ -21,6 +20,7 @@ describe('parseEnv', () => {
       siteUrl: 'http://localhost:3000',
       databaseUrl: ok.DATABASE_URL,
       runMigrationsOnBoot: false,
+      seedOnBoot: false,
       storage: {
         endpoint: 'http://127.0.0.1:9435',
         region: 'us-east-1',
@@ -79,6 +79,25 @@ describe('parseEnv', () => {
     expect(env.demoMode).toBe(true)
   })
 
+  it('turns SEED_ON_BOOT on outside production', () => {
+    expect(parseEnv({ ...ok, SEED_ON_BOOT: '1' }).seedOnBoot).toBe(true)
+    const itodev = { ...ok, ...storage, APP_ENV: 'itodev', NEXT_PUBLIC_SITE_URL: 'https://x.com' }
+    expect(parseEnv({ ...itodev, SEED_ON_BOOT: '1' }).seedOnBoot).toBe(true)
+    expect(() => parseEnv({ ...ok, SEED_ON_BOOT: 'yes' })).toThrow(/SEED_ON_BOOT/)
+  })
+
+  it('refuses SEED_ON_BOOT=1 in production: demo data never reaches real customers', () => {
+    expect(() =>
+      parseEnv({
+        ...ok,
+        ...storage,
+        APP_ENV: 'production',
+        SEED_ON_BOOT: '1',
+        NEXT_PUBLIC_SITE_URL: 'https://x.com',
+      }),
+    ).toThrow('SEED_ON_BOOT=1 is not allowed when APP_ENV=production')
+  })
+
   it('requires an https site URL outside local', () => {
     expect(() => parseEnv({ ...ok, APP_ENV: 'itodev' })).toThrow(/NEXT_PUBLIC_SITE_URL.*https/)
   })
@@ -127,6 +146,16 @@ describe('parseEnv', () => {
     for (const name of Object.keys(storage)) {
       expect(message).toContain(`${name}: is required when APP_ENV=production`)
     }
+  })
+
+  it('does not require S3_PUBLIC_URL outside local: pages load images from this site', () => {
+    const env = parseEnv({
+      ...ok,
+      ...storage,
+      APP_ENV: 'itodev',
+      NEXT_PUBLIC_SITE_URL: 'https://x.com',
+    })
+    expect(env.storage.publicUrl).toBe('https://s3.example.test/images')
   })
 
   it('accepts the storage of a remote stage and drops trailing slashes', () => {

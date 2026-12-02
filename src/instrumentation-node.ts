@@ -2,11 +2,14 @@ import 'server-only'
 
 // Boot checks, run once by src/instrumentation.ts when the Node.js server starts:
 // 1. validate the environment (a bad value stops the boot with an "Invalid environment:" list);
-// 2. apply pending migrations when RUN_MIGRATIONS_ON_BOOT=1 (the Docker image sets it).
+// 2. apply pending migrations when RUN_MIGRATIONS_ON_BOOT=1 (the Docker image sets it);
+// 3. write the demo seed when SEED_ON_BOOT=1 (itodev only; refused in production by src/lib/env.ts
+//    and again by the seed). It is made of upserts, so every boot restores the demo rows and
+//    uploads only the images that are missing. Re-running it on itodev = redeploying the app.
 // Any failure exits the process: a broken deploy must crash, so the release-kit health check
 // sees it instead of a half-working site.
 
-/** Validates the environment and migrates the database; exits with code 1 on any failure. */
+/** Validates the environment, migrates and seeds as configured; exits with code 1 on any failure. */
 export async function runBootChecks(): Promise<void> {
   try {
     const { env } = await import('@/lib/env')
@@ -14,6 +17,14 @@ export async function runBootChecks(): Promise<void> {
       const { runMigrations } = await import('@/db/migrate')
       await runMigrations(env.databaseUrl)
       console.log('[boot] migrations are up to date')
+    }
+    if (env.seedOnBoot) {
+      const { seedDemo } = await import('@/features/demo/server/seed')
+      const summary = await seedDemo()
+      console.log(
+        `[boot] demo seed is in place: ${summary.categories} categories, ${summary.items} items, ` +
+          `${summary.kits} kit, ${summary.users} accounts`,
+      )
     }
   } catch (error) {
     console.error('[boot] startup check failed:', error instanceof Error ? error.message : error)

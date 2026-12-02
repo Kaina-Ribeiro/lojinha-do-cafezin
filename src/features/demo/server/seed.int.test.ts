@@ -5,8 +5,8 @@ import { beforeAll, describe, expect, it } from 'vitest'
 import { db } from '@/db/client'
 import { categories, gameServers, items, kitPieces, sellers, settings, users } from '@/db/schema'
 import { findItemBySlug } from '@/features/catalog/server/queries'
+import { env } from '@/lib/env'
 import { resetCatalog } from '@/test/catalog'
-import { ensureTestBucket } from '@/test/storage'
 import { demoGameServer, demoKit, demoSettings } from '../domain/demo-data'
 import { seedDemo } from './seed'
 
@@ -39,7 +39,9 @@ async function demoGameServerId(): Promise<number> {
 }
 
 beforeAll(async () => {
-  await ensureTestBucket()
+  // A bucket no other test creates: a fresh itodev has no bucket, so the seed must make it (CI
+  // starts with empty storage, so there this proves it every run).
+  env.storage.bucket = 'lojinha-test-seed'
   await resetCatalog()
   await db.delete(settings)
   await seedDemo()

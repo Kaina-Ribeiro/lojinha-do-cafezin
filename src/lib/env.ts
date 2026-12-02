@@ -21,6 +21,8 @@ export type Env = {
   databaseUrl: string
   /** Apply pending migrations when the server starts (the Docker image sets it). */
   runMigrationsOnBoot: boolean
+  /** Write the demo seed when the server starts (`SEED_ON_BOOT=1`, itodev); refused in production. */
+  seedOnBoot: boolean
   /** S3-compatible object storage for item images (features/media/server only). */
   storage: StorageEnv
 }
@@ -39,7 +41,8 @@ export type StorageEnv = {
   secretAccessKey: string
   /**
    * Public base URL of the bucket, no trailing slash. Unused since task 1.5 (images go through the
-   * site's /imagens route); kept until it is retired from every environment.
+   * site's /imagens route), so it is optional everywhere and itodev does not set it; the field
+   * stays until local and the tests stop reading it.
    */
   publicUrl: string
   /** Address the bucket as `<endpoint>/<bucket>` instead of `<bucket>.<endpoint>`. */
@@ -60,7 +63,6 @@ const remoteStorageNames = [
   'S3_BUCKET',
   'S3_ACCESS_KEY_ID',
   'S3_SECRET_ACCESS_KEY',
-  'S3_PUBLIC_URL',
 ] as const
 
 /** A `0`/`1` switch; unset means off. */
@@ -94,6 +96,7 @@ const schema = z
       .default('http://localhost:3000')
       .transform((url) => url.replace(/\/+$/, '')),
     RUN_MIGRATIONS_ON_BOOT: flag,
+    SEED_ON_BOOT: flag,
     S3_ENDPOINT: optionalUrl,
     S3_REGION: z.string().default('us-east-1'),
     S3_BUCKET: z
@@ -115,6 +118,13 @@ const schema = z
         code: 'custom',
         path: ['DEMO_MODE'],
         message: 'DEMO_MODE=1 is not allowed when APP_ENV=production',
+      })
+    }
+    if (value.APP_ENV === 'production' && value.SEED_ON_BOOT) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['SEED_ON_BOOT'],
+        message: 'SEED_ON_BOOT=1 is not allowed when APP_ENV=production',
       })
     }
     if (value.APP_ENV !== 'local' && !value.NEXT_PUBLIC_SITE_URL.startsWith('https://')) {
@@ -178,6 +188,7 @@ export function parseEnv(source: Record<string, string | undefined>): Env {
     siteUrl: value.NEXT_PUBLIC_SITE_URL,
     databaseUrl: value.DATABASE_URL,
     runMigrationsOnBoot: value.RUN_MIGRATIONS_ON_BOOT,
+    seedOnBoot: value.SEED_ON_BOOT,
     storage: {
       endpoint,
       region: value.S3_REGION,

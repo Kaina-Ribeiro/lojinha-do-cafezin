@@ -73,8 +73,9 @@ export async function getObject(key: string): Promise<StoredObject | null> {
 /**
  * Creates the bucket when missing and lets anyone read (never list or write) its objects. Since
  * task 1.5 the browser loads images through the site's own route (/imagens/...), so the public
- * read is no longer needed; it stays until S3_PUBLIC_URL is retired. For local development and tests
- * (`pnpm db:up`, the integration tests); itodev and production buckets are set up on Cubeship.
+ * read is no longer needed; it stays until S3_PUBLIC_URL is retired. Called by `pnpm db:up`, the
+ * integration tests and the demo seed (through ensureImageBucket in ./images.ts), which is how the
+ * itodev bucket is made; the storage there has no public address, so the read stays private.
  */
 export async function ensureBucket(): Promise<void> {
   const Bucket = env.storage.bucket
