@@ -218,6 +218,8 @@ test('without demo mode, no rating or weekly sale appears anywhere', async ({ pa
     await expect(page.locator('.star, .of-rate, .it-rline, .mv, .wk, .hm-row-w'), url).toHaveCount(
       0,
     )
+    if (url === PEARL.url || url === KIT.url)
+      await expect(page.locator('.it-stats li'), url).toHaveCount(1)
     await expect(page.locator('main'), url).not.toContainText(
       /na semana|vendido da semana|últimos 7 dias|segunda-feira|\d avaliaç/i,
     )
