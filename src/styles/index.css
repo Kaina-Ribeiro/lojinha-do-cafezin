@@ -1,0 +1,12 @@
+/* Every global stylesheet, in cascade order. Imported once, by src/app/layout.tsx.
+   Class names are the prototype's (prototipo/design-system/components/bundle.css and the
+   artboards), so a rule can be found in the artboard by its name. */
+@import './tokens.css';
+@import './base.css';
+@import './motion.css';
+@import './buttons.css';
+@import './item.css';
+@import './ranking.css';
+@import './kit.css';
+@import './showcase.css';
+@import './shell.css';

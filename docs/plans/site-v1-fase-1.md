@@ -513,3 +513,108 @@ the approved prototype and can run again without duplicating anything, so the sc
   for the three seed accounts, with the passwords in `.env.example`.
 - **6.1:** the seed reads the item art from `prototipo/imagens/`, which the Docker image does not
   carry. Seeding itodev needs either those files in the image or a run from a checkout.
+
+---
+
+# Phase 1 · Part 4: Visual base (task 1.4)
+
+**Goal:** the design tokens as CSS variables (light and dark), the prototype's classes, Plus
+Jakarta Sans, the site header and footer of the home artboard and the sun/moon theme button, so
+tasks 1.5 and 1.6 only fill the page bodies.
+
+**Decided (brief of 2026-12-02):**
+
+- Visual source: `Main.dc.html` / `MainEscuro.dc.html` (home, 431 px and up), `HomeCelular.dc.html`
+  (home up to 430 px) and the inner artboards (`Catalogo.dc.html` and the others share the same
+  `it-hd` / `it-ft` header and footer). Screen text is copied word for word.
+- Header and footer live in the root layout, logged-out state only (login is phase 2).
+- The theme opens light; the sun/moon button switches `data-theme` on `<html>`, remembers the
+  choice in `localStorage` and does not flash: an inline script in `<head>` applies the saved
+  theme before the first paint (the "Themes" recipe of
+  `node_modules/next/dist/docs/01-app/02-guides/preventing-flash-before-hydration.md`).
+- Footer values (business name, CNPJ, city, e-mail, WhatsApp and Discord links) come from the
+  `settings` row through `getSettings()`; a link that is empty in `settings` is not rendered, and
+  only `https://` (or `http://`) links are ever rendered.
+- No CSP change: the font is self-hosted by `next/font` (`font-src 'self'`), the header and footer
+  use inline SVG only, and the theme script is covered by the `'unsafe-inline'` that the policy
+  already keeps for Next.js. The `img-src` question (storage images) stays open for task 1.5,
+  where the first storage image is rendered.
+
+**How the CSS is organized** (`src/styles/`, imported once by `src/app/layout.tsx`):
+
+| File           | What                                                                                                                                                                                                          |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `tokens.css`   | **Generated** by `pnpm tokens` from `prototipo/design-system/tokens.json`: light values on `:root`, dark values on `[data-theme='dark']`. Never edit by hand; a unit test fails when it drifts from the JSON. |
+| `base.css`     | Reset, body, links, focus rings, `color-scheme`, "reduce motion".                                                                                                                                             |
+| `motion.css`   | Shared keyframes and the entrance and spotlight effects (`rise1..4`, `s-spot`, `s-bw`).                                                                                                                       |
+| `buttons.css`  | `btn`, `btn-cta`, `btn-light`, `btn-line`, `btn-theme`, `chip`, `lnk`, `sec-title`, `sec-lead`.                                                                                                               |
+| `item.css`     | Item slot and price parts: `islot`, `medal`, `pr`, `old`, `stk`, `mv`, `ell`, `meta`, `star`, `card`.                                                                                                         |
+| `ranking.css`  | Ranking table: `thead`, `trow`, `rk`, `wk`, `pc`, `row-go`.                                                                                                                                                   |
+| `kit.css`      | Kit window and its animation (`kit1`, `k-*`), the leather frame `kwin` and the parchment categories (`kparch`, `catb`, `ctab`). The approved animation is copied unchanged.                                   |
+| `showcase.css` | Showcase: quality variables `q-*`, `vchip`, `vgrid`, `vempty`, `icard`, `itip`, `vr*`, `vhead`, `vpill`, `vmore`.                                                                                             |
+| `shell.css`    | Site header (`it-hd`, plus the home variant) and footer (`it-ft`), with the breakpoints of the artboards.                                                                                                     |
+
+Class names are the prototype's, so a rule can be found in the artboard by name. `bundle.css`
+rules are copied in their original order inside each file; its Google Fonts `@import` is dropped
+(the font comes from `next/font`). Page-only rules of the artboards (`rs-*`, `hm-*`, the inner
+pages' `it-*` body parts) belong to the task that builds that page.
+
+**Header breakpoints** (from the artboards):
+
+- Home (`/`), `Main.dc.html`: full header from 1200 px; tighter gaps below 1200 and 1100 px; below
+  1000 px the nav goes into a dropdown behind the three-line button; below 768 px "Minhas compras"
+  and "Entrar com Discord" also move into the dropdown. Up to 430 px the header is the one of
+  `HomeCelular.dc.html` (64 px, the menu opens as a list under the header).
+- Inner screens (`it-hd`): full header from 1100 px; below that, the three-line button with the
+  list under the header; 64 px high below 900 px.
+- On the home artboard the header lies transparent over the hero. Until the hero exists (task
+  1.5) the header keeps its own night background (`it-hd`); the hero section marks itself with
+  `data-hero` and `shell.css` then makes the home header transparent over it.
+
+**Links to pages that do not exist yet** (login, "Minhas compras", the legal pages, the two
+"Segurança" links that point at `#` in the artboards): rendered as placeholder links, an `<a>`
+without `href` (HTML's "placeholder for where a link might otherwise have been placed"). They look
+the same, are not focusable and lead nowhere, and `typedRoutes` refuses a link to a route that
+does not exist, so each one turns into a real link in the task that creates its page. The home
+anchors (`/#mais`, `/#cats`, `/#como`) are real links: their sections arrive in task 1.5.
+
+## Status
+
+| Step                                                                                           | Status |
+| ---------------------------------------------------------------------------------------------- | ------ |
+| 1 Token generator (`pnpm tokens`) and drift test, `src/styles/` from `bundle.css`, the font    | ✅     |
+| 2 Theme: boot script and persistence (unit test first), sun/moon button                        | ✅     |
+| 3 `getSettings()` (integration test first) and the footer data rules (unit test first)         | ✅     |
+| 4 Header (both variants, menu) and footer in the root layout                                   | ✅     |
+| 5 E2E at 375 and 1440: menu, theme button with the keyboard, reload keeps the theme            | ✅     |
+| 6 Visual check against the artboards (375, 768, 1024, 1440, both themes), fix every difference | ✅     |
+| 7 `pnpm check`, `pnpm e2e`, docs (README, ARCHITECTURE, CLAUDE.md, plan) and PR                | ✅     |
+
+## Tests (written first)
+
+- Unit (`tests/design-tokens.test.ts`): the committed `src/styles/tokens.css` equals what the
+  generator makes from `tokens.json`; every token has a value on `:root`; every token with a dark
+  value appears under `[data-theme='dark']`; `--font-sans` starts with the `next/font` variable.
+- Unit (`features/shell/domain/theme.test.ts`): a missing, unknown or broken stored value means
+  light; the boot script, run against a fake `document` and `localStorage`, sets `data-theme` to
+  the saved theme and never throws when storage is blocked; `otherTheme` flips.
+- Unit (`features/shell/domain/footer.test.ts`): the legal line joins only the filled values
+  ("… · CNPJ … · … · …") and is empty when none is filled; a contact link is kept only when it is
+  an `http(s)` URL (empty, `javascript:` and malformed values are dropped).
+- Integration (`features/settings/server/queries.int.test.ts`): `getSettings()` returns `null` on
+  a database without the row and the stored values once the row exists.
+- E2E (`e2e/shell.spec.ts`, 375 and 1440): the header links are visible at 1440 and behind the
+  three-line button at 375 (opens, closes with Escape); the theme button works with the keyboard,
+  flips the label and `data-theme`, and the choice survives a reload; no horizontal scroll.
+
+## Notes for later tasks
+
+- **1.5:** give the hero section `data-hero` so the home header turns transparent over it (see
+  `shell.css`), and give the FAQ section `id="perguntas"` (the footer's "Perguntas frequentes"
+  links to `/#perguntas`). Decide `img-src` for storage images. Decide the cross-request cache of
+  `getSettings()` together with the catalog caching (today it is memoized per request with React
+  `cache()`, and the root layout renders on each request because it reads the database).
+- **2.2:** turn "Entrar com Discord" into a real link to the login page; logged-in header.
+- **4.2:** turn "Minhas compras" into a real link. **5.2:** the legal pages' links.
+- `error.tsx` and `not-found.tsx` in Portuguese (moved here from 1.1) still have no approved text
+  in the prototype: proposed texts go in the PR of 1.4, to be built once approved.

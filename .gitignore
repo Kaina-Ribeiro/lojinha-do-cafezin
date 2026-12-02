@@ -15,3 +15,6 @@ playwright-report
 
 # Local agent scratch space
 .superpowers
+
+# Local visual-check screenshots
+.screenshots

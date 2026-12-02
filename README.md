@@ -39,6 +39,7 @@ pnpm dev               # http://localhost:3000
 | `pnpm check`                        | lint + typecheck + format check + tests: run it before every push             |
 | `pnpm format` · `pnpm format:check` | Prettier: fix · check                                                         |
 | `pnpm seed`                         | Demo data of the prototype; safe to run again, refused in production          |
+| `pnpm tokens`                       | Regenerate `src/styles/tokens.css` from `prototipo/design-system/tokens.json` |
 
 The first `pnpm e2e` needs the browser once: `pnpm exec playwright install chromium`.
 

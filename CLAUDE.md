@@ -13,6 +13,9 @@ Rules for AI coding sessions in this repository. Details: [README.md](README.md)
 - New table: one file in `src/db/schema/`, re-exported by its `index.ts`, then `pnpm db:generate`;
   never hand-edit generated SQL.
 - Images: only through `saveImage` / `imageUrl` (`src/features/media/server/images.ts`).
+- Styles: global CSS in `src/styles/` with the prototype's class names; `tokens.css` is generated
+  by `pnpm tokens` from `prototipo/design-system/tokens.json` (never edit it by hand). Header,
+  footer and theme button live in `src/features/shell/`; store values come from `getSettings()`.
 - Demo data: the typed lists in `src/features/demo/domain/demo-data.ts`, written by `pnpm seed`
   (upserts, safe to run again, refused when `APP_ENV=production`). Tests reuse the same lists.
 

@@ -1,0 +1,88 @@
+// Site footer, with the words and order of the artboards. The business data and the WhatsApp and
+// Discord links come from the `settings` row (passed in by the root layout): an empty value is
+// not rendered, so the footer never shows a placeholder in brackets.
+//
+// Links whose page does not exist yet (the legal pages, the two "Segurança" lines, which point at
+// "#" in the artboards) are <a> without href: same look, not focusable, no destination yet.
+import Link from 'next/link'
+import { copyrightYear, legalLine, safeExternalUrl, type LegalValues } from '../domain/footer'
+import { BrandMark } from './icons'
+
+/** The settings values the footer reads. */
+export type FooterSettings = LegalValues & {
+  whatsappUrl: string | null
+  discordUrl: string | null
+}
+
+/** The footer of every page; `settings` is null on a database without the settings row. */
+export function SiteFooter({ settings }: { settings: FooterSettings | null }) {
+  const legal = settings ? legalLine(settings) : null
+  const whatsappUrl = safeExternalUrl(settings?.whatsappUrl)
+  const discordUrl = safeExternalUrl(settings?.discordUrl)
+
+  return (
+    <footer className="it-ft">
+      <div className="it-ft-a">
+        <strong>Quer vender seus itens aqui?</strong>
+        <span>Em breve abrimos vagas para novos vendedores.</span>
+      </div>
+      <div className="it-ft-b">
+        <div className="it-ft-brand">
+          <span>
+            <BrandMark />
+            <strong>Lojinha do Cafezin</strong>
+          </span>
+          <span className="it-ft-txt">
+            Loja independente de itens do DDTank. Não temos ligação com os desenvolvedores do jogo.
+          </span>
+        </div>
+        <div className="it-ft-col">
+          <strong>Loja</strong>
+          <Link href="/#mais" className="lnk">
+            Mais vendidos
+          </Link>
+          <Link href="/#cats" className="lnk">
+            Categorias
+          </Link>
+          <Link href="/#como" className="lnk">
+            Como funciona
+          </Link>
+        </div>
+        <div className="it-ft-col">
+          <strong>Ajuda</strong>
+          <Link href="/#perguntas" className="lnk">
+            Perguntas frequentes
+          </Link>
+          {whatsappUrl ? (
+            <a href={whatsappUrl} className="lnk" target="_blank" rel="noopener noreferrer">
+              WhatsApp
+            </a>
+          ) : null}
+          {discordUrl ? (
+            <a href={discordUrl} className="lnk" target="_blank" rel="noopener noreferrer">
+              Discord
+            </a>
+          ) : null}
+        </div>
+        <div className="it-ft-col">
+          <strong>Segurança</strong>
+          <a className="lnk">Pix com aprovação na hora</a>
+          <a className="lnk">Nunca chamamos você no privado primeiro</a>
+        </div>
+      </div>
+      <div className="it-ft-c">
+        <div className="it-ft-legal">
+          <span>
+            © {copyrightYear(new Date())} Lojinha do Cafezin. Todos os direitos reservados.
+          </span>
+          {legal ? <span>{legal}</span> : null}
+        </div>
+        <div className="it-ft-links">
+          <a className="lnk">Termos de compra</a>
+          <a className="lnk">Política de reembolso</a>
+          <a className="lnk">Privacidade</a>
+        </div>
+      </div>
+    </footer>
+  )
+}

@@ -1,0 +1,49 @@
+/* Base: reset, body, links, focus rings and "reduce motion" (bundle.css of the design system).
+   The theme only swaps token values (tokens.css); color-scheme tells the browser which built-in
+   controls and scrollbars to draw. */
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  background: var(--surface-page);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: 16px;
+  line-height: 1.5;
+}
+a {
+  color: inherit;
+}
+input::placeholder {
+  color: var(--ink-3);
+}
+:root {
+  color-scheme: light;
+}
+[data-theme='dark'] {
+  color-scheme: dark;
+}
+/* Focus: the later rule wins for links and buttons (focus color, 3 px away, rounded). */
+a:focus-visible,
+button:focus-visible,
+input:focus-visible {
+  outline: 3px solid var(--orange-ink);
+  outline-offset: 2px;
+}
+a:focus-visible,
+button:focus-visible,
+[role='button']:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 3px;
+  border-radius: 12px;
+}
+/* Reduce motion: no animation and no transition anywhere. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
