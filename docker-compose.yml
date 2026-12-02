@@ -1,4 +1,5 @@
-# Local services for development and tests. Start with `pnpm db:up`, stop with `pnpm db:down`.
+# Local services for development and tests: Postgres and the image storage. Start with
+# `pnpm db:up`, stop with `pnpm db:down`.
 # Ports bind to 127.0.0.1 only: nothing here is reachable from the network.
 name: lojinha-do-cafezin
 
@@ -19,5 +20,24 @@ services:
       timeout: 3s
       retries: 30
 
+  # S3-compatible storage for item images (src/features/media/server). RustFS, because MinIO
+  # stopped publishing community images in 2025. API on 127.0.0.1:9435; `pnpm db:up` then
+  # creates the bucket (scripts/storage-setup.ts).
+  storage:
+    image: rustfs/rustfs:1.0.7
+    environment:
+      RUSTFS_ACCESS_KEY: lojinha
+      RUSTFS_SECRET_KEY: lojinha-secret
+    ports:
+      - '127.0.0.1:9435:9000'
+    volumes:
+      - storage-data:/data
+    healthcheck:
+      test: ['CMD-SHELL', 'curl -sf http://127.0.0.1:9000/health/ready']
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
 volumes:
   postgres-data:
+  storage-data:

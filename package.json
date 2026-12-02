@@ -19,18 +19,21 @@
     "test:unit": "vitest run --project unit",
     "e2e": "playwright test",
     "check": "pnpm lint && pnpm typecheck && pnpm format:check && pnpm test",
-    "db:up": "docker compose up -d --wait",
+    "db:up": "docker compose up -d --wait && pnpm storage:setup",
     "db:down": "docker compose down",
     "db:generate": "drizzle-kit generate",
-    "db:migrate": "tsx --env-file-if-exists=.env --conditions=react-server scripts/migrate.ts"
+    "db:migrate": "tsx --env-file-if-exists=.env --conditions=react-server scripts/migrate.ts",
+    "storage:setup": "tsx --env-file-if-exists=.env --conditions=react-server scripts/storage-setup.ts"
   },
   "dependencies": {
+    "@aws-sdk/client-s3": "3.1181.0",
     "drizzle-orm": "0.45.4",
     "next": "16.4.6",
     "pg": "8.23.1",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "server-only": "0.0.1",
+    "sharp": "0.35.6",
     "zod": "4.6.7"
   },
   "devDependencies": {

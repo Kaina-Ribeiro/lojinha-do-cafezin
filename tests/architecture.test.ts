@@ -46,6 +46,26 @@ describe('forbidden imports fail lint', () => {
       `export const x = process.env.X\n`,
       'no-restricted-properties',
     ],
+    [
+      'src/features/catalog/server/actions.ts',
+      `import { putObject } from '@/features/media/server/storage'\nexport const y = putObject\n`,
+      'no-restricted-imports',
+    ],
+    [
+      'src/app/page.tsx',
+      `import { putObject } from '@/features/media/server/storage'\nexport const y = putObject\n`,
+      'no-restricted-imports',
+    ],
+    [
+      'src/features/catalog/server/actions.ts',
+      `import { putObject } from '../../media/server/storage'\nexport const y = putObject\n`,
+      'no-restricted-imports',
+    ],
+    [
+      'src/app/page.tsx',
+      `import { putObject } from '../features/media/server/storage'\nexport const y = putObject\n`,
+      'no-restricted-imports',
+    ],
   ])('%s: %s → %s', async (filePath, code, ruleId) => {
     expect(await ruleIdsFor(filePath, code)).toContain(ruleId)
   })
@@ -61,6 +81,14 @@ describe('allowed imports pass lint', () => {
     [
       'src/features/orders/domain/order-status.ts',
       `import { x } from '@/features/catalog/domain/filters'\nexport const y = x\n`,
+    ],
+    [
+      'src/features/catalog/server/actions.ts',
+      `import { saveImage } from '@/features/media/server/images'\nexport const y = saveImage\n`,
+    ],
+    [
+      'src/features/media/server/images.ts',
+      `import { putObject } from './storage'\nexport const y = putObject\n`,
     ],
     ['src/lib/rate-limit.ts', db],
     ['src/lib/health.ts', db],

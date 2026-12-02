@@ -1,5 +1,6 @@
 // Vitest globalSetup of the integration lane: recreates the empty `lojinha_test` database,
-// applies every migration to it and points DATABASE_URL at it before any test file loads.
+// applies every migration to it and points DATABASE_URL at it before any test file loads. Image
+// tests use their own bucket (`lojinha-test`) on the local storage, created by the tests.
 import pg from 'pg'
 import { runMigrations } from '@/db/migrate'
 import { adminUrl, databaseUrl } from './database'
@@ -19,4 +20,5 @@ export default async function setup(): Promise<void> {
   const url = databaseUrl(testDatabase)
   await runMigrations(url)
   process.env.DATABASE_URL = url
+  process.env.S3_BUCKET = 'lojinha-test'
 }

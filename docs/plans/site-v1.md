@@ -24,12 +24,12 @@
 - Design system: https://claude.ai/artifact/Q45QcRaVFWcDEiRK7Cm4vW (`project/tokens.json`, `project/components/bundle.css`).
 
 ## Status
-**Fase 1 liberada:** a arquitetura foi fechada em 2026-12-01 (decisões 19 a 30 do dia 0). O plano detalhado da tarefa 1.1 está em `docs/plans/site-v1-fase-1.md`.
+**Fase 1 liberada:** a arquitetura foi fechada em 2026-12-01 (decisões 19 a 30 do dia 0). O plano detalhado das tarefas 1.1 e 1.2 está em `docs/plans/site-v1-fase-1.md`.
 
 | Fase | Tarefa | Status |
 |---|---|---|
 | 1 | 1.1 Projeto limpo (Next.js + Drizzle), Postgres no Docker, CI | ✅ |
-| 1 | 1.2 Tabelas `users`, `game_servers`, `sellers`, `categories`, `items`, `settings`, o armazenamento local no Docker e o envio de imagens | ⏳ |
+| 1 | 1.2 Tabelas `users`, `game_servers`, `sellers`, `categories`, `items`, `kit_pieces`, `settings`, o armazenamento local no Docker e o envio de imagens | ✅ |
 | 1 | 1.3 Seed: Neru, 10 categorias, os 24 itens e o Kit Bakufu do protótipo, uma conta por papel | ⏳ |
 | 1 | 1.4 Tokens, tema claro/escuro, cabeçalho e rodapé | ⏳ |
 | 1 | 1.5 Home (desktop responsiva + celular) | ⏳ |
