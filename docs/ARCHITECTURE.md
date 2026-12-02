@@ -14,14 +14,15 @@ src/
 │  ├─ components/       React components (+ CSS Modules when needed)
 │  ├─ domain/           pure rules and types: no database, no Next.js
 │  └─ server/           server-only: queries.ts (reads), actions.ts (writes)
-│  (today: catalog → items and kits; media → saveImage / imageUrl, storage.ts private)
+│  (today: catalog → items and kits; media → saveImage / imageUrl, storage.ts private;
+│   demo → the prototype's demo data and seedDemo(), run by `pnpm seed`)
 ├─ db/                  Drizzle client (client.ts), schema/ (one file per table), migrations/
 ├─ lib/                 SHARED AND SMALL: env, money, rate-limit, health, security-headers
 ├─ test/                test helpers (vitest setup, throwaway database URLs)
 ├─ instrumentation.ts   server start hook → instrumentation-node.ts (boot checks)
 ├─ proxy.ts             runs before every request: adds HSTS from the runtime APP_ENV
 e2e/                    Playwright tests
-scripts/                migrate, storage setup, standalone assets, Docker smoke test
+scripts/                migrate, seed, storage setup, standalone assets, Docker smoke test
 tests/                  repository-wide tests (architecture rules)
 ```
 
@@ -159,7 +160,15 @@ Server actions and route handlers are public endpoints, whoever the page was mea
 
 Integration tests that store images use the local storage container (bucket `lojinha-test`, set by
 `src/test/integration-setup.ts`); CI runs the same RustFS image as a service. Catalog test rows
-come from the helpers in `src/test/catalog.ts`.
+come from the helpers in `src/test/catalog.ts`; tests outside `features/media` that store images
+create their bucket with `ensureTestBucket()` from `src/test/storage.ts`.
+
+**Demo data:** `pnpm seed` writes the prototype's game server, seller, categories, items, kit,
+`settings` row and one account per role from the typed lists in
+`src/features/demo/domain/demo-data.ts`. Each row is an upsert on its natural key (slug, e-mail,
+`settings.id`), so a second run restores the demo values and adds nothing; images are uploaded
+only for rows without one. It refuses `APP_ENV=production`. Tests that need the demo rows read
+the same lists.
 
 Tests are written before the code. Never SQLite, never a mocked database.
 

@@ -1,0 +1,227 @@
+import 'server-only'
+
+// Writes the demo data of ../domain/demo-data.ts (`pnpm seed`). Every row is an upsert on its
+// natural key, so running it again restores the demo values and never adds a row. Images go
+// through saveImage(), and only for rows that have none yet: a second run uploads nothing.
+// Refuses to run in production.
+import { readFile } from 'node:fs/promises'
+import { and, eq, notInArray, sql } from 'drizzle-orm'
+import { db } from '@/db/client'
+import { categories, gameServers, items, kitPieces, sellers, settings, users } from '@/db/schema'
+import { saveImage } from '@/features/media/server/images'
+import { env } from '@/lib/env'
+import {
+  assertCanSeed,
+  demoCategories,
+  demoGameServer,
+  demoItems,
+  demoKit,
+  demoSeller,
+  demoSettings,
+  demoUsers,
+  type DemoImage,
+  type DemoItem,
+} from '../domain/demo-data'
+
+/** The prototype's item art (`/_blob/<id>` in the artboards), read from the repository. */
+const imageFolder = new URL('../../../../prototipo/imagens/', import.meta.url)
+
+/** What one run wrote, for the command's output. */
+export type SeedSummary = { categories: number; items: number; kits: number; users: number }
+
+/** Uploads each prototype image at most once per run and returns its storage key. */
+function imageUploader() {
+  const uploads = new Map<DemoImage, Promise<string>>()
+  return (image: DemoImage): Promise<string> => {
+    let upload = uploads.get(image)
+    if (!upload) {
+      upload = readFile(new URL(image, imageFolder)).then(async (file) => {
+        const saved = await saveImage(file)
+        return saved.key
+      })
+      uploads.set(image, upload)
+    }
+    return upload
+  }
+}
+
+/** Image keys already stored, by slug: category icons, and items of the demo game server. */
+async function storedImageKeys() {
+  const categoryRows = await db
+    .select({ slug: categories.slug, key: categories.icon })
+    .from(categories)
+  const itemRows = await db
+    .select({ slug: items.slug, key: items.imageKey })
+    .from(items)
+    .innerJoin(gameServers, eq(gameServers.id, items.gameServerId))
+    .where(eq(gameServers.slug, demoGameServer.slug))
+  const bySlug = (rows: { slug: string; key: string | null }[]) =>
+    new Map(rows.map((row) => [row.slug, row.key]))
+  return { categories: bySlug(categoryRows), items: bySlug(itemRows) }
+}
+
+/** The image key a row should get: the one it has, or a new upload of its demo image. */
+async function keyFor(
+  stored: Map<string, string | null>,
+  slug: string,
+  image: DemoImage | null,
+  upload: (image: DemoImage) => Promise<string>,
+): Promise<string | null> {
+  const current = stored.get(slug)
+  if (current) return current
+  return image ? upload(image) : null
+}
+
+/** Keeps the image a row already has; sets the new one only where it had none. */
+const keepImage = (column: 'icon' | 'image_key', table: 'categories' | 'items') =>
+  sql.raw(`coalesce("${table}"."${column}", excluded."${column}")`)
+
+/** Writes the demo data. Safe to run again; throws when APP_ENV is production. */
+export async function seedDemo(): Promise<SeedSummary> {
+  assertCanSeed(env.appEnv)
+
+  // Upload first, outside the transaction: a storage call must not hold database locks.
+  const stored = await storedImageKeys()
+  const upload = imageUploader()
+  const categoryIcons = await Promise.all(
+    demoCategories.map((category) =>
+      keyFor(stored.categories, category.slug, category.icon, upload),
+    ),
+  )
+  const itemImages = await Promise.all(
+    [...demoItems, demoKit].map((item) => keyFor(stored.items, item.slug, item.image, upload)),
+  )
+
+  return db.transaction(async (tx) => {
+    const [gameServer] = await tx
+      .insert(gameServers)
+      .values({ ...demoGameServer, active: true })
+      .onConflictDoUpdate({
+        target: gameServers.slug,
+        set: { name: demoGameServer.name, active: true },
+      })
+      .returning({ id: gameServers.id })
+
+    const accounts = await tx
+      .insert(users)
+      .values(demoUsers)
+      .onConflictDoUpdate({
+        target: users.email,
+        set: { name: sql`excluded.name`, role: sql`excluded.role` },
+      })
+      .returning({ id: users.id, email: users.email })
+    const sellerUserId = accounts.find((account) => account.email === demoSeller.userEmail)!.id
+
+    const [seller] = await tx
+      .insert(sellers)
+      .values({ name: demoSeller.name, userId: sellerUserId, active: true })
+      .onConflictDoUpdate({
+        target: sellers.userId,
+        set: { name: demoSeller.name, active: true },
+      })
+      .returning({ id: sellers.id })
+
+    const categoryRows = await tx
+      .insert(categories)
+      .values(
+        demoCategories.map((category, index) => ({
+          slug: category.slug,
+          name: category.name,
+          icon: categoryIcons[index],
+          sortOrder: index + 1,
+        })),
+      )
+      .onConflictDoUpdate({
+        target: categories.slug,
+        set: {
+          name: sql`excluded.name`,
+          sortOrder: sql`excluded.sort_order`,
+          icon: keepImage('icon', 'categories'),
+        },
+      })
+      .returning({ id: categories.id, slug: categories.slug })
+    const categoryId = new Map(categoryRows.map((row) => [row.slug, row.id]))
+
+    const row = (item: Omit<DemoItem, 'stock'>, imageKey: string | null) => ({
+      gameServerId: gameServer!.id,
+      sellerId: seller!.id,
+      categoryId: categoryId.get(item.categorySlug)!,
+      name: item.name,
+      slug: item.slug,
+      quality: item.quality,
+      level: item.level,
+      attributes: item.attributes,
+      saleUnit: item.saleUnit,
+      priceCents: item.priceCents,
+      imageKey,
+      active: item.active,
+      rankingPosition: item.rankingPosition,
+    })
+    const updateItem = {
+      kind: sql`excluded.kind`,
+      sellerId: sql`excluded.seller_id`,
+      categoryId: sql`excluded.category_id`,
+      name: sql`excluded.name`,
+      quality: sql`excluded.quality`,
+      level: sql`excluded.level`,
+      attributes: sql`excluded.attributes`,
+      saleUnit: sql`excluded.sale_unit`,
+      priceCents: sql`excluded.price_cents`,
+      stock: sql`excluded.stock`,
+      imageKey: keepImage('image_key', 'items'),
+      active: sql`excluded.active`,
+      rankingPosition: sql`excluded.ranking_position`,
+    }
+
+    const itemRows = await tx
+      .insert(items)
+      .values(
+        demoItems.map((item, index) => ({
+          ...row(item, itemImages[index]!),
+          kind: 'item' as const,
+          stock: item.stock,
+        })),
+      )
+      .onConflictDoUpdate({ target: [items.gameServerId, items.slug], set: updateItem })
+      .returning({ id: items.id, slug: items.slug })
+    const itemId = new Map(itemRows.map((item) => [item.slug, item.id]))
+
+    const [kit] = await tx
+      .insert(items)
+      .values({ ...row(demoKit, itemImages.at(-1)!), kind: 'kit', stock: 0 })
+      .onConflictDoUpdate({ target: [items.gameServerId, items.slug], set: updateItem })
+      .returning({ id: items.id })
+
+    const pieceIds = demoKit.pieces.map((piece) => itemId.get(piece.slug)!)
+    await tx
+      .delete(kitPieces)
+      .where(and(eq(kitPieces.kitId, kit!.id), notInArray(kitPieces.pieceId, pieceIds)))
+    await tx
+      .insert(kitPieces)
+      .values(
+        demoKit.pieces.map((piece, index) => ({
+          kitId: kit!.id,
+          pieceId: pieceIds[index]!,
+          gameServerId: gameServer!.id,
+          role: piece.role,
+          sortOrder: index,
+        })),
+      )
+      .onConflictDoUpdate({
+        target: [kitPieces.kitId, kitPieces.pieceId],
+        set: { role: sql`excluded.role`, sortOrder: sql`excluded.sort_order` },
+      })
+
+    await tx
+      .insert(settings)
+      .values({ id: 1, ...demoSettings })
+      .onConflictDoUpdate({ target: settings.id, set: demoSettings })
+
+    return {
+      categories: categoryRows.length,
+      items: itemRows.length,
+      kits: 1,
+      users: accounts.length,
+    }
+  })
+}

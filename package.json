@@ -23,6 +23,7 @@
     "db:down": "docker compose down",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "tsx --env-file-if-exists=.env --conditions=react-server scripts/migrate.ts",
+    "seed": "tsx --env-file-if-exists=.env --conditions=react-server scripts/seed.ts",
     "storage:setup": "tsx --env-file-if-exists=.env --conditions=react-server scripts/storage-setup.ts"
   },
   "dependencies": {

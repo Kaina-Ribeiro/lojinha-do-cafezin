@@ -16,6 +16,7 @@ pnpm install
 cp .env.example .env   # local defaults, no secrets
 pnpm db:up             # Postgres on 127.0.0.1:5435, image storage on 127.0.0.1:9435
 pnpm db:migrate
+pnpm seed              # demo data of the prototype (safe to run again)
 pnpm dev               # http://localhost:3000
 ```
 
@@ -37,7 +38,7 @@ pnpm dev               # http://localhost:3000
 | `pnpm e2e`                          | Build, boot on an empty database, Playwright smoke at 375 and 1440 px         |
 | `pnpm check`                        | lint + typecheck + format check + tests: run it before every push             |
 | `pnpm format` · `pnpm format:check` | Prettier: fix · check                                                         |
-| `pnpm seed`                         | Demo data (arrives with task 1.3)                                             |
+| `pnpm seed`                         | Demo data of the prototype; safe to run again, refused in production          |
 
 The first `pnpm e2e` needs the browser once: `pnpm exec playwright install chromium`.
 

@@ -459,3 +459,57 @@ command arguments needed, so it also runs as a GitHub Actions service).
   image is rendered.
 - **6.1:** Cubeship has no object storage yet; set the `S3_*` variables on itodev before that
   deploy (outside `local` they are required).
+
+---
+
+# Phase 1 · Part 3: Seed (task 1.3)
+
+**Goal:** one command, `pnpm seed`, that fills an empty migrated database with the demo data of
+the approved prototype and can run again without duplicating anything, so the screens of 1.4 to
+1.6 have the prototype's items to show.
+
+**Decided (brief of 2026-12-02):**
+
+- The data lives in typed files in `src/features/demo/domain/` (pure, no database), so later
+  tasks and tests read the same list; `src/features/demo/server/seed.ts` writes it and
+  `scripts/seed.ts` runs it.
+- Every row is an upsert on its natural key (game server slug, category slug, item slug inside
+  the game server, kit + piece, e-mail, `settings.id = 1`): re-running restores the demo values
+  and never adds a row. An image is uploaded through `saveImage` only when its row has none yet,
+  so re-running does not fill the storage with copies.
+- The seed refuses to run when `APP_ENV=production`.
+- No login yet: the three accounts are `users` rows with their role only. The e-mail-and-password
+  demo login needs Better Auth and moves to task 2.2.
+- **Correction of the plan (answer A, 2026-12-02):** the prototype shows 24 cards ("24 itens à
+  venda") and one of them is the kit, so the seed has 23 active items + the kit. The kit's Arma is
+  the showcase item "Super Faca do Bakufu" (R$ 30,00, Resta 1), which is sold alone with the same
+  stock (decision 45); only the Roupa and the Chapéu are new inactive items (R$ 30,00, stock 1,
+  category "Roupas"). The kit still shows "Separado R$ 90,00" and "Resta 1".
+
+## Status
+
+| Step                                                                                   | Status |
+| -------------------------------------------------------------------------------------- | ------ |
+| 1 Demo data files (game server, seller, 10 categories, 23 items, kit, settings, users) | ✅     |
+| 2 Integration test: counts, kit stock and price, settings, users, run twice            | ✅     |
+| 3 `seedDemo()` with upserts and images, production guard, `pnpm seed`                  | ✅     |
+| 4 `pnpm check`, `pnpm e2e`, `pnpm seed` twice on an empty database                     | ✅     |
+| 5 Docs (README, ARCHITECTURE, CLAUDE.md, plan and dia 0) and PR                        | ✅     |
+
+## Tests (written first)
+
+- Unit (`demo-data.test.ts`): slugs are unique and URL-safe; every item points at an existing
+  category and image; the kit pieces exist; `assertCanSeed('production')` throws.
+- Integration (`seed.int.test.ts`, real Postgres and storage): on an empty database the seed
+  writes 1 game server, 1 seller linked to Neru's account, 10 categories (9 with an icon), 23
+  active items + 1 kit + 2 inactive pieces, 3 kit pieces, 1 `settings` row with the agreed values
+  and 3 users with one role each; `findItemBySlug` for the kit returns `availableStock` 1 and
+  `separatePriceCents` 9000; selling the Super Faca alone (stock 0) leaves the kit sold out;
+  running the seed twice leaves every row count and every image key unchanged.
+
+## Notes for later tasks
+
+- **2.2:** add the e-mail-and-password demo login (only with `DEMO_MODE=1`, never in production)
+  for the three seed accounts, with the passwords in `.env.example`.
+- **6.1:** the seed reads the item art from `prototipo/imagens/`, which the Docker image does not
+  carry. Seeding itodev needs either those files in the image or a run from a checkout.
