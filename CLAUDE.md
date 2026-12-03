@@ -54,6 +54,8 @@ Rules for AI coding sessions in this repository. Details: [README.md](README.md)
 - itodev (Cubeship, `docs/ITODEV.md`): `lojinha-do-cafezin/itodev/web`. Re-seed = redeploy: with
   `SEED_ON_BOOT=1` the server writes the demo seed on every start (refused in production), so
   stock and settings changed there go back to the seed's.
+- Delivery time and hours: numbers in `settings` (`deliveryMinutes`, `opensAtHour`, `closesAtHour`). The
+  sentences, "send by" and "late" come only from `src/features/settings/domain/store-hours.ts`.
 - Legal pages: Markdown of `settings` (`termsText`, `refundText`, `privacyText`), drawn only through
   `parseLegalText()` (`src/features/legal/domain/legal-text.ts`), never as HTML. Paths and titles:
   `legalPages` (`domain/legal-pages.ts`).

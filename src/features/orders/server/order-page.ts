@@ -8,6 +8,7 @@ import { AccessError, canSeeOrder } from '@/features/auth/domain/access'
 import type { User } from '@/features/auth/domain/account'
 import type { ItemPage } from '@/features/catalog/server/item-page'
 import { imageUrl } from '@/features/media/server/images'
+import { deliveryTimeText, offHoursNotice } from '@/features/settings/domain/store-hours'
 import { getSettings } from '@/features/settings/server/queries'
 import { authorOf, type ChatMessage, type MessageAuthor } from '../domain/messages'
 import type { OrderStatus } from '../domain/order-status'
@@ -98,11 +99,11 @@ export async function getOrderPage(user: User | null, number: number): Promise<O
     shippedAt: iso(row.shippedAt),
     deliveredAt: iso(row.deliveredAt),
     messages,
-    deliveryTimeText: settings?.deliveryTimeText ?? '',
+    deliveryTimeText: settings ? deliveryTimeText(settings) : '',
     chatHours: settings && {
       opensAtHour: settings.opensAtHour,
       closesAtHour: settings.closesAtHour,
-      notice: settings.offHoursNotice,
+      notice: offHoursNotice(settings),
     },
     now: new Date().toISOString(),
   }

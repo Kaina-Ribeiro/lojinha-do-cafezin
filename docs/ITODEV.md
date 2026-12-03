@@ -50,15 +50,17 @@ Not set yet, see [Passo a passo do Gabriel](#passo-a-passo-do-gabriel-antes-do-p
 
 ## Passo a passo do Gabriel (antes do primeiro deploy)
 
-**Em uma frase:** você cola 2 senhas no Cubeship, liga o Cubeship ao GitHub e clica em **Deploy**. Leva uns 10 minutos e é uma vez só.
+**Mudou desde 02/12:** em vez de criar um token do GitHub, você só libera este repositório no GitHub App que o Cubeship já usa. O Cubeship mostra a URL do repositório a quem abre o app, e o token ficaria visível nela.
+
+**Em uma frase:** você cola 2 senhas no Cubeship, libera 1 repositório no GitHub e clica em **Deploy**. Leva uns 10 minutos e é uma vez só.
 
 O Cubeship é o painel que coloca os sites no ar no nosso servidor. Os nomes dos botões estão em inglês porque a tela é em inglês.
 
-| O que                | Para que serve                                                                      | Onde criar            | Onde colar                      |
-| -------------------- | ----------------------------------------------------------------------------------- | --------------------- | ------------------------------- |
-| `BETTER_AUTH_SECRET` | Assina o cookie de quem entrou, para ninguém falsificar. Sem ele o site não sobe    | No seu computador (A) | Cubeship, app `web` (B)         |
-| `DEMO_PASSWORD`      | É a senha das 3 contas de teste (dona, Neru e comprador). Sem ela, elas não entram  | Você inventa (A)      | Cubeship, app `web` (B)         |
-| Acesso ao GitHub     | Deixa o Cubeship ler o código deste repositório, que é privado. Só leitura, só este | Cubeship e GitHub (C) | Em lugar nenhum: são só cliques |
+| O que                | Para que serve                                                                     | Onde criar                   | Onde colar                      |
+| -------------------- | ---------------------------------------------------------------------------------- | ---------------------------- | ------------------------------- |
+| `BETTER_AUTH_SECRET` | Assina o cookie de quem entrou, para ninguém falsificar. Sem ele o site não sobe   | No seu computador (A)        | Cubeship, app `web` (B)         |
+| `DEMO_PASSWORD`      | É a senha das 3 contas de teste (dona, Neru e comprador). Sem ela, elas não entram | Você inventa (A)             | Cubeship, app `web` (B)         |
+| Acesso ao GitHub     | Deixa o Cubeship ler o código deste repositório, que é privado. Só leitura         | Já existe, falta liberar (C) | Em lugar nenhum: são só cliques |
 
 ⚠️ As duas senhas são segredos: não mande em chat e não coloque no GitHub. Guarde a `DEMO_PASSWORD`, porque você vai usá-la para testar o site.
 
@@ -78,18 +80,23 @@ O Cubeship é o painel que coloca os sites no ar no nosso servidor. Os nomes dos
 1. Abra <https://13-140-33-41.sslip.io> e entre com o seu usuário.
 2. No menu da esquerda, clique em **Projects**, depois em `lojinha-do-cafezin`, no ambiente `itodev` e no app `web`. ⚠️ Não é o ambiente `production`, que está vazio.
 3. Clique na aba **Environment** e em **Add variable**.
-4. Em **Name**, escreva `BETTER_AUTH_SECRET`. Em **Value**, cole o texto embaralhado. Salve.
-5. Clique de novo em **Add variable**: em **Name**, `DEMO_PASSWORD`; em **Value**, a senha que você inventou. Salve.
+4. Em **Name**, escreva `BETTER_AUTH_SECRET`. Em **Value**, cole o texto embaralhado. Clique em **Save**.
+5. Clique de novo em **Add variable**: em **Name**, `DEMO_PASSWORD`; em **Value**, a senha que você inventou. Clique em **Save**.
 
-### C · Deixar o Cubeship ler o código
+### C · Liberar o repositório para o Cubeship
+
+O Cubeship já tem um GitHub App, que você criou em 28/10. **Não crie outro:** trocar o App derruba a conexão que existe hoje.
 
 1. No menu da esquerda do Cubeship, clique em **Git Providers**.
-2. Na linha **GitHub**, clique em **Connect GitHub**. Abre uma aba do GitHub.
-3. Se o GitHub pedir um nome para o app, deixe o que já vem e confirme no botão verde (**Create GitHub App**).
-4. Na tela de instalar, escolha a conta `Kaina-Ribeiro`.
-5. ⚠️ **Marque "Only select repositories" e escolha só `lojinha-do-cafezin`.** Não deixe "All repositories": com essa opção, uma mudança na `main` do `geek-store` iria sozinha para a produção do checkpoint-geek.
-6. Confira que a permissão pedida é só de leitura (**Read access to code and metadata**) e confirme (**Install**).
-7. O GitHub volta para o Cubeship. Em **Git Providers**, a linha **GitHub** deve mostrar a sua conta como conectada.
+2. Na linha **GitHub**, clique em **Configure on GitHub**. Se aparecer **Connect GitHub** no lugar, a conexão caiu: clique nele. Se o GitHub pedir para **criar** um App, pare e me avise.
+3. Se o GitHub perguntar a conta, escolha `Kaina-Ribeiro`.
+4. Em **Repository access**, deixe marcado **Only select repositories**, clique em **Select repositories** e escolha `lojinha-do-cafezin`. Se já houver outros na lista, não tire nenhum.
+
+   > ⚠️ **Nunca marque "All repositories".** Com ela, uma mudança na `main` do `geek-store` vai sozinha para a produção do checkpoint-geek.
+
+5. Confira em **Permissions** que aparece só leitura: **Read access to code and metadata**. Se pedir algo além disso, pare e me avise.
+6. Clique em **Save** (ou **Install**, se a conexão tinha caído).
+7. **Confira depois:** abra <https://github.com/settings/installations>, clique em **Configure** no app do Cubeship e veja se está em **Only select repositories**, com `lojinha-do-cafezin` na lista.
 
 ### D · Colocar no ar
 
@@ -97,24 +104,33 @@ O Cubeship é o painel que coloca os sites no ar no nosso servidor. Os nomes dos
 2. Abra <https://lojinha-itodev.13-140-33-41.sslip.io>. Deve aparecer a loja, com os itens e as imagens.
 3. Entre em <https://lojinha-itodev.13-140-33-41.sslip.io/entrar> com `comprador@lojinha.test` e a `DEMO_PASSWORD`.
 
-Daqui em diante, cada mudança que entra na `release/v0.1` vai sozinha para o itodev.
-
-| Se aparecer                                          | O que é                                                                           |
-| ---------------------------------------------------- | --------------------------------------------------------------------------------- |
-| O deploy falha com "Repository not found"            | O passo C não terminou, ou o repositório escolhido não foi o `lojinha-do-cafezin` |
-| O log do `web` diz "BETTER_AUTH_SECRET: is required" | Faltou o passo B.4, ou o nome foi escrito diferente                               |
-| A conta de teste não entra                           | Faltou a `DEMO_PASSWORD` (B.5), ou ela mudou sem um novo **Deploy** depois        |
+| Se aparecer                                          | O que é                                                                    |
+| ---------------------------------------------------- | -------------------------------------------------------------------------- |
+| O deploy falha com "Repository not found"            | O passo C não terminou, ou faltou escolher o `lojinha-do-cafezin`          |
+| O log do `web` diz "BETTER_AUTH_SECRET: is required" | Faltou o passo B.4, ou o nome foi escrito diferente                        |
+| A conta de teste não entra                           | Faltou a `DEMO_PASSWORD` (B.5), ou ela mudou sem um novo **Deploy** depois |
 
 Os logins do Discord e do Google são opcionais no itodev e ficam para depois: [LOGIN-SETUP.md](LOGIN-SETUP.md).
 
-⚠️ Os nomes dos botões vieram do código aberto do Cubeship e podem mudar um pouco: ninguém abriu essas telas logado para conferir.
+<details>
+<summary>Alternativa: token na URL do repositório (não recomendado)</summary>
 
-### Why not a token in the repository URL
+⚠️ **O token fica visível** para qualquer pessoa ou sessão de IA que abra ou liste os apps deste Cubeship, que é dividido com outros projetos. Ninguém testou este caminho.
 
-Cubeship stores the URL as plain text and returns it in every API answer about the app, so a token there
-would show up to anyone, and to any AI session, that lists the apps. With the GitHub App, Cubeship makes
-a short-lived read-only credential for each build and never puts it in a URL
-([their docs](https://cubeship.dev/docs/settings/github)).
+1. Em <https://github.com/settings/personal-access-tokens/new>, crie um token com **Only select repositories** → `lojinha-do-cafezin` e, em **Repository permissions**, **Contents: Read-only**. Nada além disso.
+2. No app `web`, na aba **Build**, troque a URL do repositório por `https://x-access-token:SEU_TOKEN@github.com/Kaina-Ribeiro/lojinha-do-cafezin`.
+3. Anote a data em que o token vence: depois dela, o deploy para de funcionar.
+
+</details>
+
+### What was checked, and what was not
+
+Read on 2026-12-03 in Cubeship's audit log and public source (`cubeshipd/cubeship`, which can be newer than the installed version):
+
+- ✅ **A GitHub App exists.** It was registered and connected from the dashboard on 2026-10-28, still answered on 2026-11-10, and the log shows no disconnection.
+- ✅ **Permissions.** The App is created with `contents: read` and `metadata: read`, plus the `push` event. Step C.5 confirms it on the real one.
+- ✅ **Other apps.** Adding a repository to the same App changes nothing for npac, comanda and checkpoint-geek. Registering a **new** App breaks the existing connection.
+- ⏳ **Not confirmed:** which account it is connected to and which repositories it has today (no read-only tool shows it), and the button names, which nobody checked logged in.
 
 ## The image bucket is not public
 
@@ -146,8 +162,11 @@ needs data that survives a deploy.
 
 - **Today (manual):** `deploy_app lojinha-do-cafezin/itodev/web` builds the app's stored `ref`
   (`release/v0.1`) and swaps the container after `/api/health` passes.
-- **After the GitHub App is connected:** Cubeship also deploys on every push to `release/v0.1`, and each
-  deploy re-seeds (see above).
+- **Deploy on push is off**, on purpose: many PRs land every day, each build weighs on a server that also
+  runs other projects' production, and every deploy re-seeds. The app has `ignore_paths: ["**"]`, so Cubeship
+  skips every push (the deployment list says `skipped`: "no watched path changed"). A manual deploy ignores
+  it. To turn it on, send `ignore_paths: []` with `update_app`. ⚠️ Cubeship does not return this field, so
+  check the first push after step C: it must be `skipped`.
 - **Later (release-kit):** wiring the automatic deploy needs Gabriel's yes (API key, repo
   variables and secret); the steps are in the 6.1 entry of `docs/plans/site-v1.md`.
 
