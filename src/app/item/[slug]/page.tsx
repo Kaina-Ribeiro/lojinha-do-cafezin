@@ -6,7 +6,6 @@ import { ItemDetail } from '@/features/catalog/components/ItemDetail'
 import { itemSummary } from '@/features/catalog/domain/item-page'
 import { getItemPage, getMoreItems } from '@/features/catalog/server/item-page'
 import { getCurrentGameServer } from '@/features/game-servers/server/queries'
-import { deliveryTimeText } from '@/features/settings/domain/store-hours'
 import { getSettings } from '@/features/settings/server/queries'
 
 /** Title and description from the item's own data. */
@@ -26,11 +25,5 @@ export default async function ItemRoute({ params }: PageProps<'/item/[slug]'>) {
   const item = gameServer && (await getItemPage(gameServer.id, 'item', slug))
   if (!item) notFound()
   const more = await getMoreItems(gameServer.id, item)
-  return (
-    <ItemDetail
-      item={item}
-      more={more}
-      deliveryTimeText={settings ? deliveryTimeText(settings) : ''}
-    />
-  )
+  return <ItemDetail item={item} more={more} deliveryTimeText={settings?.deliveryTimeText ?? ''} />
 }

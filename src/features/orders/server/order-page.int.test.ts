@@ -69,8 +69,7 @@ describe('getOrderPage', () => {
         expect.objectContaining({ author: 'system', text: 'Enviado no correio do jogo' }),
         expect.objectContaining({ author: 'seller', mine: false, text: 'Confere aí?' }),
       ],
-      deliveryTimeText:
-        'Entrega em até 30 minutos, das 9h às 23h. Fora desse horário, a partir das 9h.',
+      deliveryTimeText: demoSettings.deliveryTimeText,
       chatHours: { opensAtHour: 9, closesAtHour: 23, notice: 'Respondemos a partir das 9h' },
       now: expect.any(String),
     })

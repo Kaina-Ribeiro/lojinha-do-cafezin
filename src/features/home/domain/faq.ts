@@ -1,6 +1,6 @@
 // The home's frequently asked questions, with the words of Main.dc.html. The artboard's delivery
 // answer is a placeholder ("Normalmente em até [PRAZO], das [HORÁRIO]…"); the store's own text,
-// `deliveryTimeText(settings)`, answers it instead [proposal, listed in the PR of task 1.5].
+// `settings.deliveryTimeText`, answers it instead [proposal, listed in the PR of task 1.5].
 
 /** One question and its answer. */
 export type FaqEntry = { question: string; answer: string }

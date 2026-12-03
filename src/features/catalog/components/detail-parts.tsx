@@ -220,7 +220,7 @@ function SellerAvatar({ name, large = false }: { name: string; large?: boolean }
   )
 }
 
-/** "Como você recebe"; the delivery time is the store's own (`deliveryTimeText(settings)`). */
+/** "Como você recebe"; the delivery time is the store's own (`settings.deliveryTimeText`). */
 export function HowYouReceive({
   deliveryTimeText,
   className,

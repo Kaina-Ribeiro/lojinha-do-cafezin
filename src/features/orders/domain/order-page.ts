@@ -25,7 +25,7 @@ export type ProgressStep = { title: string; note: string; state: 'done' | 'now' 
 
 /**
  * The three steps of a paid order, or null for one that is not on this way: not paid, cancelled or
- * without stock. `deliveryTimeText` is the store's own (`deliveryTimeText(settings)`).
+ * without stock. `deliveryTimeText` is the store's own (`settings`).
  */
 export function progressOf(
   order: {

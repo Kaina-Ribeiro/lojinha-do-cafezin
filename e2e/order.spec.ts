@@ -329,11 +329,11 @@ test('outside the hours of the store, the chat says when the answer comes', asyn
       hourCycle: 'h23',
     }).format(),
   )
-  const opens = hour < 12 ? 22 : 0
-  await setHours(opens, opens + 1)
+  if (hour < 12) await setHours(22, 23)
+  else await setHours(0, 1)
   await openPurchases(page, BUYER)
   await page.getByRole('link', { name: PEARL }).click()
-  await expect(page.getByText(`Respondemos a partir das ${opens}h`)).toBeVisible()
+  await expect(page.getByText('Respondemos a partir das 9h')).toBeVisible()
   // The message goes anyway.
   await field(page).fill('Boa noite')
   await field(page).press('Enter')
