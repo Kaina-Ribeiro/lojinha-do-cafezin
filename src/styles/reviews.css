@@ -260,6 +260,10 @@
 .pd-star:active > span {
   transform: scale(0.92);
 }
+/* The square draws the focus of its radio, which is not seen. */
+.pd-star input {
+  opacity: 0;
+}
 .pd-star:has(input:focus-visible) {
   outline: 3px solid var(--focus);
   outline-offset: -2px;

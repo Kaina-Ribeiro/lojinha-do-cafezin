@@ -92,7 +92,8 @@ test('the fields of the login, the checkout, the chat and the review have one ri
     .getByRole('link', { name: /Entregue/ })
     .first()
     .click()
-  await page.getByRole('button', { name: 'Avaliar o item' }).click()
+  // With the keyboard: after a touch, a star shows no ring.
+  await page.getByRole('button', { name: 'Avaliar o item' }).press('Enter')
   await expectOneRing(page.getByRole('radio', { name: '4 estrelas' }), 'pd-star')
   await expectOneRing(page.getByLabel('Comentário'), 'pd-rta')
 })

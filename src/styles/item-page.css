@@ -1138,3 +1138,10 @@
 .q-ep {
   --qp: #8a3f06;
 }
+
+/* No word alone on the last line. */
+.it-aviso span,
+.it-steps strong,
+.it-buy li {
+  text-wrap: balance;
+}

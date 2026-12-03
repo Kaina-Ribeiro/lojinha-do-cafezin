@@ -1352,3 +1352,11 @@ button.pd-view-ph.is-real {
   height: auto;
   background: #ffffff center / 100% 100% no-repeat;
 }
+
+/* No word alone on the last line. */
+.pd-head .fl-lead,
+.pd-stx strong,
+.pd-ok p > *,
+.pd-evt strong {
+  text-wrap: balance;
+}
