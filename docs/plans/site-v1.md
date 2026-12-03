@@ -40,8 +40,8 @@
 | 3 | 3.1 Checklist do Gabriel: termos do Mercado Pago lidos e conta sandbox | ⏳ |
 | 3 | 3.2 Tabela `orders`, estados e `transitionOrder` | ✅ |
 | 3 | 3.3 Checkout (nick 2×, nível 20, termos, quantidade), reserva de estoque e expiração que devolve o estoque | ✅ |
-| 3 | 3.4 Pix do Mercado Pago, resto da tela do Pix, webhook idempotente, `/api/cron` | ⏳ |
-| 4 | 4.1 Tabela `messages`, API do chat e mensagens de sistema | ⏳ |
+| 3 | 3.4 Pix do Mercado Pago, resto da tela do Pix, webhook idempotente, `/api/cron` | ⏳ fica por último: o Gabriel adiou em 2026-12-03 ("deixa o mercado pago por ultimo"). Até lá não há provedor de teste: os pedidos pagos vêm do seed da demo e dos testes |
+| 4 | 4.1 Tabela `messages`, API do chat e mensagens de sistema | ✅ |
 | 4 | 4.2 Tela do Pedido com chat e "Confirmar que recebi"; Minhas compras | ⏳ |
 | 4 | 4.3 Painel da vendedora e da dona (um painel só) | ⏳ |
 | 4 | 4.4 Aviso no Discord da Neru quando o pedido fica pago | ⏳ |
@@ -129,11 +129,12 @@ Os nomes que as outras fases usam são estes (em inglês, decisão 28); não mud
 | `src/features/auth/server/session.ts` | `getCurrentUser(): Promise<User \| null>` · `requireRole(user: User \| null, roles: readonly Role[]): User` (lança `AccessError` 401/403) · `answerAccessError(error, path): never` (a resposta de uma página ou ação: 401 vai para o login e volta, 403 vira a página 404) | sessão do comprador, da vendedora e da dona (Better Auth por baixo) |
 | `src/features/auth/domain/access.ts` | `isOwner(user)`, `isSellerOfItem(user, item)`, `isSellerOfOrder(user, order)`, `isBuyerOfOrder(user, order)`, `canSeeOrder`, `canSeeBuyerEmail`, `canEditItem`, `canEditNick`, `canMarkShipped`, `canMarkDelivered`, `canReviewOrder` e as listas `rolesThat` | funções puras de acesso, usadas por toda rota e ação do servidor |
 | `src/features/media/server/images.ts` | `saveImage(file): Promise<{ key, width, height }>` · `imageUrl(key, size)` | envia para o armazenamento S3 e gera as miniaturas com sharp |
-| `src/features/orders/domain/order-status.ts` · `src/features/orders/server/transition.ts` | `type OrderStatus = 'awaiting_payment' \| 'paid' \| 'paid_out_of_stock' \| 'shipped' \| 'delivered' \| 'expired' \| 'cancelled'` · `transitionOrder(orderId: number, from: OrderStatus, to: OrderStatus, extra?: OrderChanges, tx?: Transaction): Promise<boolean>` (UPDATE condicional; `true` se mudou; `extra` são só as colunas do pagamento e as datas; grava a data do passo; a mensagem de sistema entra na 4.1, com a tabela `messages`) | base de `order-moves.ts` da Checkpoint Geek |
+| `src/features/orders/domain/order-status.ts` · `src/features/orders/server/transition.ts` | `type OrderStatus = 'awaiting_payment' \| 'paid' \| 'paid_out_of_stock' \| 'shipped' \| 'delivered' \| 'expired' \| 'cancelled'` · `transitionOrder(orderId: number, from: OrderStatus, to: OrderStatus, extra?: OrderChanges, tx?: Transaction): Promise<boolean>` (UPDATE condicional; `true` se mudou; `extra` são só as colunas do pagamento e as datas; grava a data do passo e, na mesma transação, a linha do passo no chat) | base de `order-moves.ts` da Checkpoint Geek |
 | `src/features/catalog/server/stock.ts` | `reserveStock(tx: Transaction, itemIds: readonly number[], quantity: number): Promise<boolean>` · `releaseStock(tx, itemIds, quantity): Promise<void>` | UPDATE `stock = stock - quantity WHERE stock >= quantity`, tudo ou nada na lista (`orders.stockItemIds`), com as linhas travadas na ordem do id; sempre dentro da transação de quem chama |
 | `src/features/payments/server/index.ts` | `createPixCharge(order): Promise<{ provider, providerPaymentId, qrCode, copyPasteCode, expiresAt }>` · `fetchPayment(providerPaymentId)` | a peça trocável do Pix (decisão 23). A única implementação na v1 é `features/payments/server/mercadopago.ts`, portada da Checkpoint Geek |
 | `src/features/notifications/server/notify-seller.ts` | `notifySeller(order): Promise<void>` | manda a mensagem no Discord da Neru (`DISCORD_WEBHOOK_PEDIDOS`); uma falha aqui nunca desfaz o pagamento |
-| `src/app/api/orders/[number]/messages/route.ts` | `GET ?after=<ISO>` → mensagens novas · `POST { text }` | o chat consulta a cada 4 s com a página aberta |
+| `src/app/api/orders/[number]/messages/route.ts` | `GET ?after=<id>` → `{ messages: ChatMessage[] }`, as que vieram depois daquele id, da mais antiga para a mais nova · `POST { text }` → 201 `{ message }` (400 texto inválido, 401 sem login, 403 quem não é do pedido ou outro site, 415 se não for JSON, 429 passou de 20 por minuto) | o chat consulta a cada 4 s com a página aberta. **O cursor é o id, não a hora** (mudou na 4.1): duas mensagens podem ter a mesma hora, ou aparecer fora da ordem da hora. Só o GET move o cursor, nunca a resposta do POST |
+| `src/features/orders/server/messages.ts` | `appendMessage(tx, orderId, { author, authorId?, text })` · `getMessages(user, number, after?)` · `sendMessage(user, number, text)` | o único lugar que grava em `messages`. `appendMessage` trava o pedido antes: assim os ids de um pedido saem na ordem em que as mensagens aparecem, e nenhuma se perde |
 | `src/app/api/cron/route.ts` | `POST` com `Authorization: Bearer <CRON_SECRET>` | expira Pix vencidos e marca como entregue o pedido enviado há 3 dias (decisão 50); também roda por uma rotina interna a cada 60 s (`src/instrumentation.ts`), segura em mais de uma cópia do app |
 | `src/app/api/health/route.ts` | `GET` → 200 `{ ok, db }` (503 sem banco) | "no ar e saudável" |
 ---
@@ -285,6 +286,12 @@ Os nomes que as outras fases usam são estes (em inglês, decisão 28); não mud
 - o texto tem de 1 a 1.000 caracteres;
 - limite de 20 mensagens por minuto por usuário (`rate-limit.ts`).
 - **Teste:** quem não é do pedido recebe 403 no GET e no POST.
+- **Feito na 4.1**, o que as próximas tarefas precisam saber:
+  - cada mensagem guarda como quem foi escrita (`author`: `buyer`, `seller`, `owner` ou `system`), porque o papel da conta pode mudar; quem comprou escreve sempre como `buyer`, mesmo sendo a dona;
+  - o limite de 20 por minuto é por pessoa, somando todos os pedidos;
+  - `lidaPeloOutroEm` (dia 0) não virou coluna: nenhuma tela mostra "lida". Se o painel (4.3) mostrar mensagens não lidas, ela nasce lá;
+  - o POST só aceita JSON vindo de uma página deste site (`src/lib/same-origin.ts`): toda rota nova que grava confere isso também;
+  - textos dos passos que não estão nas pranchetas [proposta]: "O Pix chegou depois do prazo e o item já tinha esgotado" (`paid_out_of_stock`) e "Pedido cancelado" (`cancelled`). "O prazo para pagar acabou" é da prancheta do Pix.
 
 **4.2 Telas** (pranchetas `Pedido`, `PedidoCelular`, `Compras`, `ComprasCelular`):
 - rotas `/pedido/[numero]` e `/minhas-compras`;

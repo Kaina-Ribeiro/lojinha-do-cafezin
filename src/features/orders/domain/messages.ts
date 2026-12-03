@@ -1,0 +1,56 @@
+// The chat of an order (pure): what may be written, who writes as whom, and the line each step of the
+// order leaves in it.
+import { isBuyerOfOrder, isSellerOfOrder } from '@/features/auth/domain/access'
+import type { Role } from '@/features/auth/domain/account'
+import type { OrderStatus } from './order-status'
+
+/** As whom a message was written; the same list as the `message_author` type in Postgres. */
+export type MessageAuthor = 'buyer' | 'seller' | 'owner' | 'system'
+
+/** One message, as the browser receives it. */
+export type ChatMessage = {
+  /** Grows along the chat of one order: what `GET ?after=` counts by. */
+  id: number
+  author: MessageAuthor
+  /** Written by the person who is reading. */
+  mine: boolean
+  text: string
+  /** ISO date, in UTC. */
+  createdAt: string
+}
+
+export const MAX_MESSAGE_LENGTH = 1000
+
+/** Something a person can see: not only spaces, invisible characters or controls. */
+const visible = /[^\p{C}\p{Z}]/u
+
+/** The text as it is stored, without the spaces at the ends, or null when it cannot be sent. */
+export function cleanMessage(typed: unknown): string | null {
+  if (typeof typed !== 'string') return null
+  const text = typed.trim()
+  // Postgres has no way to store a NUL in a text.
+  if (text.length > MAX_MESSAGE_LENGTH || text.includes('\0') || !visible.test(text)) return null
+  return text
+}
+
+/** As whom this person, who may see the order, writes in its chat. */
+export function authorOf(
+  user: { id: string; role: Role },
+  order: { buyerId: string; sellerUserId: string | null },
+): Exclude<MessageAuthor, 'system'> {
+  if (isBuyerOfOrder(user, order)) return 'buyer'
+  return isSellerOfOrder(user, order) ? 'seller' : 'owner'
+}
+
+/**
+ * The line each step leaves in the chat. The first three and the expiry are the prototype's words
+ * (`Pedido` and `Pix` artboards); the other two are proposals.
+ */
+export const stepTexts: Record<Exclude<OrderStatus, 'awaiting_payment'>, string> = {
+  paid: 'Pix aprovado',
+  shipped: 'Enviado no correio do jogo',
+  delivered: 'Entregue',
+  expired: 'O prazo para pagar acabou',
+  paid_out_of_stock: 'O Pix chegou depois do prazo e o item já tinha esgotado',
+  cancelled: 'Pedido cancelado',
+}

@@ -33,11 +33,11 @@ src/
 │   (domain/access.ts), the login and logout actions, the return path (domain/return-path.ts) and
 │   the login page;
 │   orders → the order states and transitionOrder(), createOrder(), the expiry (server/expire.ts),
-│   the checkout and the order's Pix page;
+│   the chat (server/messages.ts, server/chat.ts), the checkout and the order's Pix page;
 │   settings → getSettings(); shell → site header, footer, theme button, theme script and the
 │   body of the 404 and error pages)
 ├─ db/                  Drizzle client (client.ts), schema/ (one file per table), migrations/
-├─ lib/                 SHARED AND SMALL: env, money, rate-limit, health, security-headers
+├─ lib/                 SHARED AND SMALL: env, money, rate-limit, same-origin, health, security-headers
 │  └─ ui/               presentational pieces two features draw: price, slot, stock, quantity, steps, icons
 ├─ styles/              GLOBAL CSS: tokens.css (generated), then one file per prototype component
 ├─ test/                test helpers (vitest setup, throwaway database URLs)
@@ -146,7 +146,7 @@ Table `orders` (`src/db/schema/orders.ts`), states and arrows in
 `src/features/orders/domain/order-status.ts`, moves in `server/transition.ts`.
 
 - **One way to change state:** `transitionOrder(id, from, to, extra?, tx?)` is one
-  `UPDATE … WHERE id = … AND status = from`. Two calls at the same time never both get `true`: the
+  `UPDATE … WHERE id = … AND status = from`, plus the step's line in the chat. Two calls at the same time never both get `true`: the
   second waits for the row and no longer finds it in `from`. `false` means nothing was written: no
   such arrow, too late, or no such order.
 - **Copies:** name, price, image and game server of the item, so an old order never changes.
@@ -183,6 +183,28 @@ Without `settings.termsVersion` nobody can buy: the order has to say which terms
 
 **Lock order**, for any new code that touches these rows: the buyer, then the order, then the items in
 id order (`reserveStock` and `releaseStock` already do the last part).
+
+### Chat
+
+Table `messages`, rules in `domain/messages.ts`, reads and writes in `server/messages.ts`, answers of
+`GET` and `POST /api/orders/<number>/messages` in `server/chat.ts`. The page asks every few seconds for
+what came after the last message it has; there is no open connection.
+
+- **The cursor is the message's id, not its time.** Two messages can have the same time, and a
+  transaction that began first can end last. An id alone is not enough either: ids are handed out
+  before the commit. So `appendMessage(tx, orderId, …)`, the only insert, locks the order's row first
+  and keeps it until the transaction ends. The messages of one order are written one at a time, their
+  ids grow in the order in which they become visible, and "everything after id N" neither skips nor
+  repeats one. Only `GET` moves the cursor: the answer of a `POST` may come with an id above a message
+  the page has not seen yet.
+- **Steps of the order:** `transitionOrder` writes the step's line (`stepTexts`, author `system`) in the
+  same transaction and only when it moved the order, so each step appears once.
+- **Who writes:** the order's buyer, its seller and the owner (`canSeeOrder`); anybody else gets a 403.
+  The message keeps as whom it was written (`authorOf`), never the person's e-mail or id in the answer.
+- **Text:** 1 to 1,000 characters, trimmed, stored and shown as plain text. 20 messages per minute per
+  person, over all orders.
+- **Other sites:** the `POST` accepts only JSON from a page of this site (`src/lib/same-origin.ts`). Next.js
+  checks that for server actions, not for route handlers.
 
 ### Expiry
 
@@ -312,9 +334,11 @@ Server actions and route handlers are public endpoints, whoever the page was mea
    the order) with `requireRole` or a rule of `features/auth/domain/access.ts` (see "Roles and
    access"). A redirect in `proxy.ts` is never the only check.
 3. **Validate** every input with Zod, including ids from the URL.
-4. **Rate limit** public endpoints: declare a `RateLimit` constant in the feature and call
+4. **Check the origin** in a route handler that writes: `isSameOrigin(request)` (`@/lib/same-origin`).
+   Server actions already do it.
+5. **Rate limit** public endpoints: declare a `RateLimit` constant in the feature and call
    `hit(limit, await clientIp())` from `@/lib/rate-limit`.
-5. **Return only the columns needed**: select explicit columns; never send a whole row that
+6. **Return only the columns needed**: select explicit columns; never send a whole row that
    carries an e-mail or a token.
 
 ## Security baseline

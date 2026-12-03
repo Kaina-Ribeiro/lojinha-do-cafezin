@@ -1,12 +1,13 @@
 // Integration tests of transitionOrder against the real Postgres: every pair of states, late and
 // repeated calls, and two calls at the same time.
-import { eq } from 'drizzle-orm'
+import { asc, eq } from 'drizzle-orm'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { db } from '@/db/client'
-import { orders } from '@/db/schema'
+import { messages, orders } from '@/db/schema'
 import { createCatalogBase, createItem, resetCatalog } from '@/test/catalog'
 import { createBuyer, createOrder, type NewOrder } from '@/test/orders'
 import { race } from '@/test/race'
+import { stepTexts } from '../domain/messages'
 import { canMove, orderStatuses, type OrderStatus } from '../domain/order-status'
 import { transitionOrder } from './transition'
 
@@ -20,6 +21,17 @@ async function newOrder(status: OrderStatus, values: Partial<NewOrder> = {}) {
 async function read(id: number) {
   const [row] = await db.select().from(orders).where(eq(orders.id, id))
   return row!
+}
+
+/** The lines the steps left in the order's chat. */
+async function steps(orderId: number) {
+  const rows = await db
+    .select({ author: messages.author, authorId: messages.authorId, text: messages.text })
+    .from(messages)
+    .where(eq(messages.orderId, orderId))
+    .orderBy(asc(messages.id))
+  expect(rows.every((row) => row.author === 'system' && row.authorId === null)).toBe(true)
+  return rows.map((row) => row.text)
 }
 
 const pairs = orderStatuses.flatMap((from) => orderStatuses.map((to) => [from, to] as const))
@@ -37,8 +49,38 @@ describe('every pair of states', () => {
       const order = await newOrder(from)
       expect(await transitionOrder(order.id, from, to, { qrCode: 'other' })).toBe(false)
       expect(await read(order.id)).toEqual(order)
+      expect(await steps(order.id)).toEqual([])
     },
   )
+})
+
+describe('the line of each step in the chat', () => {
+  it('follows the order, with the words of the screen', async () => {
+    const { id } = await newOrder('awaiting_payment')
+    await transitionOrder(id, 'awaiting_payment', 'paid')
+    await transitionOrder(id, 'paid', 'shipped')
+    await transitionOrder(id, 'shipped', 'delivered')
+    expect(await steps(id)).toEqual(['Pix aprovado', 'Enviado no correio do jogo', 'Entregue'])
+  })
+
+  it.each([
+    ['awaiting_payment', 'expired', 'O prazo para pagar acabou'],
+    ['expired', 'paid_out_of_stock', 'O Pix chegou depois do prazo e o item já tinha esgotado'],
+    ['shipped', 'cancelled', 'Pedido cancelado'],
+  ] as const)('%s -> %s', async (from, to, text) => {
+    const { id } = await newOrder(from)
+    await transitionOrder(id, from, to)
+    expect(await steps(id)).toEqual([text])
+  })
+
+  it('is not written when the order could not change', async () => {
+    const order = await newOrder('awaiting_payment')
+    const taken = await newOrder('paid')
+    const extra = { provider: taken.provider, providerPaymentId: taken.providerPaymentId }
+    await expect(transitionOrder(order.id, 'awaiting_payment', 'paid', extra)).rejects.toThrow()
+    expect(await read(order.id)).toEqual(order)
+    expect(await steps(order.id)).toEqual([])
+  })
 })
 
 describe('the date of each step', () => {
@@ -104,6 +146,7 @@ describe('inside a transaction of the caller', () => {
     })
     await expect(failing).rejects.toThrow('the stock could not be given back')
     expect(await read(order.id)).toEqual(order)
+    expect(await steps(order.id)).toEqual([])
   })
 })
 
@@ -140,11 +183,14 @@ describe('two calls at the same time', () => {
     )
     expect(won.filter(Boolean)).toHaveLength(1)
     expect((await read(id)).status).toBe(won[0] ? a : b)
+    expect(await steps(id)).toEqual([stepTexts[won[0] ? a : b]])
   })
 
-  it('the same step twice: it happens once', async () => {
+  it('the same step five times: it happens once, with one line in the chat', async () => {
     const { id } = await newOrder('awaiting_payment')
     const expire = () => transitionOrder(id, 'awaiting_payment', 'expired')
-    expect((await race('orders', [id], [expire, expire])).toSorted()).toEqual([false, true])
+    const won = await race('orders', [id], Array(5).fill(expire))
+    expect(won.filter(Boolean)).toHaveLength(1)
+    expect(await steps(id)).toEqual(['O prazo para pagar acabou'])
   })
 })
