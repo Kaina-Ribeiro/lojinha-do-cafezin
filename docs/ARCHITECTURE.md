@@ -27,7 +27,8 @@ src/
 │   (server/stock.ts);
 │   game-servers → getCurrentGameServer() (null before `pnpm seed`);
 │   home → the home's sections, category filter and FAQ;
-│   media → saveImage / imageUrl / readImage, storage.ts private;
+│   media → saveImage / imageUrl / readImage (public), saveChatPhoto / readChatPhoto (private to an
+│   order, called only by orders), storage.ts private;
 │   demo → the prototype's demo data and seedDemo(), run by `pnpm seed`;
 │   auth → the login: getCurrentUser() and requireRole() (server/session.ts), the access rules
 │   (domain/access.ts), the login and logout actions, the return path (domain/return-path.ts) and
@@ -188,7 +189,7 @@ id order (`reserveStock` and `releaseStock` already do the last part).
 ### Chat
 
 Table `messages`, rules in `domain/messages.ts`, reads and writes in `server/messages.ts`, answers of
-`GET` and `POST /api/orders/<number>/messages` in `server/chat.ts`. The page asks every few seconds for
+`GET` and `POST /api/orders/<number>/messages` and of the photos in `server/chat.ts`. The page asks every few seconds for
 what came after the last message it has; there is no open connection.
 
 - **The cursor is the message's id, not its time.** Two messages can have the same time, and a
@@ -210,6 +211,31 @@ what came after the last message it has; there is no open connection.
 - **Append-only:** nobody edits or deletes (decision 55): the conversation is the evidence in a dispute.
 - **Other sites:** the `POST` accepts only JSON from a page of this site (`src/lib/same-origin.ts`). Next.js
   checks that for server actions, not for route handlers.
+- **Size:** the bytes of a body are counted while they arrive (`readBody`, `src/lib/read-body.ts`), so one
+  without a `content-length` is refused all the same. `src/proxy.ts` leaves `/api/orders/` out: with a proxy in
+  front, Next.js keeps 10 MB of each body in memory and waits for the rest before the route runs.
+
+### Photos in the chat
+
+One photo per message (decision 54), with or without text: `messages.photo_key`, `photo_width` and
+`photo_height`. Rules in `features/media/domain/chat-photos.ts`, files in `features/media/server/chat-photos.ts`.
+
+- **Private to the order:** `GET /api/orders/<number>/photos/<message id>/<thumb or full>` checks `canSeeOrder` on
+  every request: 401, 403, or 404 when that message of that order has no photo. The answer is `private,
+no-cache` with an `ETag`: the browser keeps it but asks again each time, and nothing in between stores it.
+- **Never by `/imagens`:** the files are under `chat/` and the public route only builds paths under `images/`.
+  The key stays in the server; the browser gets the address above. The bucket must not be public: `ensureBucket`
+  opens only `images/*`.
+- **What is stored** is never the file that came: JPEG, PNG or WebP by its first bytes, up to 12 MB and 50
+  megapixels, becomes two WebPs without EXIF or GPS. They are limited by pixels and not by the longest side (6.5
+  and 0.4 megapixels), so a long screenshot stays readable. One is opened at a time, for the memory.
+- **Sending:** `POST /api/orders/<number>/photos`, a form with `photo` and `text`, and the message's `requestKey` in
+  the `Idempotency-Key` header, so access, a repeated key and the limit (20 photos in 10 minutes per person,
+  also the refused ones) are answered before the photo is received.
+- **One message, one photo:** the files are written before the order is locked. Of two sendings with the same
+  key, the second finds the first one's message and deletes its own files; a message's files are never
+  written again. When the message cannot be written, the files go, unless the database cannot say whether they are in use.
+  Only a server that stops in the middle leaves files without a message.
 
 ### The open chat
 
@@ -221,7 +247,10 @@ answer, only while the page is visible, and at once when the person comes back t
   two say where the next question starts.
 - **The outbox** (`components/outbox.ts`) has what this tab sent, one at a time and in order. A message that
   did not go stays with "Tentar de novo" (same key) and "Descartar". It lives outside the page and in
-  `sessionStorage`, so leaving, reloading or logging in again does not lose it.
+  `sessionStorage`, so leaving, reloading or logging in again does not lose it. The file of a photo is in
+  IndexedDB (`components/photo-store.ts`) until it is sent or given up, for a day at most.
+- **A photo** is chosen or pasted in `use-photo-draft.ts` and drawn by `ChatPhoto.tsx`. Its room comes from the stored
+  size, so nothing moves when it loads. The conversation loads `thumb`; `full` only when it is opened.
 - **Scrolling** (`use-chat-scroll.ts`): whoever is at the end follows the conversation, whoever scrolled up
   stays there, and the form goes above the phone's keyboard.
 - **The page follows the order:** a line of the system in a `GET` draws the page again
@@ -407,12 +436,12 @@ Server actions and route handlers are public endpoints, whoever the page was mea
   the browser loads them from this site at `/imagens/<id>/<size>.webp`, a route that checks the id
   (a UUID) and size (`thumb` or `full`), streams the object from the storage and answers with a
   one-year immutable cache (the key never changes for one image; a new upload gets a new id). The
-  bucket can therefore stay private. `S3_PUBLIC_URL` is no longer read by any page; retiring it
+  bucket can therefore stay private, and must: it also has the photos of the order chat. `S3_PUBLIC_URL` is no longer read by any page; retiring it
   from every environment is a follow-up.
 - Security headers on every route (`src/lib/security-headers.ts`, wired in `next.config.ts`):
   a static Content Security Policy (no per-request nonce, so pages stay cacheable; the reason is
   written above the policy), `X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy`,
-  no `X-Powered-By`. HSTS (itodev and production only) is added per request by `src/proxy.ts`:
+  no `X-Powered-By`. HSTS (itodev and production only) is added per request by `src/proxy.ts`, except on `/api/orders/`:
   `next.config.ts` headers are frozen at build time, and one image serves both stages.
 - The login (task 2.2) changed one CSP directive: `form-action` names Discord and Google, because the
   login buttons are forms that redirect there. Profile pictures are not loaded, so `img-src` is

@@ -1,20 +1,33 @@
 'use client'
 // The chat of the order (pd-chat of Pedido.dc.html). The artboard is the buyer's side; the seller and the
 // owner get the same box with the buyer's name on it [proposal].
-import { Fragment, useState, type FormEvent } from 'react'
+import { Fragment, useEffect, useRef, useState, type FormEvent } from 'react'
 import { initialOf } from '@/features/auth/domain/account'
+import { CHAT_PHOTO_TYPES } from '@/features/media/domain/chat-photos'
 import { timeText } from '@/lib/dates'
 import { CheckIcon } from '@/lib/ui/icons'
 import { chatDays, type ChatGroup, type ShownMessage } from '../domain/chat-view'
-import { cleanMessage, isGoodStep, MAX_MESSAGE_LENGTH } from '../domain/messages'
+import { cleanCaption, cleanMessage, isGoodStep, MAX_MESSAGE_LENGTH } from '../domain/messages'
 import { isWithinHours } from '../domain/order-page'
 import type { OrderPage } from '../server/order-page'
-import { LockIcon, SendIcon, WarningIcon } from './icons'
+import { ChatPhoto, PhotoViewer } from './ChatPhoto'
+import { CloseIcon, LockIcon, PhotoIcon, SendIcon, WarningIcon } from './icons'
 import { useOutbox } from './outbox'
 import { useChat } from './use-chat'
 import { useChatScroll } from './use-chat-scroll'
+import { usePhotoDraft, type PhotoDraft } from './use-photo-draft'
 
 const STORE = 'Lojinha do Cafezin'
+
+/**
+ * What the phone or the computer offers to choose. An iPhone turns a photo of its own format into JPEG when
+ * the list asks for it. The last one is no real type: with something that is not an image in the list,
+ * Chrome on Android offers the camera too, and not only the gallery.
+ */
+const ACCEPT = [...CHAT_PHOTO_TYPES, 'android/allow-camera'].join(',')
+
+/** What a photo is called, for who is reading [proposal]. */
+const photoLabel = (mine: boolean, name: string) => (mine ? 'sua foto' : `foto de ${name}`)
 
 /** The round mark with a letter; `online` adds the green dot. */
 function Avatar({ name, big, online }: { name: string; big?: boolean; online?: boolean }) {
@@ -46,11 +59,13 @@ function Step({ step }: { step: ShownMessage }) {
 function Messages({
   group,
   name,
+  onOpen,
   onRetry,
   onDiscard,
 }: {
   group: ChatGroup
   name: string
+  onOpen: (message: ShownMessage) => void
   onRetry: (key: string) => void
   onDiscard: (key: string) => void
 }) {
@@ -60,9 +75,16 @@ function Messages({
       {group.mine ? null : <Avatar name={name} />}
       <div>
         {group.messages.map((message) => (
-          <p key={message.key} className="pd-bub">
-            {message.text}
-          </p>
+          <div key={message.key} className={message.photo ? 'pd-bub has-photo' : 'pd-bub'}>
+            {message.photo ? (
+              <ChatPhoto
+                photo={message.photo}
+                label={photoLabel(group.mine, name)}
+                onOpen={() => onOpen(message)}
+              />
+            ) : null}
+            {message.text ? <p>{message.text}</p> : null}
+          </div>
         ))}
         {last.state === 'failed' ? (
           <div className="pd-fail">
@@ -88,24 +110,50 @@ function Messages({
   )
 }
 
+/** The photo of the next message, until it is sent or removed [proposal]. */
+function Draft({ photo, onRemove }: { photo: PhotoDraft; onRemove: () => void }) {
+  const box = useRef<HTMLDivElement>(null)
+  // It pushes the field down, on a phone maybe out of the screen.
+  useEffect(() => {
+    // Nothing is returned: in newer browsers it answers a promise, which is no clean-up.
+    void box.current!.parentElement!.scrollIntoView({ block: 'nearest' })
+  }, [photo])
+  return (
+    <div className="pd-draft" ref={box}>
+      <img src={photo.url} alt="Foto escolhida" width={64} height={64} />
+      <p role="status">
+        <strong>Foto pronta para enviar</strong>
+        <span>Só quem está neste pedido vê.</span>
+      </p>
+      <button type="button" aria-label="Remover a foto" onClick={onRemove}>
+        <CloseIcon />
+      </button>
+    </div>
+  )
+}
+
 /** The chat; it keeps itself up to date while the page is open. */
 export function OrderChat({ order }: { order: OrderPage }) {
   const { messages, now } = useChat(order.number, order.messages, order.now)
   const { outbox, send, retry, discard } = useOutbox(order.number, order.viewer)
   const { log, form, onScroll, followEnd } = useChatScroll()
   const [draft, setDraft] = useState('')
+  const photo = usePhotoDraft()
+  const chooser = useRef<HTMLInputElement>(null)
+  const attach = useRef<HTMLButtonElement>(null)
+  const [opened, setOpened] = useState<{ message: ShownMessage; label: string } | null>(null)
 
   const isBuyer = order.viewer === 'buyer'
   const other = isBuyer ? order.sellerName : order.buyerName
   const open = order.chatHours === null || isWithinHours(now, order.chatHours)
   const names = { buyer: order.buyerName, seller: order.sellerName, owner: STORE, system: '' }
-  const text = cleanMessage(draft)
+  const text = photo.draft ? cleanCaption(draft) : cleanMessage(draft)
 
   function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (text === null) return
     followEnd()
-    send(text)
+    send(text, photo.take())
     setDraft('')
   }
   /** The button that was pressed is gone: the focus stays in the chat. */
@@ -153,6 +201,9 @@ export function OrderChat({ order }: { order: OrderPage }) {
                   key={group.messages[0]!.key}
                   group={group}
                   name={names[group.author]}
+                  onOpen={(message) =>
+                    setOpened({ message, label: photoLabel(group.mine, names[group.author]) })
+                  }
                   onRetry={(key) => act(retry, key)}
                   onDiscard={(key) => act(discard, key)}
                 />
@@ -163,6 +214,42 @@ export function OrderChat({ order }: { order: OrderPage }) {
       </div>
       {isBuyer && !open ? <p className="pd-off">{order.chatHours?.notice}</p> : null}
       <form className="pd-form" ref={form} onSubmit={onSubmit}>
+        {photo.draft ? (
+          <Draft
+            photo={photo.draft}
+            onRemove={() => {
+              photo.remove()
+              attach.current?.focus()
+            }}
+          />
+        ) : null}
+        {photo.problem ? (
+          <p className="pd-refused" role="alert">
+            <WarningIcon />
+            {photo.problem}
+          </p>
+        ) : null}
+        <input
+          ref={chooser}
+          type="file"
+          accept={ACCEPT}
+          hidden
+          onChange={({ currentTarget }) => {
+            const file = currentTarget.files?.[0]
+            if (file) void photo.attach(file)
+            // The same file again is a choice again.
+            currentTarget.value = ''
+          }}
+        />
+        <button
+          type="button"
+          className="pd-attach"
+          aria-label="Anexar foto"
+          ref={attach}
+          onClick={() => chooser.current?.click()}
+        >
+          <PhotoIcon />
+        </button>
         <label className="pd-sr" htmlFor="pd-in">
           {isBuyer ? 'Mensagem para o vendedor' : 'Mensagem para o comprador'}
         </label>
@@ -188,6 +275,14 @@ export function OrderChat({ order }: { order: OrderPage }) {
           <SendIcon />
         </button>
       </form>
+      {opened?.message.photo ? (
+        <PhotoViewer
+          photo={opened.message.photo}
+          label={opened.label}
+          when={timeText(opened.message.createdAt)}
+          onClose={() => setOpened(null)}
+        />
+      ) : null}
     </section>
   )
 }

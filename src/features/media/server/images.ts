@@ -21,6 +21,9 @@ import { getObject, putObject } from './storage'
 /** A stored image: its key (saved in `items.imageKey`) and the size of its `full` version. */
 export type SavedImage = { key: string; width: number; height: number }
 
+/** Keys never change content (every upload gets a new key), so browsers may keep them a year. */
+const IMMUTABLE = 'public, max-age=31536000, immutable'
+
 /** Resizes `input` to fit `size` (never enlarging) and encodes it as WebP. */
 async function render(input: Buffer, size: ImageSize) {
   // Loaded only when an image is saved: pages that just link images (imageUrl) never load sharp.
@@ -63,8 +66,8 @@ export async function saveImage(file: Blob | Uint8Array): Promise<SavedImage> {
 
   const key = newImageKey()
   await Promise.all([
-    putObject(imageObjectKey(key, 'full'), full.data, 'image/webp'),
-    putObject(imageObjectKey(key, 'thumb'), thumb.data, 'image/webp'),
+    putObject(imageObjectKey(key, 'full'), full.data, 'image/webp', IMMUTABLE),
+    putObject(imageObjectKey(key, 'thumb'), thumb.data, 'image/webp', IMMUTABLE),
   ])
   return { key, width: full.info.width, height: full.info.height }
 }
@@ -86,9 +89,6 @@ export type ServedImage = {
   contentType: string
   cacheControl: string
 }
-
-/** Keys never change content (every upload gets a new key), so browsers may keep them a year. */
-const IMMUTABLE = 'public, max-age=31536000, immutable'
 
 const SIZE_FILES: Record<string, ImageSize> = { 'full.webp': 'full', 'thumb.webp': 'thumb' }
 

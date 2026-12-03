@@ -34,7 +34,15 @@ export const messages = pgTable(
     author: messageAuthor().notNull(),
     /** Empty only for `system`. */
     authorId: text().references(() => users.id),
+    /** Empty only with a photo. */
     text: text().notNull(),
+    /**
+     * The photo of the message in the storage (`chat/<uuid>`, features/media/server/chat-photos.ts) and
+     * its size in pixels. The key never leaves the server.
+     */
+    photoKey: text(),
+    photoWidth: integer(),
+    photoHeight: integer(),
     /** Made up by the browser for each message, so sending it again is the same message. */
     requestKey: uuid(),
     /** The clock when the row is written, not when its transaction began: it grows with the id. */
@@ -45,7 +53,15 @@ export const messages = pgTable(
   (table) => [
     index('messages_order_idx').on(table.orderId, table.id),
     unique('messages_request_unique').on(table.orderId, table.authorId, table.requestKey),
-    check('messages_text_length', sql`char_length(text) BETWEEN 1 AND 1000`),
+    unique('messages_photo_unique').on(table.photoKey),
+    check(
+      'messages_text_length',
+      sql`char_length(text) <= 1000 AND (text <> '' OR photo_key IS NOT NULL)`,
+    ),
+    check(
+      'messages_photo_complete',
+      sql`num_nonnulls(photo_key, photo_width, photo_height) IN (0, 3)`,
+    ),
     check('messages_system_has_no_author', sql`(author = 'system') = (author_id IS NULL)`),
   ],
 )

@@ -15,6 +15,11 @@ const securityHeaders = buildSecurityHeaders({
 const nextConfig: NextConfig = {
   // Self-contained server in .next/standalone: the Docker image copies only that folder.
   output: 'standalone',
+  // sharp opens its own library (libvips) outside `require`, where the tracing of that folder does not see
+  // it: without this, the built server refuses every photo.
+  outputFileTracingIncludes: {
+    '/*': ['./node_modules/.pnpm/@img+sharp-*/node_modules/@img/*/lib/*'],
+  },
   // Do not advertise the framework in an `X-Powered-By` header.
   poweredByHeader: false,
   // Automatic memoization (stable since 16.0; needs babel-plugin-react-compiler).

@@ -43,7 +43,7 @@
 | 3 | 3.4 Pix do Mercado Pago, resto da tela do Pix, webhook idempotente, `/api/cron` | ⏳ fica por último: o Gabriel adiou em 2026-12-03 ("deixa o mercado pago por ultimo"). Até lá não há provedor de teste: os pedidos pagos vêm do seed da demo e dos testes |
 | 4 | 4.1 Tabela `messages`, API do chat e mensagens de sistema | ✅ |
 | 4 | 4.2 Tela do Pedido com chat e "Confirmar que recebi"; Minhas compras | ✅ |
-| 4 | 4.5 Print no chat (decisão 54) | ⏳ |
+| 4 | 4.5 Print no chat (decisão 54) | ✅ |
 | 4 | 4.3 Painel da vendedora e da dona (um painel só) | ⏳ |
 | 4 | 4.4 Aviso no Discord da Neru quando o pedido fica pago | ⏳ |
 | 5 | 5.1 Avaliações: avaliar no pedido, estrelas na página do item | ⏳ |
@@ -135,6 +135,7 @@ Os nomes que as outras fases usam são estes (em inglês, decisão 28); não mud
 | `src/features/payments/server/index.ts` | `createPixCharge(order): Promise<{ provider, providerPaymentId, qrCode, copyPasteCode, expiresAt }>` · `fetchPayment(providerPaymentId)` | a peça trocável do Pix (decisão 23). A única implementação na v1 é `features/payments/server/mercadopago.ts`, portada da Checkpoint Geek |
 | `src/features/notifications/server/notify-seller.ts` | `notifySeller(order): Promise<void>` | manda a mensagem no Discord da Neru (`DISCORD_WEBHOOK_PEDIDOS`); uma falha aqui nunca desfaz o pagamento |
 | `src/app/api/orders/[number]/messages/route.ts` | `GET ?after=<id>` → `{ messages: ChatMessage[], now }` (`now` é a hora do servidor), as que vieram depois daquele id, da mais antiga para a mais nova · `POST { text, requestKey }` → 201 `{ message }` (400 texto ou chave inválidos, 401 sem login, 403 quem não é do pedido ou outro site, 415 se não for JSON, 429 passou de 20 por minuto) | o chat consulta a cada 4 s com a página aberta. **O cursor é o id, não a hora** (mudou na 4.1): duas mensagens podem ter a mesma hora, ou aparecer fora da ordem da hora. Só o GET move o cursor, nunca a resposta do POST. **`requestKey`** é um uuid que a página inventa por mensagem: a mesma chave, da mesma pessoa e no mesmo pedido, é uma mensagem só, e a segunda resposta devolve a primeira (entrou na 4.2) |
+| `src/app/api/orders/[number]/photos/` | `POST` de um formulário com `photo` e `text`, e a `requestKey` no cabeçalho `Idempotency-Key` → 201 `{ message }` (400, 401, 403, 429 como no texto; 413 grande demais, 415 não é JPEG, PNG nem WebP, 422 não abre) · `GET /<id da mensagem>/<thumb ou full>` → a foto em WebP, só para quem vê o pedido | uma foto por mensagem, em `ChatMessage.photo` (`{ thumb, full, width, height }`, com os endereços prontos) |
 | `src/features/orders/server/messages.ts` | `appendMessage(tx, orderId, { author, authorId?, text })` · `getMessages(user, number, after?)` · `sendMessage(user, number, { text, requestKey })` | o único lugar que grava em `messages`. `appendMessage` trava o pedido antes: assim os ids de um pedido saem na ordem em que as mensagens aparecem, e nenhuma se perde |
 | `src/features/orders/server/order-page.ts` | `getOrderPage(user, number): Promise<OrderPage>` · `getPurchases(user): Promise<{ purchases, now }>` (as compras da pessoa) | `OrderPage` já traz `viewer` (`buyer`, `seller` ou `owner`): o painel (4.3) pode abrir o mesmo `/pedido/<numero>` |
 | `src/features/orders/server/deliver.ts` · `routine.ts` | `deliverOrder(user, number)` · `deliverShippedOrders()` · `startOrderRoutine()` | "Confirmar que recebi", a entrega automática e a rotina de 60 s que também expira (no lugar de `startOrderExpiry`) |
@@ -321,6 +322,13 @@ Os nomes que as outras fases usam são estes (em inglês, decisão 28); não mud
 - o servidor confere o tipo pelos bytes do arquivo, não pelo nome nem pelo que o navegador diz;
 - segue as regras do chat: uma chave por envio (`requestKey`), "Tentar de novo" sem repetir, e nada se edita ou apaga (decisão 55).
 - **Teste:** quem não é do pedido recebe 403 na foto; um arquivo que só tem o nome de imagem é recusado.
+- **Feito na 4.5**, o que as próximas tarefas precisam saber:
+  - o painel (4.3) ganha a foto de graça: ela faz parte do `OrderChat`;
+  - até 12 MB e 50 megapixels por foto, 20 fotos a cada 10 minutos por pessoa, uma por mensagem. A foto é regravada em WebP, sem a localização do celular;
+  - a foto que falhou sobrevive a recarregar a página, como o texto;
+  - **o balde do armazenamento não pode ser público** (itodev e produção): as fotos do chat ficam nele, em `chat/`. `ensureBucket`, que o `pnpm seed` chama, libera só `images/`;
+  - **conferir num celular de verdade:** se "Anexar foto" oferece a câmera no Android e se o iPhone manda a foto em JPEG;
+  - sem prancheta [proposta]: o botão "Anexar foto"; a prévia "Foto pronta para enviar. Só quem está neste pedido vê." e "Remover a foto"; a foto na bolha e aberta em tela cheia ("Fechar", tocar para ver no tamanho real); e os avisos "Esse arquivo não dá para enviar. Mande uma foto em JPEG, PNG ou WebP.", "Essa foto é muito grande. O limite é 12 MB.", "Essa foto não abriu. Escolha outra.", "Essa foto não abriu. Descarte e mande outra, em JPEG, PNG ou WebP.", "Muitas fotos seguidas. Espere alguns minutos e tente de novo.", "Essa foto não está mais neste aparelho. Descarte e mande de novo." e "Não deu para abrir a foto. Confira a internet e tente de novo.".
 
 **4.3 Painel** (rota `/painel`; **o único painel**, feito à mão; o `(painel)` da Checkpoint Geek serve de referência de tom e de organização; escrito para quem "não entende de tecnologia"):
 - a vendedora vê os próprios itens e kits (cria, edita, desativa, envia a foto por `features/media/server/images.ts`) e os pedidos com o chat;

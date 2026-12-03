@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   authorOf,
   autoDeliveredText,
+  cleanCaption,
   cleanMessage,
   isGoodStep,
   lastId,
@@ -39,6 +40,16 @@ describe('cleanMessage', () => {
   })
 })
 
+describe('cleanCaption', () => {
+  it('is a text like any other, or nothing', () => {
+    expect(cleanCaption(' Não chegou ')).toBe('Não chegou')
+    expect(cleanCaption(' \n ')).toBe('')
+    expect(cleanCaption('')).toBe('')
+    expect(cleanCaption('a'.repeat(1001))).toBeNull()
+    expect(cleanCaption(undefined)).toBeNull()
+  })
+})
+
 describe('authorOf', () => {
   const order = { buyerId: 'rafa', sellerUserId: 'neru' }
 
@@ -59,6 +70,7 @@ describe('mergeMessages and lastId', () => {
     author: 'buyer',
     mine: true,
     text: `${id}`,
+    photo: null,
     requestKey: null,
     createdAt: '2026-12-03T17:02:00Z',
   })

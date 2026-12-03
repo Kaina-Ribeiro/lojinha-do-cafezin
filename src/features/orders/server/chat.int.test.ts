@@ -145,6 +145,7 @@ describe('what is written', () => {
       author: 'buyer',
       mine: false,
       text: 'Oi',
+      photo: null,
       // Only its author gets the key back.
       requestKey: null,
       createdAt: expect.stringMatching(/^\d{4}-\d\d-\d\dT.*Z$/),
@@ -171,10 +172,11 @@ describe('what is written', () => {
     expect(await stored()).toEqual([])
   })
 
-  it('413 for a body no message needs, before reading it', async () => {
+  it('413 for a body no message needs, whether or not it says its size', async () => {
     const body = JSON.stringify({ text: 'oi', more: 'a'.repeat(20_000) })
     const headers = { 'content-length': String(body.length) }
     expect((await post(people.buyer, body, { headers })).status).toBe(413)
+    expect((await post(people.buyer, body)).status).toBe(413)
     expect(await stored()).toEqual([])
   })
 

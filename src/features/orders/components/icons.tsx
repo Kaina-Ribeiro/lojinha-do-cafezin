@@ -94,3 +94,35 @@ export function BagIcon() {
     </svg>
   )
 }
+
+/** A picture: chooses the photo of a message [proposal]. */
+export function PhotoIcon() {
+  return (
+    <svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true">
+      <path
+        d="M5.5 4.5h13a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2v-11a2 2 0 0 1 2-2zM3.8 16.6l4.4-4.2a1.5 1.5 0 0 1 2.1 0l6.2 6.6M13.6 15.6l2.1-2a1.5 1.5 0 0 1 2.1 0l2.5 2.5M15.6 8.9v.1"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.8"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  )
+}
+
+/** Removes the photo, or closes it [proposal]. */
+export function CloseIcon() {
+  return (
+    <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">
+      <path
+        d="M6 6l12 12M18 6L6 18"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2.2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  )
+}

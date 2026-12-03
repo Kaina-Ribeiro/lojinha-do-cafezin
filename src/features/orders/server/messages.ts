@@ -6,9 +6,14 @@ import { db, type Transaction } from '@/db/client'
 import { messages, orders, sellers } from '@/db/schema'
 import { AccessError, canSeeOrder } from '@/features/auth/domain/access'
 import type { User } from '@/features/auth/domain/account'
+import {
+  deleteChatPhoto,
+  saveChatPhoto,
+  type SavedChatPhoto,
+} from '@/features/media/server/chat-photos'
 import { hit } from '@/lib/rate-limit'
 import { authorOf, type ChatMessage, type NewMessage } from '../domain/messages'
-import { orderMessageLimit } from './limits'
+import { orderMessageLimit, orderPhotoLimit } from './limits'
 
 const lockOrder = (tx: Transaction, orderId: number) =>
   tx.select({ id: orders.id }).from(orders).where(eq(orders.id, orderId)).for('no key update')
@@ -24,7 +29,14 @@ export async function appendMessage(
   // Only the demo seed gives `createdAt`.
   message: Pick<
     typeof messages.$inferInsert,
-    'author' | 'authorId' | 'text' | 'requestKey' | 'createdAt'
+    | 'author'
+    | 'authorId'
+    | 'text'
+    | 'photoKey'
+    | 'photoWidth'
+    | 'photoHeight'
+    | 'requestKey'
+    | 'createdAt'
   >,
 ) {
   // A statement of its own: the insert takes its id only after the lock.
@@ -55,12 +67,24 @@ async function orderFor(user: User, number: number) {
   return order
 }
 
-function toChatMessage(row: typeof messages.$inferSelect, user: User): ChatMessage {
+type Row = typeof messages.$inferSelect
+
+/** `number` is the order's: the addresses of a photo have it and the message's id, never its key. */
+function toChatMessage(row: Row, user: User, number: number): ChatMessage {
+  const photo = `/api/orders/${number}/photos/${row.id}`
   return {
     id: row.id,
     author: row.author,
     mine: row.authorId === user.id,
     text: row.text,
+    photo: row.photoKey
+      ? {
+          thumb: `${photo}/thumb`,
+          full: `${photo}/full`,
+          width: row.photoWidth!,
+          height: row.photoHeight!,
+        }
+      : null,
     requestKey: row.authorId === user.id ? row.requestKey : null,
     createdAt: row.createdAt.toISOString(),
   }
@@ -79,7 +103,22 @@ export async function getMessages(
     .from(messages)
     .where(and(eq(messages.orderId, order.id), gt(messages.id, after)))
     .orderBy(asc(messages.id))
-  return rows.map((row) => toChatMessage(row, user))
+  return rows.map((row) => toChatMessage(row, user, number))
+}
+
+/** The message this person already sent in this order with this key. */
+async function sentWith(tx: Transaction | typeof db, user: User, orderId: number, key: string) {
+  const [row] = await tx
+    .select()
+    .from(messages)
+    .where(
+      and(
+        eq(messages.orderId, orderId),
+        eq(messages.authorId, user.id),
+        eq(messages.requestKey, key),
+      ),
+    )
+  return row
 }
 
 /**
@@ -97,20 +136,90 @@ export async function sendMessage(
   const row = await db.transaction(async (tx) => {
     // The same message sent twice at the same time: the second one waits here and finds the first.
     await lockOrder(tx, order.id)
-    const [sent] = await tx
-      .select()
-      .from(messages)
-      .where(
-        and(
-          eq(messages.orderId, order.id),
-          eq(messages.authorId, user.id),
-          eq(messages.requestKey, requestKey),
-        ),
-      )
+    const sent = await sentWith(tx, user, order.id, requestKey)
     if (sent) return sent
     if (!(await hit(orderMessageLimit, user.id, tx))) return null
     const author = authorOf(user, order)
     return appendMessage(tx, order.id, { author, authorId: user.id, text, requestKey })
   })
-  return row && toChatMessage(row, user)
+  return row && toChatMessage(row, user, number)
+}
+
+/**
+ * Whether this person may send a photo with this key now: the message, when it is already there, or
+ * 'too_many'. Asked before the photo is received, which is what costs.
+ */
+export async function askToSendPhoto(
+  user: User,
+  number: number,
+  requestKey: string,
+): Promise<ChatMessage | 'too_many' | 'go'> {
+  const order = await orderFor(user, number)
+  const sent = await sentWith(db, user, order.id, requestKey)
+  if (sent) return toChatMessage(sent, user, number)
+  return (await hit(orderPhotoLimit, user.id)) ? 'go' : 'too_many'
+}
+
+/**
+ * Writes a message with a photo and returns it. The photo is stored before the order is locked, so a slow
+ * storage holds nobody. When two sendings with the same key arrive together, each one stores its own and
+ * the second deletes it: the photo of a message is never written twice.
+ */
+export async function sendPhoto(
+  user: User,
+  number: number,
+  { text, requestKey }: NewMessage,
+  file: Buffer,
+): Promise<ChatMessage> {
+  const order = await orderFor(user, number)
+  const photo = await saveChatPhoto(file)
+  let row: Row
+  try {
+    row = await db.transaction(async (tx) => {
+      await lockOrder(tx, order.id)
+      const sent = await sentWith(tx, user, order.id, requestKey)
+      if (sent) return sent
+      return appendMessage(tx, order.id, {
+        author: authorOf(user, order),
+        authorId: user.id,
+        text,
+        requestKey,
+        photoKey: photo.key,
+        photoWidth: photo.width,
+        photoHeight: photo.height,
+      })
+    })
+  } catch (error) {
+    await dropUnused(order.id, photo).catch(() => {})
+    throw error
+  }
+  if (row.photoKey !== photo.key) await deleteChatPhoto(photo.key).catch(() => {})
+  return toChatMessage(row, user, number)
+}
+
+/**
+ * Deletes the photo of a message that was not written. A transaction can fail here and still have ended
+ * well in Postgres (its answer was lost), so the database says whether the photo is in use, after the
+ * order's lock is free. When it cannot say, the photo stays: a file too many, never evidence too few.
+ */
+async function dropUnused(orderId: number, photo: SavedChatPhoto) {
+  const used = await db.transaction(async (tx) => {
+    await lockOrder(tx, orderId)
+    return tx.select().from(messages).where(eq(messages.photoKey, photo.key))
+  })
+  if (used.length === 0) await deleteChatPhoto(photo.key)
+}
+
+/** The storage key of the photo of one message of this order, for who may read its chat, or null. */
+export async function photoKeyOf(
+  user: User,
+  number: number,
+  messageId: number,
+): Promise<string | null> {
+  const order = await orderFor(user, number)
+  const [row] = await db
+    .select({ key: messages.photoKey })
+    .from(messages)
+    .where(and(eq(messages.orderId, order.id), eq(messages.id, messageId)))
+  return row?.key ?? null
 }

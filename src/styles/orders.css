@@ -1076,3 +1076,226 @@
   outline: 3px solid var(--focus);
   outline-offset: -3px;
 }
+
+/* a photo in the chat: no artboard has one, it is made of the colours and shapes around it */
+.pd-bub p {
+  margin: 0;
+}
+.pd-bub.has-photo {
+  box-sizing: border-box;
+  max-width: min(268px, 100%);
+  /* as wide as the photo needs, also above a longer message */
+  align-self: flex-start;
+  padding: 4px;
+}
+.is-me .pd-bub.has-photo {
+  align-self: flex-end;
+}
+.has-photo p {
+  padding: 7px 10px 6px;
+}
+.pd-photo {
+  display: block;
+  max-width: 100%;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  background: var(--surface-card);
+  cursor: zoom-in;
+}
+.is-them .pd-photo {
+  border-radius: 2px 12px 12px 12px;
+}
+.is-me .pd-photo {
+  border-radius: 12px 2px 12px 12px;
+}
+.pd-photo:disabled {
+  cursor: default;
+}
+.pd-photo:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 1px;
+}
+.pd-photo img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.pd-form {
+  flex-wrap: wrap;
+}
+.pd-draft {
+  flex: 1 0 100%;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  box-sizing: border-box;
+  min-width: 0;
+  padding: 8px;
+  border-radius: 16px;
+  background: var(--orange-tint);
+  color: var(--on-orange-tint);
+}
+.pd-draft img {
+  flex: 0 0 auto;
+  border-radius: 10px;
+  background: #ffffff;
+  object-fit: cover;
+}
+.pd-draft p {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.35;
+}
+.pd-draft strong {
+  font-size: 15px;
+}
+.pd-draft button,
+.pd-attach {
+  flex: 0 0 auto;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  color: inherit;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+.pd-draft button:hover {
+  background: var(--orange-tint-strong);
+}
+.pd-attach {
+  margin: 0 -4px 0 -6px;
+  color: var(--violet);
+}
+.pd-attach:hover {
+  background: var(--violet-tint);
+}
+.pd-draft button:focus-visible,
+.pd-attach:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: -3px;
+}
+.pd-refused {
+  flex: 1 0 100%;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.35;
+  color: var(--move-down);
+}
+.pd-refused svg {
+  flex: 0 0 auto;
+}
+
+/* the photo large, over the page; the same night in both themes */
+html:has(.pd-view[open]) {
+  overflow: hidden;
+}
+.pd-view {
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: var(--sky-1);
+  color: var(--night-text);
+}
+.pd-view[open] {
+  display: flex;
+  flex-direction: column;
+}
+.pd-view-hd {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 60px;
+  padding: 0 8px 0 20px;
+}
+.pd-view-hd p {
+  flex: 1;
+  margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 15px;
+  color: var(--night-text-2);
+}
+.pd-view-hd p::first-letter {
+  text-transform: uppercase;
+}
+.pd-view-hd strong {
+  color: var(--night-text);
+}
+.pd-view-hd button {
+  flex: 0 0 auto;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: var(--night-glass);
+  color: inherit;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+.pd-view-hd button:hover {
+  background: var(--night-line);
+}
+.pd-view button:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+.pd-view-room {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.pd-view-room > * {
+  margin: auto;
+}
+.pd-view-room > p {
+  padding: 20px;
+  text-align: center;
+}
+.pd-view-ph {
+  flex: 0 0 auto;
+  /* whole on the screen and never enlarged, with the room known before the photo loads */
+  width: min(100%, var(--w), (100dvh - 76px) * var(--ratio));
+  padding: 0;
+  border: 0;
+  background: none;
+}
+button.pd-view-ph {
+  cursor: zoom-in;
+}
+button.pd-view-ph.is-real {
+  width: var(--w);
+  cursor: zoom-out;
+}
+.pd-view-ph img {
+  display: block;
+  width: 100%;
+  height: auto;
+  background: #ffffff center / 100% 100% no-repeat;
+}

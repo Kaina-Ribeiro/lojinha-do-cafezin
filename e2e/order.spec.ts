@@ -2,8 +2,10 @@
 // order, each logged in with the demo account. These tests change the demo orders, so they run in projects
 // of their own, one width after the other (playwright.config.ts), and each one starts with the orders as
 // the seed leaves them. They use the second server, which has the demo login.
+import { request } from 'node:http'
 import { expect, test, type Browser, type Page } from '@playwright/test'
 import pg from 'pg'
+import sharp from 'sharp'
 import { runOnE2eDatabase } from './seed-database'
 
 const site = 'http://127.0.0.1:3101'
@@ -53,13 +55,18 @@ async function fillLogin(page: Page, email: string) {
   await page.getByRole('button', { name: 'Entrar com a conta de teste' }).click()
 }
 
-/** Logs in from the home and opens "Minhas compras" by the menu, as a person does. */
-async function openPurchases(page: Page, email: string) {
+/** Logs in from the home, by the menu, as a person does. */
+async function logIn(page: Page, email: string) {
   await page.goto('/')
   await openPhoneMenu(page)
   await header(page).getByRole('link', { name: 'Entrar com Discord' }).click()
   await fillLogin(page, email)
   await expect(page).toHaveURL('/')
+}
+
+/** Logs in and opens "Minhas compras" by the menu. */
+async function openPurchases(page: Page, email: string) {
+  await logIn(page, email)
   await openPhoneMenu(page)
   await header(page).getByRole('link', { name: 'Minhas compras' }).click()
   await expect(page).toHaveURL('/minhas-compras')
@@ -361,4 +368,295 @@ test('an order is closed to who is not in it', async ({ page }) => {
     expect((await page.goto(path))?.status(), path).toBe(404)
   }
   expect((await page.request.get(`/api/orders/${number}/messages`)).status()).toBe(403)
+})
+
+// Photos (task 4.5).
+
+/** A screenshot of a screen; the stripes make it neither empty nor quick to load. */
+const print = (width = 1920, height = 1080) =>
+  sharp(
+    Buffer.from(
+      `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}">
+         <defs><pattern id="p" width="40" height="40" patternUnits="userSpaceOnUse">
+           <rect width="40" height="40" fill="#274b6d"/><circle cx="20" cy="20" r="9" fill="#ff8a3d"/>
+         </pattern></defs><rect width="100%" height="100%" fill="url(#p)"/></svg>`,
+    ),
+  )
+    .png()
+    .toBuffer()
+
+const photos = (page: Page) => log(page).locator('.pd-photo')
+const ready = (page: Page) => page.getByText('Foto pronta para enviar')
+const sendButton = (page: Page) => page.getByRole('button', { name: 'Enviar mensagem' })
+const viewer = (page: Page) => page.getByRole('dialog')
+const storedPhotos = async (): Promise<{ id: number; text: string; photo_key: string }[]> =>
+  (
+    await db.query(
+      'SELECT id, text, photo_key FROM messages WHERE photo_key IS NOT NULL ORDER BY id',
+    )
+  ).rows
+
+/** Chooses a file by the button, as in the gallery of a phone. */
+async function choose(page: Page, buffer: Buffer, name = 'print.png', mimeType = 'image/png') {
+  const chooser = page.waitForEvent('filechooser')
+  await page.getByRole('button', { name: 'Anexar foto' }).click()
+  await (await chooser).setFiles({ name, mimeType, buffer })
+}
+
+/** What Ctrl+V does with a screenshot. Not by the keyboard: that is the clipboard of the computer. */
+async function paste(page: Page, buffer: Buffer, text?: string) {
+  await page.evaluate(
+    ([base64, plain]) => {
+      const bytes = Uint8Array.from(atob(base64!), (char) => char.charCodeAt(0))
+      const clipboardData = new DataTransfer()
+      clipboardData.items.add(new File([bytes], 'image.png', { type: 'image/png' }))
+      if (plain) clipboardData.setData('text/plain', plain)
+      const target = document.activeElement ?? document.body
+      target.dispatchEvent(
+        new ClipboardEvent('paste', { clipboardData, bubbles: true, cancelable: true }),
+      )
+    },
+    [buffer.toString('base64'), text],
+  )
+}
+
+/** Every photo in the conversation has loaded. */
+const expectLoaded = (page: Page) =>
+  expect
+    .poll(() =>
+      photos(page)
+        .locator('img')
+        .evaluateAll((all) =>
+          (all as HTMLImageElement[]).every((one) => one.complete && one.naturalWidth > 0),
+        ),
+    )
+    .toBe(true)
+
+test('the buyer sends a photo, and the seller sees it and opens it large', async ({
+  page,
+  browser,
+}) => {
+  const number = await openOrder(page)
+  await choose(page, await print())
+  await expect(ready(page)).toBeVisible()
+  await expectToFit(page)
+  await expect(sendButton(page)).toBeInViewport({ ratio: 1 })
+  await field(page).fill('Olha o correio, não chegou')
+  await sendButton(page).click()
+  await expect(ready(page)).toHaveCount(0)
+  await expect(field(page)).toHaveValue('')
+  await expect(photos(page)).toHaveCount(1)
+  await expect(log(page)).toContainText(/Você · \d\d:\d\d/)
+  await expectToFit(page)
+  const [stored] = await storedPhotos()
+  expect(stored!.text).toBe('Olha o correio, não chegou')
+
+  const context = await browser.newContext({ baseURL: site, viewport: page.viewportSize() })
+  const seller = await context.newPage()
+  const loaded: string[] = []
+  seller.on('request', (sent) => {
+    if (sent.url().includes('/photos/')) loaded.push(new URL(sent.url()).pathname)
+  })
+  await logIn(seller, SELLER)
+  await seller.goto(`/pedido/${number}`)
+  await expect(log(seller)).toContainText('Olha o correio, não chegou')
+  await expect(photos(seller)).toHaveCount(1)
+  await expectLoaded(seller)
+  // The large one only when it is opened.
+  const address = `/api/orders/${number}/photos/${stored!.id}`
+  expect(loaded).toEqual([`${address}/thumb`])
+
+  // By the keyboard.
+  const photo = seller.getByRole('button', { name: 'Abrir foto de Rafa_DD' })
+  await photo.focus()
+  const scrolled = await log(seller).evaluate((box) => box.scrollTop)
+  await seller.keyboard.press('Enter')
+  await expect(viewer(seller)).toBeVisible()
+  await expect(viewer(seller).getByRole('button', { name: 'Fechar' })).toBeFocused()
+  const large = viewer(seller).getByRole('img', { name: 'foto de Rafa_DD' })
+  await expect.poll(() => large.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBe(1920)
+  expect(loaded).toContain(`${address}/full`)
+  // Whole, and in its own size to read it.
+  await expect(large).toBeInViewport({ ratio: 1 })
+  await viewer(seller).getByRole('button', { name: 'Ver a foto no tamanho real' }).press('Enter')
+  expect((await large.boundingBox())!.width).toBe(1920)
+  await viewer(seller).getByRole('button', { name: 'Ver a foto inteira' }).press('Enter')
+  await expect(large).toBeInViewport({ ratio: 1 })
+  // A poll comes and goes: it stays open.
+  await seller.waitForTimeout(4_500)
+  await expect(viewer(seller)).toBeVisible()
+  await seller.keyboard.press('Escape')
+  await expect(viewer(seller)).toHaveCount(0)
+  await expect(photo).toBeFocused()
+  expect(await log(seller).evaluate((box) => box.scrollTop)).toBe(scrolled)
+  await photo.click()
+  await viewer(seller).getByRole('button', { name: 'Fechar' }).click()
+  await expect(viewer(seller)).toHaveCount(0)
+
+  // The seller answers with a photo, without a word: the buyer gets it without reloading.
+  await choose(seller, await print(1080, 2400))
+  await sendButton(seller).click()
+  await expect(photos(page)).toHaveCount(2, { timeout: 10_000 })
+  await expect(page.getByRole('button', { name: 'Abrir foto de Neru' })).toBeVisible()
+  await expectLoaded(page)
+  await context.close()
+
+  // Out of the order nobody opens it, not even by the address of the public images with its key.
+  const visitor = await browser.newContext({ baseURL: site })
+  const opened = await visitor.request.get(`${address}/full`)
+  expect([opened.status(), await opened.text()]).toEqual([401, ''])
+  for (const id of [stored!.photo_key, stored!.photo_key.replace('chat/', '')]) {
+    for (const name of [id, encodeURIComponent(`../${id}`)]) {
+      expect((await visitor.request.get(`/imagens/${name}/full.webp`)).status(), name).toBe(404)
+    }
+  }
+  await visitor.close()
+  const mine = await page.request.get(`${address}/full`)
+  expect([mine.status(), mine.headers()['cache-control']]).toEqual([200, 'private, no-cache'])
+})
+
+test('a screenshot is pasted, seen before it goes, and can be removed', async ({ page }) => {
+  await openOrder(page)
+  const image = await print(1000, 600)
+  // Without a click in the field.
+  await paste(page, image)
+  await expect(ready(page)).toBeVisible()
+  await page.getByRole('button', { name: 'Remover a foto' }).click()
+  await expect(ready(page)).toHaveCount(0)
+  await expect(sendButton(page)).toBeDisabled()
+
+  // Text copied with a picture of itself stays text.
+  await field(page).focus()
+  await paste(page, image, 'Pérola de Dano')
+  await page.waitForTimeout(300)
+  await expect(ready(page)).toHaveCount(0)
+
+  // What cannot go is said at once, and does not take the place of what can.
+  const refused = page.getByRole('alert').filter({ hasText: /foto/ })
+  await choose(page, Buffer.from('%PDF-1.7'), 'nota.pdf', 'application/pdf')
+  await expect(refused).toHaveText(
+    'Esse arquivo não dá para enviar. Mande uma foto em JPEG, PNG ou WebP.',
+  )
+  await choose(page, Buffer.from('<html>'), 'print.png')
+  await expect(refused).toHaveText('Essa foto não abriu. Escolha outra.')
+  await choose(page, Buffer.alloc(12 * 1024 * 1024 + 1), 'print.png')
+  await expect(refused).toHaveText('Essa foto é muito grande. O limite é 12 MB.')
+  await expectToFit(page)
+
+  await field(page).focus()
+  await paste(page, image)
+  await expect(ready(page)).toBeVisible()
+  await expect(refused).toHaveCount(0)
+  await field(page).press('Enter')
+  await expect(photos(page)).toHaveCount(1)
+  await expect(log(page)).toContainText(/Você · \d\d:\d\d/)
+  expect(await storedPhotos()).toMatchObject([{ text: '' }])
+})
+
+test('a photo that did not go stays, even after a reload, and goes once', async ({
+  page,
+  context,
+}) => {
+  await openOrder(page)
+  await context.setOffline(true)
+  await paste(page, await print())
+  await field(page).fill('Print do correio')
+  await sendButton(page).click()
+  await expect(problem(page)).toHaveText('Não deu para enviar. Confira a internet e tente de novo.')
+  await expect(photos(page)).toHaveCount(1)
+  await expectToFit(page)
+  await context.setOffline(false)
+  await page.reload()
+  await expect(problem(page)).toBeVisible()
+  await expect(photos(page).locator('img')).toHaveAttribute('src', /^blob:/)
+  await expectLoaded(page)
+
+  // It arrives, but the answer is lost: it is sent again with the same key.
+  let lose = true
+  await page.route('**/api/orders/*/{messages,photos}*', async (route) => {
+    if (!lose) return route.continue()
+    if (route.request().method() === 'POST') await route.fetch()
+    await route.abort()
+  })
+  await retry(page).click()
+  await expect.poll(async () => (await storedPhotos()).length).toBe(1)
+  await expect(problem(page)).toBeVisible()
+  lose = false
+  await retry(page).click()
+  await expect(problem(page)).toHaveCount(0)
+  await expect(log(page)).toContainText(/Você · \d\d:\d\d/)
+  await expect(photos(page)).toHaveCount(1)
+  expect(await storedPhotos()).toMatchObject([{ text: 'Print do correio' }])
+
+  await context.setOffline(true)
+  await paste(page, await print())
+  await sendButton(page).click()
+  await log(page).getByRole('button', { name: 'Descartar' }).click()
+  await expect(photos(page)).toHaveCount(1)
+  await context.setOffline(false)
+  await page.reload()
+  await expect(photos(page)).toHaveCount(1)
+  await expectLoaded(page)
+  await expect(problem(page)).toHaveCount(0)
+  expect(await storedPhotos()).toHaveLength(1)
+})
+
+test('the conversation does not move when a photo loads', async ({ page }) => {
+  const number = await numberOf('shipped')
+  await openOrder(page)
+  await paste(page, await print())
+  await sendButton(page).click()
+  await expect(log(page)).toContainText(/Você · \d\d:\d\d/)
+  for (let line = 1; line <= 4; line += 1) await writeAsSeller(number, `linha ${line}`)
+
+  let load = () => {}
+  const held = new Promise<void>((resolve) => (load = resolve))
+  await page.route('**/photos/*/thumb', async (route) => {
+    await held
+    await route.continue()
+  })
+  await page.reload()
+  await expect(bubble(page, 'linha 4')).toBeInViewport()
+  const place = () =>
+    log(page).evaluate((box) => [box.scrollHeight, box.scrollHeight - box.scrollTop])
+  const before = await place()
+  load()
+  await photos(page).scrollIntoViewIfNeeded()
+  await expectLoaded(page)
+  expect((await place())[0]).toBe(before[0])
+})
+
+test('a huge body is refused while it arrives, without saying its size', async ({ page }) => {
+  const number = await openOrder(page)
+  const cookie = (await page.context().cookies()).map((one) => `${one.name}=${one.value}`).join(';')
+  const chunk = Buffer.alloc(1024 * 1024)
+  /** Sends 200 MB in pieces, until there is an answer; how many MB went by then. */
+  const flood = (path: string, headers: Record<string, string>) =>
+    new Promise<{ status?: number; sent: number }>((resolve, reject) => {
+      let sent = 0
+      const upload = request(`${site}/api/orders/${number}/${path}`, {
+        method: 'POST',
+        headers: { cookie, 'sec-fetch-site': 'same-origin', ...headers },
+      })
+      upload.on('response', (answer) => {
+        resolve({ status: answer.statusCode, sent })
+        upload.destroy()
+      })
+      upload.on('error', reject)
+      const write = () => {
+        if (upload.destroyed || sent === 200) return
+        sent += 1
+        upload.write(chunk, () => setTimeout(write, 2))
+      }
+      write()
+    })
+  const text = await flood('messages', { 'content-type': 'application/json' })
+  expect(text.status).toBe(413)
+  expect(text.sent).toBeLessThan(20)
+  const photo = await flood('photos', {
+    'content-type': 'multipart/form-data; boundary=x',
+    'idempotency-key': crypto.randomUUID(),
+  })
+  expect(photo.status).toBe(413)
+  expect(photo.sent).toBeLessThan(60)
 })

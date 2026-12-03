@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { chatDays, type Outgoing } from './chat-view'
+import { chatDays, photoRoom, type Outgoing } from './chat-view'
 import type { ChatMessage } from './messages'
 
 const now = '2026-12-03T17:30:00.000Z' // 14:30 in São Paulo
@@ -13,12 +13,14 @@ const message = (
   author: 'seller',
   mine: false,
   text,
+  photo: null,
   requestKey: null,
   createdAt,
   ...change,
 })
 const outgoing = (text: string, change: Partial<Outgoing> = {}): Outgoing => ({
   text,
+  photo: null,
   requestKey: `key of ${text}`,
   problem: null,
   sent: null,
@@ -80,14 +82,27 @@ describe('what this page sent', () => {
     const [day] = chatDays([message('a', now)], [outgoing('oi')], 'buyer', now)
     expect(day!.groups[1]).toMatchObject({ author: 'buyer', mine: true })
     expect(day!.groups[1]!.messages).toEqual([
-      { key: 'key of oi', text: 'oi', createdAt: now, state: 'sending', problem: null },
+      {
+        key: 'key of oi',
+        text: 'oi',
+        photo: null,
+        createdAt: now,
+        state: 'sending',
+        problem: null,
+      },
     ])
   })
 
   it('is the same one line when the server has it, by the answer or by a poll', () => {
     const own = { author: 'buyer' as const, mine: true, requestKey: 'key of oi' }
     const saved = message('oi', '2026-12-03T17:29:00Z', own)
-    const line = { key: 'key of oi', text: 'oi', createdAt: saved.createdAt, state: 'sent' }
+    const line = {
+      key: 'key of oi',
+      text: 'oi',
+      photo: null,
+      createdAt: saved.createdAt,
+      state: 'sent',
+    }
     for (const [messages, outbox] of [
       [[saved], [outgoing('oi')]],
       [[], [outgoing('oi', { sent: saved })]],
@@ -113,5 +128,43 @@ describe('what this page sent', () => {
       ['failed', 'Não deu'],
       ['sending', null],
     ])
+  })
+})
+
+describe('photos', () => {
+  const size = { width: 1200, height: 800 }
+  const onServer = { thumb: '/t', full: '/f', ...size }
+  const here = { url: 'blob:here', ...size }
+  const photos = (messages: ChatMessage[], outbox: Outgoing[] = []) =>
+    chatDays(messages, outbox, 'buyer', now).flatMap((day) =>
+      day.groups.flatMap((group) => group.messages.map(({ photo }) => photo)),
+    )
+
+  it('of the server by its addresses, of this page by the file it has', () => {
+    expect(photos([message('', now, { photo: onServer })])).toEqual([onServer])
+    expect(photos([], [outgoing('', { photo: here })])).toEqual([
+      { thumb: 'blob:here', full: 'blob:here', ...size },
+    ])
+  })
+
+  it('the one this page sent stays the same when the server has it', () => {
+    const arrived = message('', now, { photo: onServer, requestKey: 'k' })
+    const sent = outgoing('', { photo: here, requestKey: 'k' })
+    const same = [{ thumb: 'blob:here', full: 'blob:here', ...size }]
+    expect(photos([arrived], [sent])).toEqual(same)
+    expect(photos([], [{ ...sent, sent: arrived }])).toEqual(same)
+    // After a reload the file may be gone.
+    const lost = { ...sent, photo: { ...here, url: null } }
+    expect(photos([arrived], [lost])).toEqual([onServer])
+    expect(photos([], [lost])).toEqual([{ thumb: null, full: null, ...size }])
+  })
+
+  it.each([
+    ['a screen', 1920, 1080, { width: 260, height: 146 }],
+    ['a phone', 1080, 2400, { width: 180, height: 300 }],
+    ['a square', 500, 500, { width: 260, height: 260 }],
+    ['a banner', 3000, 300, { width: 260, height: 100 }],
+  ])('%s has a fixed room in the conversation', (_name, width, height, room) => {
+    expect(photoRoom({ width, height })).toEqual(room)
   })
 })
