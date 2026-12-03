@@ -65,7 +65,9 @@ test('the button inside the pill has its own ring, and the pill has none', async
   }
 })
 
-test('the fields of the login, the checkout and the chat have one ring each', async ({ page }) => {
+test('the fields of the login, the checkout, the chat and the review have one ring each', async ({
+  page,
+}) => {
   await page.goto(`${demoSite}/entrar`)
   await expectOneRing(page.getByLabel('E-mail'), 'co-in')
   await expectOneRing(page.getByLabel('Senha'), 'co-in')
@@ -84,4 +86,13 @@ test('the fields of the login, the checkout and the chat have one ring each', as
   await page.goto(`${demoSite}/minhas-compras`)
   await page.getByRole('link', { name: /Enviado no correio do jogo/ }).click()
   await expectOneRing(page.getByLabel('Mensagem para o vendedor'), 'pd-in')
+
+  await page.goto(`${demoSite}/minhas-compras`)
+  await page
+    .getByRole('link', { name: /Entregue/ })
+    .first()
+    .click()
+  await page.getByRole('button', { name: 'Avaliar o item' }).click()
+  await expectOneRing(page.getByRole('radio', { name: '4 estrelas' }), 'pd-star')
+  await expectOneRing(page.getByLabel('Comentário'), 'pd-rta')
 })

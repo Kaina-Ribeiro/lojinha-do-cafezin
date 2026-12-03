@@ -123,4 +123,15 @@ test('from the search of the home to the Pix, by touch', async ({ page }) => {
   await expect(page.getByRole('heading', { level: 1 })).toContainText('Pedido')
   await expectToFit(page)
   await expectNoZoomOnFocus(page)
+
+  await page.goto('/minhas-compras')
+  await page
+    .getByRole('link', { name: /Entregue/ })
+    .first()
+    .tap()
+  await page.getByRole('button', { name: 'Avaliar o item' }).tap()
+  await page.locator('.pd-star').nth(3).tap()
+  await expect(page.getByRole('radio', { name: '4 estrelas' })).toBeChecked()
+  await expectToFit(page)
+  await expectNoZoomOnFocus(page)
 })
