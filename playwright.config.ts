@@ -12,7 +12,7 @@ const adminBase = (process.env.DATABASE_URL_ADMIN ?? 'postgres://lojinha:lojinha
   .trim()
   .replace(/\/+$/, '')
 
-/** The environment of one server; nothing of the login comes from the developer's .env. */
+/** The environment of one server; nothing of the login or of Discord comes from the developer's .env. */
 const serverEnv = (serverPort: number) => ({
   PORT: String(serverPort),
   HOSTNAME: '127.0.0.1',
@@ -25,6 +25,8 @@ const serverEnv = (serverPort: number) => ({
   DISCORD_CLIENT_SECRET: '',
   GOOGLE_CLIENT_ID: '',
   GOOGLE_CLIENT_SECRET: '',
+  // The tests never write in a real channel.
+  DISCORD_WEBHOOK_PEDIDOS: '',
 })
 
 const phone = { ...devices['Desktop Chrome'], viewport: { width: 375, height: 812 } }
