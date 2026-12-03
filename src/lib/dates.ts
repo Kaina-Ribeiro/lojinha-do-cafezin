@@ -43,6 +43,14 @@ export function dayText(value: DateValue, now: DateValue): string {
   return isSameDay(value, yesterday) ? 'Ontem' : dateText(value)
 }
 
+/** Midnight, when the day of this time began. */
+export function dayStart(value: DateValue): Date {
+  const [hour, minute] = timeText(value).split(':').map(Number)
+  // São Paulo is whole hours behind UTC, so the seconds are the same in both.
+  const thisMinute = Math.floor(new Date(value).getTime() / 60_000)
+  return new Date((thisMinute - hour! * 60 - minute!) * 60_000)
+}
+
 /** The hour of the day, from 0 to 23. */
 export function hourOf(value: DateValue): number {
   return Number(timeText(value).slice(0, 2))

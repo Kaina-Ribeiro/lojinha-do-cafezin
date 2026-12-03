@@ -3,7 +3,7 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { ESLint } from 'eslint'
-import { describe, expect, it } from 'vitest'
+import { beforeAll, describe, expect, it } from 'vitest'
 
 const eslint = new ESLint()
 
@@ -12,6 +12,10 @@ async function ruleIdsFor(filePath: string, code: string): Promise<(string | nul
   const [result] = await eslint.lintText(code, { filePath })
   return result?.messages.map((m) => m.ruleId) ?? []
 }
+
+// The first lint loads the configuration and every plugin: over 5 s on a busy machine. It happens here, so
+// the limit of each test below is only for its own lint.
+beforeAll(() => ruleIdsFor('src/app/page.tsx', ''), 60_000)
 
 const db = `import { db } from '@/db/client'\nexport const x = db\n`
 

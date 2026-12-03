@@ -169,7 +169,7 @@
 
   /* ---------- items: the bag of the game ---------- */
   const left0 = (i) => (i.kit ? Math.min(1, byId('faca').stock) : i.stock)
-  const LOW = 3 // the store writes "Restam 3" from here down
+  const LOW = 5 // LOW_STOCK_MAX of the store: from here down it writes "Restam 5"
   const gem = (q) => `<span class="pn-gem q-${q}"><i></i>${Q[q]}</span>`
   const frame = '<span class="k-fr k-band"></span><span class="k-fr k-eo"></span><span class="k-fr k-ei"></span>' + ['left:9px;top:9px', 'right:9px;top:9px', 'left:9px;bottom:9px', 'right:9px;bottom:9px'].map((p) => `<span class="k-fr k-rv" style="${p}"></span>`).join('')
   const money = (c, at) => `<label class="pn-num"><span>R$</span><input inputmode="decimal" autocomplete="off" value="${num(c)}" size="4" ${at}></label>`

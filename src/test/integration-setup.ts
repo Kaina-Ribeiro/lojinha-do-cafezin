@@ -1,25 +1,37 @@
-// Vitest globalSetup of the integration lane: recreates the empty `lojinha_test` database,
-// applies every migration to it and sets APP_ENV and DATABASE_URL before any test file loads. Image
-// tests use their own bucket (`lojinha-test`) on the local storage, created by the tests.
+// Vitest globalSetup of the integration lane: recreates this checkout's empty test database
+// (`lojinha_test_<checkout id>`), applies every migration to it and sets APP_ENV and DATABASE_URL before
+// any test file loads. Image tests use this checkout's own bucket (`lojinha-test-<checkout id>`) on the
+// local storage, created by the tests. Both are deleted at the end.
 import pg from 'pg'
 import { runMigrations } from '@/db/migrate'
-import { adminUrl, databaseUrl } from './database'
+import { adminUrl, checkoutId, databaseUrl } from './database'
 
-const testDatabase = 'lojinha_test'
+const testDatabase = `lojinha_test_${checkoutId}`
 
-/** Runs once before the integration lane. */
-export default async function setup(): Promise<void> {
-  const admin = new pg.Client({ connectionString: adminUrl })
-  await admin.connect()
+/** Runs each statement on the maintenance database. */
+async function admin(...statements: string[]): Promise<void> {
+  const client = new pg.Client({ connectionString: adminUrl })
+  await client.connect()
   try {
-    await admin.query(`DROP DATABASE IF EXISTS ${testDatabase} WITH (FORCE)`)
-    await admin.query(`CREATE DATABASE ${testDatabase}`)
+    for (const statement of statements) await client.query(statement)
   } finally {
-    await admin.end()
+    await client.end()
   }
+}
+
+/** Runs once before the integration lane; what it returns runs once after it. */
+export default async function setup(): Promise<() => Promise<void>> {
+  const drop = `DROP DATABASE IF EXISTS ${testDatabase} WITH (FORCE)`
+  await admin(drop, `CREATE DATABASE ${testDatabase}`)
   const url = databaseUrl(testDatabase)
   await runMigrations(url)
   process.env.APP_ENV = 'local'
   process.env.DATABASE_URL = url
-  process.env.S3_BUCKET = 'lojinha-test'
+  process.env.S3_BUCKET = `lojinha-test-${checkoutId}`
+  return async () => {
+    await admin(drop)
+    // Loaded here because it reads the environment set above.
+    const { deleteTestBucket } = await import('./storage')
+    await deleteTestBucket()
+  }
 }
