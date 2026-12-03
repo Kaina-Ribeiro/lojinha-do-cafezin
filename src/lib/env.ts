@@ -25,6 +25,12 @@ export type Env = {
   seedOnBoot: boolean
   /** S3-compatible object storage for item images (features/media/server only). */
   storage: StorageEnv
+  /**
+   * Address of the Discord webhook that tells the seller about a paid order
+   * (`DISCORD_WEBHOOK_PEDIDOS`, docs/DISCORD-NOTICE-SETUP.md); null sends nothing. A secret: whoever has it
+   * can write in that channel. Never log it.
+   */
+  orderWebhookUrl: string | null
   /** Login: session secret, Discord, Google and the demo password (features/auth, demo seed). */
   auth: AuthEnv
 }
@@ -102,6 +108,10 @@ const flag = z
   .default('0')
   .transform((value) => value === '1')
 
+/** What Discord gives in "Copy Webhook URL". */
+const discordWebhook =
+  /^https:[/][/](?:[a-z]+[.])?discord(?:app)?[.]com[/]api[/]webhooks[/][0-9]+[/][a-zA-Z0-9_-]+$/
+
 /** An optional http(s) URL with its trailing slashes removed. */
 const optionalUrl = z
   .url({ protocol: /^https?$/, error: 'must be an http(s) URL' })
@@ -147,6 +157,7 @@ const schema = z
     DISCORD_CLIENT_SECRET: z.string().optional(),
     GOOGLE_CLIENT_ID: z.string().optional(),
     GOOGLE_CLIENT_SECRET: z.string().optional(),
+    DISCORD_WEBHOOK_PEDIDOS: optionalUrl,
     DEMO_PASSWORD: z.string().min(8, 'must have at least 8 characters').optional(),
   })
   .superRefine((value, ctx) => {
@@ -190,6 +201,16 @@ const schema = z
           message: `must use https when APP_ENV=${value.APP_ENV}`,
         })
       }
+    }
+    // In local it may also be a server of the developer's own. Anywhere else, a wrong paste (such as the
+    // address of the channel) would only show in the first sale.
+    const webhook = value.DISCORD_WEBHOOK_PEDIDOS
+    if (value.APP_ENV !== 'local' && webhook && !discordWebhook.test(webhook)) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['DISCORD_WEBHOOK_PEDIDOS'],
+        message: 'must be the address of a Discord webhook',
+      })
     }
     if (value.APP_ENV !== 'local' && !value.BETTER_AUTH_SECRET) {
       ctx.addIssue({
@@ -276,6 +297,7 @@ export function parseEnv(source: Record<string, string | undefined>): Env {
       publicUrl: value.S3_PUBLIC_URL ?? `${endpoint}/${bucket}`,
       forcePathStyle: value.S3_FORCE_PATH_STYLE,
     },
+    orderWebhookUrl: value.DISCORD_WEBHOOK_PEDIDOS ?? null,
     auth: {
       secret: value.BETTER_AUTH_SECRET ?? localAuthSecret,
       discord: providerKeys(value.DISCORD_CLIENT_ID, value.DISCORD_CLIENT_SECRET),

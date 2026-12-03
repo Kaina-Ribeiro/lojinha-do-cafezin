@@ -31,3 +31,24 @@ export function brlParts(cents: number): BRLParts {
   if (!match) throw new RangeError(`Unexpected price format: ${text}`)
   return { currency: match[1]!.trim(), whole: match[2]!, cents: match[3]! }
 }
+
+/**
+ * The cents of a price as a person types it: "6", "6,5", "R$ 6,00", "1.234,56"; also "6.00", for a phone
+ * keyboard that only has the dot. Null for anything else, so a typing mistake never becomes a price.
+ */
+export function parseBRL(typed: string): number | null {
+  const text = typed.replace(/^\s*R\$/, '').trim()
+  const match =
+    /^(\d{1,3}(?:\.\d{3})+|\d{1,12})(?:,(\d{1,2}))?$/.exec(text) ??
+    /^(\d{1,12})\.(\d{1,2})$/.exec(text)
+  if (!match) return null
+  const cents =
+    Number(match[1]!.replaceAll('.', '')) * 100 + Number((match[2] ?? '').padEnd(2, '0'))
+  return Number.isSafeInteger(cents) ? cents : null
+}
+
+/** A price as its field shows it, "1.234,56": formatBRL without the "R$" that the field draws beside it. */
+export function brlInput(cents: number): string {
+  const { whole, cents: rest } = brlParts(cents)
+  return whole + rest
+}

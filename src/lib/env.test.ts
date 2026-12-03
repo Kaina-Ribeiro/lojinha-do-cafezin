@@ -45,6 +45,7 @@ describe('parseEnv', () => {
         google: null,
         demoPassword: null,
       },
+      orderWebhookUrl: null,
     })
   })
 
@@ -280,5 +281,49 @@ describe('parseEnv: login', () => {
     expect(() => parseEnv({ ...ok, DEMO_PASSWORD: '1234' })).toThrow(
       '- DEMO_PASSWORD: must have at least 8 characters',
     )
+  })
+})
+
+describe('parseEnv: the notice of a paid order', () => {
+  const itodev = {
+    ...ok,
+    ...storage,
+    ...login,
+    APP_ENV: 'itodev',
+    NEXT_PUBLIC_SITE_URL: 'https://x.com',
+  }
+  const webhook = 'https://discord.com/api/webhooks/123/the-token_1'
+
+  it('is optional on every stage', () => {
+    for (const APP_ENV of ['local', 'itodev', 'production']) {
+      expect(parseEnv({ ...itodev, APP_ENV }).orderWebhookUrl).toBeNull()
+    }
+  })
+
+  it('outside local is only the address of a Discord webhook', () => {
+    const read = (value: string) => parseEnv({ ...itodev, DISCORD_WEBHOOK_PEDIDOS: value })
+    expect(read(webhook).orderWebhookUrl).toBe(webhook)
+    for (const wrong of [
+      'https://discord.com/channels/123/456',
+      'https://discord.com.evil.example/api/webhooks/123/the-token_1',
+      'http://discord.com/api/webhooks/123/the-token_1',
+    ]) {
+      expect(() => read(wrong)).toThrow(
+        '- DISCORD_WEBHOOK_PEDIDOS: must be the address of a Discord webhook',
+      )
+    }
+  })
+
+  it('never puts the secret in the error', () => {
+    for (const APP_ENV of ['local', 'itodev']) {
+      let message = ''
+      try {
+        parseEnv({ ...itodev, APP_ENV, DISCORD_WEBHOOK_PEDIDOS: 'ftp://x/the-token_1' })
+      } catch (error) {
+        message = (error as Error).message
+      }
+      expect(message).toContain('DISCORD_WEBHOOK_PEDIDOS')
+      expect(message).not.toContain('the-token_1')
+    }
   })
 })

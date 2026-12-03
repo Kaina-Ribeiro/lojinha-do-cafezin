@@ -9,7 +9,9 @@ import {
   DeleteObjectCommand,
   GetObjectCommand,
   HeadBucketCommand,
+  HeadObjectCommand,
   NoSuchKey,
+  NotFound,
   PutBucketPolicyCommand,
   PutObjectCommand,
   S3Client,
@@ -75,6 +77,17 @@ export async function getObject(key: string): Promise<StoredObject | null> {
     }
   } catch (error) {
     if (error instanceof NoSuchKey) return null
+    throw error
+  }
+}
+
+/** `true` when there is an object under `key`. */
+export async function objectExists(key: string): Promise<boolean> {
+  try {
+    await client.send(new HeadObjectCommand({ Bucket: env.storage.bucket, Key: key }))
+    return true
+  } catch (error) {
+    if (error instanceof NotFound) return false
     throw error
   }
 }

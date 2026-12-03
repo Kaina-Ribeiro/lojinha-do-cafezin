@@ -30,6 +30,11 @@ Rules for AI coding sessions in this repository. Details: [README.md](README.md)
   (`src/features/orders/server/transition.ts`). What must happen once (give the stock back, notify)
   happens only when it returned `true`. It takes a transaction, so stock and state change together. It
   also writes the step's line in the order's chat.
+- Paid: only `payOrder()` (`src/features/orders/server/pay.ts`) moves an order to `paid`. After the commit it
+  tells the seller on Discord once (`notifySeller()`, `features/notifications/server/`), without waiting.
+  `DISCORD_WEBHOOK_PEDIDOS` is a secret and optional (docs/DISCORD-NOTICE-SETUP.md): never log it, and
+  a test never calls the real Discord. The words and the link are in
+  `features/notifications/domain/paid-notice.ts`; any text a person typed goes through `plainText()`.
 - Order pages: `/pedido/<number>` (chat, "Confirmar que recebi") and `/minhas-compras`. A link to an
   order is `orderHref(number, status)`: while it waits for the Pix, or expired, its page is the Pix page.
 - Chat: `messages` is inserted only by `appendMessage()` (`src/features/orders/server/messages.ts`),
@@ -42,12 +47,17 @@ Rules for AI coding sessions in this repository. Details: [README.md](README.md)
   app, every 60 s (`server/routine.ts`), expires unpaid orders and delivers the ones shipped
   `settings.autoConfirmDays` days ago. Nobody can buy while `settings.terms_version`
   is empty; `pnpm seed` sets it to 1.
+- Items and kits are written only by `src/features/catalog/server/edit-items.ts` (actions for the panel's
+  screens: `panel-actions.ts`). A stock edit is never a plain value: the screen also sends the stock it was
+  showing, and `stockAfter()` puts the difference on the stock of now. An item's `slug` never changes, and
+  an item is hidden, never deleted.
 - Images: only through `saveImage` / `imageUrl` (`src/features/media/server/images.ts`).
   Pages load them from this site (`/imagens/<id>/<size>.webp`), never from a storage URL.
 - Photos of the order chat are private: only `sendPhoto()` (`src/features/orders/server/messages.ts`) stores one, and
   only `GET /api/orders/<number>/photos/<message id>/<thumb|full>` serves it, after `canSeeOrder`. Never give one
   to `saveImage` or `imageUrl`, and never make the bucket public (only `images/*` is).
-- A route handler that receives a body reads it with `readBody(request, max)` (`src/lib/read-body.ts`).
+- A route handler that receives a body reads it with `readBody(request, max)` (`src/lib/read-body.ts`). One
+  that takes more than 10 MB also has to be left out of the matcher of `src/proxy.ts`.
 - Styles: global CSS in `src/styles/` with the prototype's class names; `tokens.css` is generated
   by `pnpm tokens` from `prototipo/design-system/tokens.json` (never edit it by hand). Header,
   footer and theme button live in `src/features/shell/`; store values come from `getSettings()`.

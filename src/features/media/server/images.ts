@@ -16,7 +16,8 @@ import {
   sniffImageFormat,
   type ImageSize,
 } from '../domain/images'
-import { ensureBucket, getObject, putObject } from './storage'
+import { inTurn } from './in-turn'
+import { ensureBucket, getObject, objectExists, putObject } from './storage'
 
 /**
  * Creates the image bucket when it is missing. Safe to run again. Called by the demo seed, so a
@@ -32,13 +33,15 @@ export type SavedImage = { key: string; width: number; height: number }
 /** Keys never change content (every upload gets a new key), so browsers may keep them a year. */
 const IMMUTABLE = 'public, max-age=31536000, immutable'
 
+/** A picture that takes longer than this to open was made to take long. */
+const RENDER_SECONDS = 20
+
 /** Resizes `input` to fit `size` (never enlarging) and encodes it as WebP. */
-async function render(input: Buffer, size: ImageSize) {
-  // Loaded only when an image is saved: pages that just link images (imageUrl) never load sharp.
-  const { default: sharp } = await import('sharp')
+function render(sharp: typeof import('sharp').default, input: Buffer, size: ImageSize) {
   const longest = IMAGE_SIZES[size]
   return (
     sharp(input, { limitInputPixels: IMAGE_MAX_PIXELS, failOn: 'error' })
+      .timeout({ seconds: RENDER_SECONDS })
       // Apply the camera's orientation before EXIF is dropped, so photos are not sideways.
       .rotate()
       .resize({ width: longest, height: longest, fit: 'inside', withoutEnlargement: true })
@@ -50,7 +53,7 @@ async function render(input: Buffer, size: ImageSize) {
 /**
  * Stores an uploaded image with its thumbnail and returns its key.
  *
- * Accepts JPEG, PNG, GIF (first frame) and WebP up to 5 MB and 25 megapixels, recognised by
+ * Accepts JPEG, PNG and WebP up to 12 MB and 50 megapixels, recognised by
  * their bytes. Throws `ImageError` with `too_large`, `unsupported_type` or `invalid_image`.
  * Callers must check who is uploading first (docs/ARCHITECTURE.md, server action checklist).
  */
@@ -61,16 +64,18 @@ export async function saveImage(file: Blob | Uint8Array): Promise<SavedImage> {
   }
   const input = file instanceof Blob ? Buffer.from(await file.arrayBuffer()) : Buffer.from(file)
   // Only files that start like an accepted format ever reach sharp (it would parse SVG too).
-  if (!sniffImageFormat(input)) {
-    throw new ImageError('unsupported_type', 'Only JPEG, PNG, GIF and WebP images are accepted')
+  const format = sniffImageFormat(input)
+  if (!format || format === 'gif') {
+    throw new ImageError('unsupported_type', 'Only JPEG, PNG and WebP images are accepted')
   }
-
-  let full, thumb
-  try {
-    ;[full, thumb] = await Promise.all([render(input, 'full'), render(input, 'thumb')])
-  } catch (error) {
-    throw new ImageError('invalid_image', `Image could not be read: ${(error as Error).message}`)
-  }
+  // Loaded only when an image is saved: pages that just link images (imageUrl) never load sharp.
+  const { default: sharp } = await import('sharp')
+  const { full, thumb } = await inTurn(async () => ({
+    full: await render(sharp, input, 'full'),
+    thumb: await render(sharp, input, 'thumb'),
+  })).catch((error: Error) => {
+    throw new ImageError('invalid_image', `Image could not be read: ${error.message}`)
+  })
 
   const key = newImageKey()
   await Promise.all([
@@ -116,4 +121,9 @@ export async function readImage(key: string, size: ImageSize): Promise<ServedIma
   const object = await getObject(imageObjectKey(key, size))
   if (!object) return null
   return { body: object.body, contentType: 'image/webp', cacheControl: IMMUTABLE }
+}
+
+/** `true` for the key of an image the storage has. The key may come from a form: any text is accepted. */
+export async function imageExists(key: string): Promise<boolean> {
+  return isImageKey(key) && (await objectExists(imageObjectKey(key, 'thumb')))
 }
