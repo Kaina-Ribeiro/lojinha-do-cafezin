@@ -1,13 +1,14 @@
 'use client'
 // The form "Dados da loja" (prototipo/painel/, #loja-dona). The delivery time is the sentence the buyer reads, with
 // its numbers changed inside it; the sentence is the one of ../../domain/store-hours.ts, never written here.
-import { useState, type ComponentProps, type FormEvent, type ReactNode } from 'react'
+import { useRef, useState, type ComponentProps, type FormEvent, type ReactNode } from 'react'
 import { flushSync } from 'react-dom'
 import { copyrightYear, legalParts } from '@/features/shell/domain/footer'
 import { wholeNumber } from '@/lib/form-fields'
 import { StoreSaveBar } from '@/lib/ui/panel/StoreSaveBar'
 import { useToast } from '@/lib/ui/panel/Toast'
 import { useSend } from '@/lib/ui/panel/use-send'
+import { useTypedEarly } from '@/lib/ui/use-typed-early'
 import {
   checkStoreForm,
   storeFieldNames,
@@ -64,6 +65,8 @@ function FieldError({ field, text }: { field: Field; text: string | undefined })
 /** The whole form; `opened` is what is saved now. */
 export function StoreDataForm({ opened }: { opened: StoreForm }) {
   const toast = useToast()
+  const box = useRef<HTMLFormElement>(null)
+  useTypedEarly(box)
   const { pending, problem, send } = useSend()
   const [form, setForm] = useState(opened)
   const [times, setTimes] = useState(() =>
@@ -149,7 +152,7 @@ export function StoreDataForm({ opened }: { opened: StoreForm }) {
   )
 
   return (
-    <form className="pn-form" noValidate onSubmit={save}>
+    <form ref={box} className="pn-form" noValidate onSubmit={save}>
       <section className="pn-promise pn-parch">
         <h2>Prazo de entrega</h2>
         <p className="pn-say">

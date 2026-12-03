@@ -2307,9 +2307,9 @@
     --ks: 0.6;
   }
 }
-/* Below 370 px the search's example text only fits at 15 px. */
+/* Below 370 px the search's example text only fits at 15 px. The field keeps its 16: under that, the iPhone zooms. */
 @media (max-width: 369px) {
-  .hm-search input {
+  .hm-search input::placeholder {
     font-size: 15px;
   }
 }

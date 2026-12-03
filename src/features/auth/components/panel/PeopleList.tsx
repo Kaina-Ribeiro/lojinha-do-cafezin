@@ -6,6 +6,7 @@ import { PanelDialog } from '@/lib/ui/panel/PanelDialog'
 import { SendProblem } from '@/lib/ui/panel/SendProblem'
 import { useToast } from '@/lib/ui/panel/Toast'
 import { OFFLINE, useSend } from '@/lib/ui/panel/use-send'
+import { useTypedEarly } from '@/lib/ui/use-typed-early'
 import { initialOf, type Role } from '../../domain/account'
 import { contactText, ROLE_LABELS, type PersonLine } from '../../domain/people'
 import { updateDeactivated, updateRole } from '../../server/people-actions'
@@ -31,6 +32,7 @@ export function PeopleList({ people }: { people: PersonLine[] }) {
   const { send } = useSend()
   const [asked, setAsked] = useState<PersonLine | null>(null)
   const box = useRef<HTMLDivElement>(null)
+  useTypedEarly(box)
   const moved = useRef<string | null>(null)
 
   // Who changed lists is drawn again in the other one, and the focus goes along: it was on the role, which is

@@ -4,6 +4,7 @@
 // projects run last, one phone after the other (playwright.config.ts).
 import { expect, test, type Page } from '@playwright/test'
 import pg from 'pg'
+import { openPanel } from './open-panel'
 import { runOnE2eDatabase } from './seed-database'
 
 test.use({ baseURL: 'http://127.0.0.1:3101' })
@@ -46,6 +47,26 @@ async function expectNoZoomOnFocus(page: Page) {
   expect(small, page.url()).toEqual([])
 }
 
+/** The controls in `selector` that a finger misses: 44 px around the middle of each one have to be its own. */
+const missedByFinger = (page: Page, selector: string) =>
+  page.locator(selector).evaluateAll((controls) =>
+    controls
+      .filter((control) => {
+        control.scrollIntoView({ block: 'center', inline: 'center', behavior: 'instant' })
+        const box = control.getBoundingClientRect()
+        const [x, y] = [box.x + box.width / 2, box.y + box.height / 2]
+        return [-21, 21].some((far) => !control.contains(document.elementFromPoint(x, y + far)))
+      })
+      .map((control) => control.textContent || control.getAttribute('aria-label')),
+  )
+
+/** The JavaScript of the next pages takes a second more, as on a bad connection. */
+const slowDown = (page: Page) =>
+  page.route('**/_next/static/**/*.js', async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 1_000))
+    await route.continue()
+  })
+
 test('every public page fits the phone and no field zooms it', async ({ page }) => {
   for (const path of [
     '/',
@@ -64,6 +85,66 @@ test('every public page fits the phone and no field zooms it', async ({ page }) 
     await expectToFit(page)
     await expectNoZoomOnFocus(page)
   }
+})
+
+test('the searches and the sort box do not zoom the smallest phone or a tablet on its side', async ({
+  page,
+}) => {
+  for (const width of [320, 1180]) {
+    await page.setViewportSize({ width, height: 800 })
+    for (const path of ['/', '/itens']) {
+      await page.goto(path)
+      await expectToFit(page)
+      await expectNoZoomOnFocus(page)
+    }
+  }
+})
+
+test('a finger does not miss the small buttons', async ({ page }) => {
+  await page.goto('/')
+  expect(await missedByFinger(page, '.hm-chips .chip')).toEqual([])
+  await page.goto('/itens?q=xyzxyz')
+  expect(await missedByFinger(page, '.ct-chip, .ct-qb, .vchip')).toEqual([])
+})
+
+test('what is filled in before the page answers is not lost', async ({ page }) => {
+  await page.goto(`/entrar?voltar=/comprar/${PEARL}`)
+  await page.getByLabel('E-mail').fill('comprador@lojinha.test')
+  await page.getByLabel('Senha').fill('cafezin-e2e')
+  await page.getByRole('button', { name: 'Entrar com a conta de teste' }).tap()
+  await expect(page).toHaveURL(`/comprar/${PEARL}`)
+  expect(await missedByFinger(page, '.co-qty button')).toEqual([])
+
+  await slowDown(page)
+  await page.goto(`/comprar/${PEARL}`, { waitUntil: 'commit' })
+  await page.getByLabel('Nick no DDTank').fill('Cedo_DD')
+  await page.getByLabel('Digite o nick de novo').fill('Cedo_DD')
+  for (const name of [/LV 20/, /Li e aceito/])
+    await page.getByRole('checkbox', { name }).check({ force: true })
+  await expect(page.getByText('Os dois nicks estão iguais.')).toBeVisible()
+  await page.getByRole('button', { name: 'Pagar com Pix' }).tap()
+  await expect(page).toHaveURL(/\/pedido\/\d+\/pix$/)
+
+  await page.goto('/itens', { waitUntil: 'commit' })
+  await page.getByRole('searchbox').fill('perola')
+  await expect(page).toHaveURL(/q=perola/)
+})
+
+test('in the panel too', async ({ page }) => {
+  await openPanel(page)
+  await slowDown(page)
+  await page.goto('/painel?ver=todos', { waitUntil: 'commit' })
+  await page.getByLabel('Buscar pedido').fill('rafa')
+  await expect(page).toHaveURL(/busca=rafa/)
+
+  await page.goto('/painel/itens/novo', { waitUntil: 'commit' })
+  await page.getByLabel('Nome do item').fill('Espada cedo')
+  await page.getByLabel('Categoria').selectOption({ label: 'Armas' })
+  await page.getByRole('radio', { name: 'Raro' }).check({ force: true })
+  // The card of "Como fica na loja" shows what the form knows.
+  const card = page.locator('.pn-show .icard.q-ra')
+  await expect(card).toContainText('Espada cedo')
+  await expect(card).toContainText('Armas')
 })
 
 test('the menu opens, leads to a section and closes, by touch', async ({ page }) => {

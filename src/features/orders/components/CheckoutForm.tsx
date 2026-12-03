@@ -1,13 +1,21 @@
 'use client'
 // The form and the order summary of the checkout, which share the quantity. The errors follow what the
 // person corrects after the first try (script of Checkout.dc.html); the server checks it all again.
-import { startTransition, useActionState, useState, type FormEvent, type ReactNode } from 'react'
+import {
+  startTransition,
+  useActionState,
+  useRef,
+  useState,
+  type FormEvent,
+  type ReactNode,
+} from 'react'
 import { stockLine } from '@/features/catalog/domain/card'
 import { legalPages } from '@/features/legal/domain/legal-pages'
 import { formatBRL } from '@/lib/money'
 import { CheckIcon, InfoIcon, WarningIcon } from '@/lib/ui/icons'
 import { Price } from '@/lib/ui/Price'
 import { QuantityStepper } from '@/lib/ui/QuantityStepper'
+import { useTypedEarly } from '@/lib/ui/use-typed-early'
 import {
   alertText,
   checkForm,
@@ -59,6 +67,8 @@ export function CheckoutForm({
   lastNick: string
   checkoutKey: string
 }) {
+  const box = useRef<HTMLFormElement>(null)
+  useTypedEarly(box)
   const [answer, submit, pending] = useActionState(send, null)
   const [chosen, setChosen] = useState(initialQuantity)
   const [nick, setNick] = useState(lastNick)
@@ -108,6 +118,7 @@ export function CheckoutForm({
   return (
     <div className="fl-grid co-grid">
       <form
+        ref={box}
         className="fl-card co-form"
         action={submit}
         onSubmit={onSubmit}

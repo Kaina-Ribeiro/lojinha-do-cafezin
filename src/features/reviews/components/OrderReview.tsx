@@ -7,6 +7,7 @@ import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Star } from '@/lib/ui/Star'
 import { WarningIcon } from '@/lib/ui/icons'
 import { useAboveKeyboard } from '@/lib/ui/use-above-keyboard'
+import { useTypedEarly } from '@/lib/ui/use-typed-early'
 import {
   cleanReview,
   isSameReview,
@@ -140,6 +141,7 @@ function ReviewForm({
 
   useEffect(() => firstStar.current?.focus(), [])
   useAboveKeyboard(form)
+  useTypedEarly(form)
 
   async function send(text: ReviewText) {
     const response = await fetch(`/api/orders/${order}/review`, {

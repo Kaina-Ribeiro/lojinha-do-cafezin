@@ -3,7 +3,8 @@
 // on the screen. The address has it in `busca`.
 import type { Route } from 'next'
 import { useRouter } from 'next/navigation'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { useTypedEarly } from '../use-typed-early'
 import { PanelIcon } from './PanelIcon'
 
 /** Long enough to type the next letter. */
@@ -26,6 +27,8 @@ export function PanelSearch({
   const router = useRouter()
   const [typed, setTyped] = useState(search)
   const text = typed.trim()
+  const box = useRef<HTMLDivElement>(null)
+  useTypedEarly(box)
 
   useEffect(() => {
     if (text === search) return
@@ -38,7 +41,7 @@ export function PanelSearch({
   }, [text, search, path, router])
 
   return (
-    <div className="pn-search">
+    <div ref={box} className="pn-search">
       <PanelIcon name="search" size={18} width={2.2} />
       <input
         className="pn-in"
