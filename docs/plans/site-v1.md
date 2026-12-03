@@ -408,6 +408,8 @@ Os nomes que as outras fases usam são estes (em inglês, decisão 28); não mud
   - a avaliação de um kit é do kit, não das peças. A página abre com 3 e mostra até as 100 mais novas;
   - na demo, o "Super Cesto de Frutas de Newton" passou de 4,7 para 4,8: cinco avaliações não dão média 4,7. As listas prontas usam "Bia_Lua" no lugar de "Rafa_DD", que é o comprador de teste;
   - "N disponíveis" sozinho (sem vendas da semana) virou uma etiqueta pequena, no lugar da caixa larga;
+  - nas larguras entre as pranchetas: as peças do kit ficam uma por linha até 767 px e de 900 a 1179 px, e "Mais itens à venda" mostra 2 por linha de 600 a 767 px e 3 de 768 a 1099 px. A cena do kit acompanha a largura da moldura;
+  - para um campo não ficar atrás do teclado do celular, use `useAboveKeyboard()` (`src/lib/ui/use-above-keyboard.ts`);
   - sem prancheta [proposta]: "Ver mais avaliações"; "Este item ainda não tem avaliações. Quem compra avalia depois de receber." (e "Este kit…"); "Editar avaliação", "Salvar avaliação" e "Cancelar"; "464 de 500 caracteres"; "Escolha de 1 a 5 estrelas."; "Não deu para enviar. Confira a internet e tente de novo."; "Muitas tentativas seguidas. Espere alguns minutos e tente de novo."; "Este pedido já tem uma avaliação. Salve para trocar pela nova."; "A loja escondeu esta avaliação. Ela não aparece na página do item."; e o link "Avaliações" no agradecimento.
 
 **5.2 Textos** (pranchetas `Termos`, `Reembolso`, `Privacidade` e as de celular):

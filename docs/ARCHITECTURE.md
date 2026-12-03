@@ -42,7 +42,7 @@ src/
 │   settings → getSettings(); shell → site header, footer, theme button, theme script and the
 │   body of the 404 and error pages)
 ├─ db/                  Drizzle client (client.ts), schema/ (one file per table), migrations/
-├─ lib/                 SHARED AND SMALL: env, money, dates, rate-limit, same-origin, health, security-headers
+├─ lib/                 SHARED AND SMALL: env, money, number, dates, rate-limit, same-origin, health, security-headers
 │  └─ ui/               presentational pieces two features draw: price, slot, stock, quantity, steps, icons
 ├─ styles/              GLOBAL CSS: tokens.css (generated), then one file per prototype component
 ├─ test/                test helpers (vitest setup, throwaway database URLs)
@@ -499,7 +499,9 @@ an order says which version was accepted, and the words of an older version are 
   already resized WebP files served by this site, so `next/image` would only resize them again.
 - **Item, kit and catalog (task 1.6):** each page is one DOM for its two artboards, laid out by
   `item-page.css` (shared by the three), `kit-page.css` and `catalog.css` with the artboards'
-  breakpoints at 1099, 899, 599 and 369 px. Names and cards take their quality from `q-co`, `q-ra`,
+  breakpoints at 1099, 899, 599 and 369 px. Between the artboards, the kit has three more: its pieces are one per
+  line up to 1179 px beside the buy box and up to 767 px below it, and 359 px is for the narrowest phones. Its
+  scene takes the width of the frame (`--ks` in `kit-page.css`), so a new width needs no new step. Names and cards take their quality from `q-co`, `q-ra`,
   `q-ex` or `q-ep`. A component two features need never crosses features: plain pieces go to
   `src/lib/ui/`, and the page in `src/app/` passes the rest as nodes (the home's cards and kit
   scene come from `features/catalog/components`).
