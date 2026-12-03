@@ -19,13 +19,18 @@ export type PaidOrder = {
 export const plainText = (typed: string): string =>
   typed.replace(/\s+/g, ' ').replace(/[\\*_~|`<>[\]#@:/]/g, '\\$&')
 
+/**
+ * The link to an order that ends every message, and the only place that makes it: the seller's panel (task
+ * 4.3) changes it here.
+ */
+export const orderLink = (number: number, siteUrl: string): string =>
+  `[Abrir o pedido ${number}](${siteUrl}${orderHref(number, 'paid')})`
+
 /** The body of the request to the webhook. `content` is what the phone shows in its notification. */
 export function paidNotice(order: PaidOrder, siteUrl: string) {
   const { number, quantity, picture } = order
   const item = plainText(order.itemName)
   const nick = plainText(order.nick)
-  // The only place of this link: the seller's panel (task 4.3) changes it here.
-  const link = `${siteUrl}${orderHref(number, 'paid')}`
   // Discord fetches the picture itself, so it needs the site on the internet (https outside local).
   const thumbnail = picture && siteUrl.startsWith('https://') ? { url: siteUrl + picture } : null
   return {
@@ -34,7 +39,7 @@ export function paidNotice(order: PaidOrder, siteUrl: string) {
       {
         description:
           `O Pix foi aprovado. Envie no correio do jogo para o nick **${nick}**.\n\n` +
-          `[Abrir o pedido ${number}](${link})`,
+          orderLink(number, siteUrl),
         ...(thumbnail && { thumbnail }),
       },
     ],

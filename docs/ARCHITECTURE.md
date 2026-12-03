@@ -36,7 +36,7 @@ src/
 │   orders → the order states and transitionOrder(), createOrder(), the routine that expires and
 │   delivers (server/routine.ts), the chat (server/messages.ts, server/chat.ts, components/use-chat.ts),
 │   the checkout, the order's Pix page, the order's page and "Minhas compras";
-│   notifications → notifySeller(), the Discord message of a paid order;
+│   notifications → notifySeller() and notifyNickFixed(), the Discord messages of a paid order;
 │   settings → getSettings(); shell → site header, footer, theme button, theme script and the
 │   body of the 404 and error pages)
 ├─ db/                  Drizzle client (client.ts), schema/ (one file per table), migrations/
@@ -220,6 +220,9 @@ answers `true`, so once per order and after the commit, it calls `notifySeller(o
   the e-mail. The nick is typed by a stranger: `plainText()` takes every symbol's meaning away, and
   `allowed_mentions` is empty, so nobody is pinged. The item's picture goes only when the site is https:
   Discord fetches it from `/imagens/…` itself.
+- **A second message** (`domain/nick-fixed-notice.ts`, decision 64): when `fixNick` changes the nick of an order that is
+  already `paid`, it calls `notifyNickFixed` after the commit, in the same way. Before the payment it does not: the
+  first message has the right nick. Both end with the same link, `orderLink()` of `paid-notice.ts`.
 
 ### Chat
 
@@ -318,7 +321,7 @@ Reads in `server/panel.ts`, what the buttons do in `server/manage.ts`, the serve
   in the chat; from `paid_out_of_stock` it also cancels the order.
 - **Nick** (decision 34): `correctNick`, owner only, while the order is `awaiting_payment` or `paid`, typed twice with
   the checkout's rules (`checkNicks`). The chat keeps the old and the new one, and `last_nicks` follows when it still
-  had the wrong one.
+  had the wrong one. The seller of a `paid` order is told again ("The payment and the notice").
 - **"Mensagem nova"** is per person: `order_reads` has the last message each person had on the screen. `getMessages`
   writes it, so it happens when the chat is opened and when the open chat brings something; a list never does. It is new
   when somebody else wrote after that; the steps of the order do not count. Next.js does not prefetch a dynamic

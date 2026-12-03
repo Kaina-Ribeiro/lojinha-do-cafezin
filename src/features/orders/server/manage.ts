@@ -9,6 +9,8 @@ import { lastNicks, orders, sellers } from '@/db/schema'
 import { AccessError, canEditNick, canMarkShipped, isOwner } from '@/features/auth/domain/access'
 import type { User } from '@/features/auth/domain/account'
 import { releaseStock } from '@/features/catalog/server/stock'
+import type { NickFixed } from '@/features/notifications/domain/nick-fixed-notice'
+import { notifyNickFixed } from '@/features/notifications/server/notify-seller'
 import { nickFixedText, refundedText } from '../domain/messages'
 import type { OrderStatus } from '../domain/order-status'
 import { appendMessage } from './messages'
@@ -48,12 +50,12 @@ async function lockedOrder(tx: Transaction, number: number) {
 type LockedOrder = NonNullable<Awaited<ReturnType<typeof lockedOrder>>>
 
 /** Runs `change` on the locked order. Throws AccessError when `may` refuses the person, or without order. */
-async function changeOrder(
+async function changeOrder<Result = OrderAnswer>(
   user: User | null,
   number: number,
   may: (user: User, order: LockedOrder) => boolean,
-  change: (tx: Transaction, order: LockedOrder, user: User) => Promise<OrderAnswer>,
-): Promise<OrderAnswer> {
+  change: (tx: Transaction, order: LockedOrder, user: User) => Promise<Result>,
+): Promise<Result> {
   if (!user) throw new AccessError(401)
   return db.transaction(async (tx) => {
     const order = await lockedOrder(tx, number)
@@ -135,12 +137,22 @@ export function refundOrder(user: User | null, number: number): Promise<OrderAns
   })
 }
 
+/** What fixNick did, or what the seller has to be told about it. */
+type NickAnswer = OrderAnswer | NickFixed
+
 /**
  * The owner corrects the nick (already checked by checkNicks) of an order that was not sent yet (decision
  * 34). The chat keeps both nicks, and the buyer's next purchase comes with the right one.
+ *
+ * When the order is already paid, the seller was told the wrong nick, so a second notice leaves after the
+ * commit (decision 64). Nobody waits for it, like the first one (./pay.ts).
  */
-export function fixNick(user: User | null, number: number, nick: string): Promise<OrderAnswer> {
-  return changeOrder(user, number, isOwner, async (tx, order, owner) => {
+export async function fixNick(
+  user: User | null,
+  number: number,
+  nick: string,
+): Promise<OrderAnswer> {
+  const result = await changeOrder<NickAnswer>(user, number, isOwner, async (tx, order, owner) => {
     if (!canEditNick(owner, order)) return 'refused'
     if (order.nick === nick) return 'done'
     // The buyer may have sent the same form twice, with the wrong nick and then with the right one. The
@@ -171,6 +183,9 @@ export function fixNick(user: User | null, number: number, nick: string): Promis
         ),
       )
     await appendMessage(tx, order.id, { author: 'system', text: nickFixedText(order.nick, nick) })
-    return 'done'
+    return order.status === 'paid' ? { number, oldNick: order.nick, nick } : 'done'
   })
+  if (typeof result === 'string') return result
+  void notifyNickFixed(result)
+  return 'done'
 }
