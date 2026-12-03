@@ -634,6 +634,8 @@
   }
   .pd-done-row {
     flex-direction: column;
+    /* A column that wraps grows with its widest word. */
+    flex-wrap: nowrap;
     align-items: stretch;
   }
   .pd-grid {
