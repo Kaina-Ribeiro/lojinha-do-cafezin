@@ -44,7 +44,7 @@
 | 4 | 4.1 Tabela `messages`, API do chat e mensagens de sistema | ✅ |
 | 4 | 4.2 Tela do Pedido com chat e "Confirmar que recebi"; Minhas compras | ✅ |
 | 4 | 4.5 Print no chat (decisão 54) | ✅ |
-| 4 | 4.3 Painel da vendedora e da dona (um painel só) | ⏳ |
+| 4 | 4.3 Painel da vendedora e da dona (um painel só) | ⏳ desenho pronto em `prototipo/painel/`, esperando a aprovação do Gabriel; sem código ainda |
 | 4 | 4.4 Aviso no Discord da Neru quando o pedido fica pago | ⏳ |
 | 5 | 5.1 Avaliações: avaliar no pedido, estrelas na página do item | ⏳ |
 | 5 | 5.2 Textos editáveis: termos, reembolso, privacidade, rodapé, prazos | ⏳ parte pública feita (as três páginas e os links); falta o editor com pré-visualização, que vai com a 4.3 |
@@ -335,6 +335,7 @@ Os nomes que as outras fases usam são estes (em inglês, decisão 28); não mud
 - botão "Marcar como enviado no correio do jogo";
 - a dona vê tudo, edita `settings`, escolhe os itens do ranking (decisão 52), dá o papel de vendedor ou dona a um usuário, desativa usuário, cancela ou reembolsa, e vê o alerta de `paid_out_of_stock`.
 - **Teste:** a vendedora não vê pedido de outro vendedor (mesmo que a v1 só tenha a Neru).
+- **Desenho:** `prototipo/painel/` (clicável). O que é proposta e falta confirmar está no `README.md` de lá. Nada vai para o código antes da aprovação.
 
 **4.4 Aviso no Discord** (decisão 24):
 - quando o pedido vai para `paid`, `notifySeller` manda uma mensagem no canal da Neru pelo webhook `DISCORD_WEBHOOK_PEDIDOS`, com o número do pedido, o item, a quantidade e o link do painel. O texto é [proposta];
