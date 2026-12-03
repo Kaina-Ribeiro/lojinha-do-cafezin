@@ -18,3 +18,10 @@ export function proxy(): NextResponse {
   for (const { key, value } of runtimeHeaders) response.headers.set(key, value)
   return response
 }
+
+/**
+ * Not the API of the orders, which receives photos: while there is a proxy for a route, Next.js keeps the
+ * first 10 MB of every body in memory, and waits for the rest, before the route can refuse it (checked in
+ * 16.4.6, next/dist/server/body-streams.js). Any page of the site already told the browser to use https.
+ */
+export const config = { matcher: '/((?!api/orders/).*)' }

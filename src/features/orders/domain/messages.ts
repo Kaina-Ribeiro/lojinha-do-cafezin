@@ -7,6 +7,9 @@ import type { OrderStatus } from './order-status'
 /** As whom a message was written; the same list as the `message_author` type in Postgres. */
 export type MessageAuthor = 'buyer' | 'seller' | 'owner' | 'system'
 
+/** A photo in the chat: where its two sizes are and the pixels of the large one. */
+export type ChatPhoto = { thumb: string; full: string; width: number; height: number }
+
 /** One message, as the browser receives it. */
 export type ChatMessage = {
   /** Grows along the chat of one order: what `GET ?after=` counts by. */
@@ -14,7 +17,9 @@ export type ChatMessage = {
   author: MessageAuthor
   /** Written by the person who is reading. */
   mine: boolean
+  /** Empty only with a photo. */
   text: string
+  photo: ChatPhoto | null
   /** The key its page made up, only for who wrote it: finds the message among the ones being sent. */
   requestKey: string | null
   /** ISO date, in UTC. */
@@ -36,6 +41,11 @@ export function cleanMessage(typed: unknown): string | null {
   // Postgres has no way to store a NUL in a text.
   if (text.length > MAX_MESSAGE_LENGTH || text.includes('\0') || !visible.test(text)) return null
   return text
+}
+
+/** What goes with a photo, as it is stored: a text like any other, or nothing. Null when it cannot be sent. */
+export function cleanCaption(typed: unknown): string | null {
+  return typeof typed === 'string' && !visible.test(typed) ? '' : cleanMessage(typed)
 }
 
 /** As whom this person, who may see the order, writes in its chat. */

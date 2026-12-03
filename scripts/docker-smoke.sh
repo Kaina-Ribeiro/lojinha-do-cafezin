@@ -3,6 +3,7 @@
 # `docker build -t lojinha:local .`). Fails when the container:
 #   - is not `healthy` within 60 s (boot + migrations + /api/health),
 #   - runs as root,
+#   - cannot open an image (sharp's library has to be in the standalone folder),
 #   - answers without Strict-Transport-Security on itodev (HSTS depends on the runtime
 #     APP_ENV, not on the environment of `docker build`),
 #   - boots with DEMO_MODE=1 and APP_ENV=production (it must refuse to start),
@@ -50,6 +51,11 @@ if [ "$status" != "healthy" ]; then
   docker logs "$name" >&2
   exit 1
 fi
+
+echo "opening an image..."
+docker exec "$name" node -e "
+  require('sharp')({ create: { width: 9, height: 9, channels: 3, background: '#fff' } })
+    .webp().toBuffer().then((image) => console.log('image: ' + image.length + ' bytes'))"
 
 # Read the headers from inside the container: with Docker Desktop the host network is not
 # reachable from the host itself.

@@ -8,3 +8,6 @@ export const placeOrderLimit: RateLimit = { name: 'place-order', max: 15, window
 
 /** A message in the chat of any order. */
 export const orderMessageLimit: RateLimit = { name: 'order-message', max: 20, windowSec: 60 }
+
+/** A photo in the chat of any order, also one that is refused: opening it is the work. */
+export const orderPhotoLimit: RateLimit = { name: 'order-photo', max: 20, windowSec: 600 }

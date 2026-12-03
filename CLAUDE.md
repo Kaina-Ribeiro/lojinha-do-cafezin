@@ -44,6 +44,10 @@ Rules for AI coding sessions in this repository. Details: [README.md](README.md)
   is empty; `pnpm seed` sets it to 1.
 - Images: only through `saveImage` / `imageUrl` (`src/features/media/server/images.ts`).
   Pages load them from this site (`/imagens/<id>/<size>.webp`), never from a storage URL.
+- Photos of the order chat are private: only `sendPhoto()` (`src/features/orders/server/messages.ts`) stores one, and
+  only `GET /api/orders/<number>/photos/<message id>/<thumb|full>` serves it, after `canSeeOrder`. Never give one
+  to `saveImage` or `imageUrl`, and never make the bucket public (only `images/*` is).
+- A route handler that receives a body reads it with `readBody(request, max)` (`src/lib/read-body.ts`).
 - Styles: global CSS in `src/styles/` with the prototype's class names; `tokens.css` is generated
   by `pnpm tokens` from `prototipo/design-system/tokens.json` (never edit it by hand). Header,
   footer and theme button live in `src/features/shell/`; store values come from `getSettings()`.
