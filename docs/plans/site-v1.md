@@ -44,7 +44,7 @@
 | 4 | 4.1 Tabela `messages`, API do chat e mensagens de sistema | ✅ |
 | 4 | 4.2 Tela do Pedido com chat e "Confirmar que recebi"; Minhas compras | ✅ |
 | 4 | 4.5 Print no chat (decisão 54) | ✅ |
-| 4 | 4.3 Painel da vendedora e da dona (um painel só) | ⏳ desenho aprovado em `prototipo/painel/` (decisões 56 a 63); lado do servidor dos pedidos (4.3a) e dos itens e kits (4.3b) feito; faltam os dados da loja e as telas |
+| 4 | 4.3 Painel da vendedora e da dona (um painel só) | ⏳ desenho aprovado em `prototipo/painel/` (decisões 56 a 63); lado do servidor feito (4.3a: pedidos; 4.3b: itens, kits, dados da loja, textos, mais vendidos e pessoas); faltam as telas |
 | 4 | 4.4 Aviso no Discord da Neru quando o pedido fica pago | ✅ (falta a Café criar o webhook: `docs/DISCORD-NOTICE-SETUP.md`; o primeiro aviso de verdade sai com o Pix da 3.4) |
 | 5 | 5.1 Avaliações: avaliar no pedido, estrelas na página do item | ⏳ |
 | 5 | 5.2 Textos editáveis: termos, reembolso, privacidade, rodapé, prazos | ⏳ parte pública feita (as três páginas e os links) e a gravação no servidor (4.3b); faltam as telas do editor, que vão com a 4.3 |
