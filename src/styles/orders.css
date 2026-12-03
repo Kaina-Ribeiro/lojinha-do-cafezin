@@ -43,9 +43,6 @@
   border-radius: 999px;
   background: currentColor;
 }
-.pd-chip.is-live i {
-  animation: pd-pulse 1.8s ease-in-out infinite;
-}
 /* waiting for the buyer, and over without a purchase [proposal] */
 .pd-chip.is-wait {
   background: var(--orange-tint-strong);
@@ -53,7 +50,6 @@
 }
 .pd-chip.is-wait i {
   background: var(--stock-low-dot);
-  animation: px-pulse 1.6s ease-in-out infinite;
 }
 .pd-chip.is-off {
   background: var(--move-same-bg);
@@ -62,15 +58,6 @@
 .pd-chip.is-done {
   background: var(--move-up-bg);
   color: var(--move-up);
-}
-@keyframes pd-pulse {
-  0%,
-  100% {
-    box-shadow: 0 0 0 0 rgba(91, 68, 156, 0.45);
-  }
-  50% {
-    box-shadow: 0 0 0 6px rgba(91, 68, 156, 0);
-  }
 }
 .pd-h2 {
   margin: 0 0 16px;
@@ -554,11 +541,6 @@
 .pd-help .fl-sure {
   grid-column: 1 / -1;
   margin-top: 12px;
-}
-@media (prefers-reduced-motion: reduce) {
-  .pd-chip.is-live i {
-    animation: none;
-  }
 }
 @media (max-width: 1099px) {
   .pd-track {

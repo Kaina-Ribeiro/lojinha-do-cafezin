@@ -4,7 +4,8 @@ import type { CSSProperties, ReactNode } from 'react'
 /**
  * An item slot. `size` is the CSS class that gives width, height and corner radius (`s-card`,
  * `hm-s-top`, `at-slot`…). `tone` is the medal frame (gold, silver, bronze) or the item's own
- * bronze (`br`). Without a picture the well stays empty.
+ * bronze (`br`). Without a picture the well stays empty. The picture waits until it is near the screen; `first`
+ * is the one that opens the page, downloaded right away.
  */
 export function Slot({
   size,
@@ -12,6 +13,7 @@ export function Slot({
   src,
   alt = '',
   well,
+  first = false,
   children,
 }: {
   size: string
@@ -20,12 +22,13 @@ export function Slot({
   alt?: string
   /** Paints the well itself (the kit pieces cut out of the kit picture). */
   well?: CSSProperties
+  first?: boolean
   children?: ReactNode
 }) {
   return (
     <span className={['islot', tone, size].filter(Boolean).join(' ')}>
       <span className="in" style={well}>
-        {src ? <img src={src} alt={alt} /> : null}
+        {src ? <img src={src} alt={alt} loading={first ? undefined : 'lazy'} /> : null}
         {children}
       </span>
     </span>

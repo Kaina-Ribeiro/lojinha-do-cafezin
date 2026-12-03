@@ -22,6 +22,9 @@ const stars = [
   [70, 36, 2, 0.29],
 ] as const
 
+/** One step of the twinkle (`--ease-12`, half of 4.2 s in 12). They start on it, so they all step together. */
+const STEP = 0.175
+
 /** The stars; the sky around them says where they lie. */
 export function SkyStars() {
   return stars.map(([left, top, size, delay]) => (
@@ -34,7 +37,7 @@ export function SkyStars() {
         top: `${top}%`,
         width: size,
         height: size,
-        animationDelay: `${delay}s`,
+        animationDelay: `${(Math.round(delay / STEP) * STEP).toFixed(3)}s`,
       }}
     />
   ))

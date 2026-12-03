@@ -1,4 +1,22 @@
 /* Shared keyframes and the entrance and spotlight effects of the home (bundle.css). */
+:root {
+  /* `ease-in-out` in 12 steps, for what moves so little that nobody sees them: between two steps the screen
+     rests, and a still page costs almost nothing. */
+  --ease-12: linear(
+    0 0% 8.33%,
+    0.013 8.33% 16.67%,
+    0.052 16.67% 25%,
+    0.13 25% 33.33%,
+    0.235 33.33% 41.67%,
+    0.361 41.67% 50%,
+    0.5 50% 58.33%,
+    0.639 58.33% 66.67%,
+    0.765 66.67% 75%,
+    0.87 75% 83.33%,
+    0.948 83.33% 91.67%,
+    0.987 91.67% 100%
+  );
+}
 @keyframes dash {
   to {
     stroke-dashoffset: -56;
@@ -62,12 +80,15 @@
     transform: none;
   }
 }
+/* The ring around a dot is a disc that grows behind it: a growing shadow would be drawn again on every frame. */
 @keyframes pulse {
-  0% {
-    box-shadow: 0 0 0 0 rgba(255, 138, 61, 0.6);
+  from {
+    opacity: 0.6;
+    transform: none;
   }
-  100% {
-    box-shadow: 0 0 0 14px rgba(255, 138, 61, 0);
+  to {
+    opacity: 0;
+    transform: scale(2.4);
   }
 }
 @keyframes sheen {

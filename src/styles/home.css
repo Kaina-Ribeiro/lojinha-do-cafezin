@@ -127,6 +127,10 @@
   inset: 0;
 }
 /* The same frame as the text and the arc, so no star ever slides behind a word. */
+/* Out of the screen, the sky rests (PauseOffScreen.tsx). */
+.rs-hero.is-off * {
+  animation-play-state: paused !important;
+}
 .hm-stars-d {
   inset: 0 auto auto 50%;
   width: 1440px;
@@ -163,7 +167,7 @@
   stroke-width: 3;
   stroke-linecap: round;
   stroke-dasharray: 2 12;
-  animation: dash 1.4s linear infinite;
+  animation: dash 1.4s steps(42) infinite; /* 30 a second: it is drawn again each time */
 }
 .hm-ball {
   position: absolute;
@@ -195,6 +199,13 @@
   height: 20px;
   border-radius: 999px;
   background: var(--orange);
+}
+.hm-pulse::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: rgb(255, 138, 61);
   animation: pulse 1.6s ease-out infinite;
 }
 .rs-ht {

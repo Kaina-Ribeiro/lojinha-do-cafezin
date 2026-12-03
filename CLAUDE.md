@@ -83,6 +83,7 @@ Rules for AI coding sessions in this repository. Details: [README.md](README.md)
   by `pnpm tokens` from `prototipo/design-system/tokens.json` (never edit it by hand). Header,
   footer and theme button live in `src/features/shell/`; store values come from `getSettings()`.
   Every `:hover` goes inside `@media (hover: hover)` (`src/styles/hover.test.ts`): a touch would leave it lit.
+  Nothing endless or that scrolls may draw the screen again (`src/styles/light-scroll.test.ts`; ARCHITECTURE, "Light pages").
   One focus ring per control, in its own shape; a new field goes into `e2e/focus.spec.ts`. The widths between phone
   and desktop (cut header, text out of a card) are measured by `e2e/widths.spec.ts`.
 - itodev (Cubeship, `docs/ITODEV.md`): `lojinha-do-cafezin/itodev/web`. Re-seed = redeploy: with

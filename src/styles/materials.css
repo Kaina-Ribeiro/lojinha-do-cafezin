@@ -95,7 +95,8 @@
   z-index: -1;
   border-radius: 999px;
   background: #ffffff;
-  animation: twinkle 4.2s ease-in-out infinite;
+  animation: twinkle 4.2s infinite;
+  animation-timing-function: var(--ease-12);
 }
 
 /* the page of a wrong address or an error (StatusMessage.tsx) */

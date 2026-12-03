@@ -1,7 +1,7 @@
 /* The panel of the seller and the owner (pn-*), on the site's tokens and classes: prototipo/painel/painel.css.
    This file is what every screen of it stands on: header, menu, page, buttons, list, message and dialog.
    Fields that edit something are in panel-fields.css, the screens of the orders in panel-orders.css; another
-   part of the panel brings a file of its own (index.css).
+   part of the panel brings a file of its own (panel-index.css).
 
    Orange is only for "Marcar como enviado no correio do jogo". The other strong button is the leather tag
    (pn-lbtn). Up to 699 px the menu is the bar at the bottom. */
@@ -93,20 +93,6 @@ html:has(.pn-dlg[open]) {
   border-radius: 3px 3px 0 0;
   background: var(--gold-2);
 }
-.pn-n {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 22px;
-  height: 22px;
-  padding: 0 6px;
-  border-radius: 999px;
-  background: var(--orange);
-  color: var(--on-orange);
-  font-size: 13px;
-  font-weight: 800;
-  font-variant-numeric: tabular-nums;
-}
 .pn-hd .lnk {
   display: inline-flex;
   align-items: center;
@@ -121,27 +107,6 @@ html:has(.pn-dlg[open]) {
 }
 .pn-bar {
   display: none;
-}
-/* on the site: the way to the panel, with how many orders wait */
-.fl-acc-drop a.pn-to-panel {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 18px;
-  min-height: 48px;
-  padding: 0 14px;
-  border-radius: 10px;
-  color: var(--night-text);
-  font-weight: 700;
-  text-decoration: none;
-}
-@media (hover: hover) {
-  .fl-acc-drop a.pn-to-panel:hover {
-    background: rgba(255, 255, 255, 0.08);
-  }
-}
-.it-hd .pn-to-panel .pn-n {
-  margin-left: 8px;
 }
 .pn-hd .fl-acc-drop a {
   display: none;

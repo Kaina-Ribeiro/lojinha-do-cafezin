@@ -843,6 +843,43 @@ main:focus-visible {
   }
 }
 
+/* --- the way to the panel, with how many orders wait --- */
+/* The number is also the panel's own (panel.css). */
+.pn-n {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--orange);
+  color: var(--on-orange);
+  font-size: 13px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+.fl-acc-drop a.pn-to-panel {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  min-height: 48px;
+  padding: 0 14px;
+  border-radius: 10px;
+  color: var(--night-text);
+  font-weight: 700;
+  text-decoration: none;
+}
+@media (hover: hover) {
+  .fl-acc-drop a.pn-to-panel:hover {
+    background: rgba(255, 255, 255, 0.08);
+  }
+}
+.it-hd .pn-to-panel .pn-n {
+  margin-left: 8px;
+}
+
 /* --- page wrapper --- */
 .site {
   min-height: 100vh;

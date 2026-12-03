@@ -1,4 +1,5 @@
-/* Every global stylesheet, in cascade order. Imported once, by src/app/layout.tsx.
+/* Every stylesheet of the shop, in cascade order. Imported once, by src/app/layout.tsx; the panel brings its own
+   on top (panel-index.css), so who buys does not download it.
    Class names are the prototype's (prototipo/design-system/components/bundle.css and the
    artboards), so a rule can be found in the artboard by its name. */
 @import './tokens.css';
@@ -20,9 +21,3 @@
 @import './legal.css';
 @import './materials.css';
 @import './shell.css';
-@import './panel.css';
-@import './panel-fields.css';
-@import './panel-save.css';
-@import './panel-orders.css';
-@import './panel-items.css';
-@import './panel-store.css';

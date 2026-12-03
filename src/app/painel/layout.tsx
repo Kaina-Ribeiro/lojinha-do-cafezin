@@ -10,6 +10,7 @@ import { PanelBar, PanelHeader } from '@/features/shell/components/PanelHeader'
 import { sectionsOf } from '@/features/shell/domain/panel-sections'
 import { PhoneKeyboard } from '@/lib/ui/panel/PhoneKeyboard'
 import { ToastProvider } from '@/lib/ui/panel/Toast'
+import '@/styles/panel-index.css'
 
 export const metadata: Metadata = {
   title: { default: 'Painel da Lojinha', template: '%s | Painel da Lojinha' },

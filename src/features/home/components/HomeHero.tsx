@@ -10,6 +10,7 @@ import Link from 'next/link'
 import { Fragment, type CSSProperties } from 'react'
 import { catalogHref } from '@/features/catalog/domain/filters'
 import { SearchIcon } from '@/lib/ui/icons'
+import { PauseOffScreen } from '@/lib/ui/PauseOffScreen'
 import { desktopStars, phoneStars, type Star } from '../domain/stars'
 
 const HEADLINE = ['Itens', 'do', 'DDTank', 'com', 'entrega', 'no', 'correio', 'do', 'jogo']
@@ -57,6 +58,7 @@ export function HomeHero({
 }) {
   return (
     <section className="rs-hero" data-hero>
+      <PauseOffScreen />
       <div className="hm-sky" aria-hidden="true" />
       <div className="hm-sun" aria-hidden="true" />
       <Stars stars={desktopStars} unit="px" className="hm-stars hm-stars-d" />
