@@ -26,8 +26,10 @@ const EXTRA_ITEMS = `
   ) AS extra (slug, name, active, attributes)
   WHERE items.slug = 'perola-de-dano-nivel-4'`
 
-export default async function seedDatabase() {
-  const url = `${adminBase}/lojinha_e2e`
+const url = `${adminBase}/lojinha_e2e`
+
+/** Runs a command of the repository on the e2e database, and not on the one of the developer's .env. */
+export function runOnE2eDatabase(command: string) {
   // A variable already set wins over .env, so the seed goes to the e2e database, never `lojinha`.
   // The password is the one of e2e/login.spec.ts.
   const env = {
@@ -36,7 +38,11 @@ export default async function seedDatabase() {
     DATABASE_URL: url,
     DEMO_PASSWORD: 'cafezin-e2e',
   }
-  execSync('pnpm storage:setup && pnpm seed', { env, stdio: 'inherit' })
+  execSync(command, { env, stdio: 'inherit' })
+}
+
+export default async function seedDatabase() {
+  runOnE2eDatabase('pnpm storage:setup && pnpm seed')
 
   const client = new pg.Client({ connectionString: url })
   await client.connect()
