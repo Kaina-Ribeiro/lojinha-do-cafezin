@@ -211,7 +211,9 @@
   top: 16px;
   cursor: pointer;
 }
+/* only drawn: the click is for the checkbox, which the growing mark would otherwise cover */
 .co-box {
+  pointer-events: none;
   flex: 0 0 auto;
   width: 26px;
   height: 26px;
