@@ -2,7 +2,7 @@ import 'server-only'
 
 // What the panel reads of the items and kits: a seller sees the own ones, the owner everyone's, always
 // inside the current game server. Unlike the shop's reads, hidden and sold-out ones are here too.
-import { and, asc, eq, ne, type SQL } from 'drizzle-orm'
+import { and, asc, eq, inArray, ne, type SQL } from 'drizzle-orm'
 import { alias } from 'drizzle-orm/pg-core'
 import { db } from '@/db/client'
 import { categories, items, kitPieces, sellers } from '@/db/schema'
@@ -13,9 +13,26 @@ import { getCurrentGameServer } from '@/features/game-servers/server/queries'
 import type { Attribute, PieceRole, Quality } from '../domain/card'
 import { KIT_CATEGORY } from '../domain/item-form'
 import { toImage, type CatalogImage } from './cards'
-import { availableStockSql, kitPiecesOf, separatePriceCentsSql } from './queries'
+import { availableStockSql, separatePriceCentsSql } from './queries'
 
-/** One line of the panel's list. Its state, the filters and the counters: ../domain/panel-items.ts. */
+/** An item that is, or may become, a piece of a kit. */
+export type PieceItem = {
+  id: number
+  name: string
+  quality: Quality
+  priceCents: number
+  stock: number
+  active: boolean
+  image: CatalogImage | null
+}
+
+/** A piece in its place in a kit. */
+export type KitPieceItem = PieceItem & { role: PieceRole }
+
+/**
+ * One line of the panel's list, with what the screen shows of it when it is chosen. Its state, the filters
+ * and the counters: ../domain/panel-items.ts.
+ */
 export type PanelItem = {
   id: number
   kind: 'item' | 'kit'
@@ -33,28 +50,18 @@ export type PanelItem = {
   /** Its place in the owner's best sellers (`rankingOf`). */
   rankingPosition: number | null
   image: CatalogImage | null
-}
-
-/** An item that is, or may become, a piece of a kit. */
-export type PieceItem = {
-  id: number
-  name: string
-  quality: Quality
-  priceCents: number
-  stock: number
-  active: boolean
-  image: CatalogImage | null
+  attributes: Attribute[]
+  /** A kit's pieces, in their order; empty for an item. */
+  pieces: KitPieceItem[]
 }
 
 /** Everything the edit page of an item or kit shows. */
 export type PanelItemPage = PanelItem & {
   sellerId: number
   categorySlug: string
-  attributes: Attribute[]
   imageKey: string | null
   /** A kit's pieces bought one by one; null for an item. */
   separatePriceCents: number | null
-  pieces: (PieceItem & { role: PieceRole })[]
   /** The kits this item is a piece of. They go on selling it when it is hidden. */
   inKits: { id: number; name: string }[]
 }
@@ -74,6 +81,7 @@ const columns = {
   active: items.active,
   rankingPosition: items.rankingPosition,
   imageKey: items.imageKey,
+  attributes: items.attributes,
 }
 
 /** The items this person works with: the own ones, or everyone's for the owner. */
@@ -92,7 +100,39 @@ export async function getPanelItems(user: User | null): Promise<PanelItem[]> {
     .innerJoin(sellers, eq(sellers.id, items.sellerId))
     .where(and(eq(items.gameServerId, gameServer.id), itemsOf(person)))
     .orderBy(asc(items.id))
-  return rows.map(({ imageKey, ...item }) => ({ ...item, image: toImage(imageKey) }))
+  const pieces = await piecesOfKits(rows.filter((row) => row.kind === 'kit').map((row) => row.id))
+  return rows.map(({ imageKey, ...item }) => ({
+    ...item,
+    image: toImage(imageKey),
+    pieces: pieces.get(item.id) ?? [],
+  }))
+}
+
+/** The pieces of these kits, all in one query. */
+async function piecesOfKits(kitIds: number[]): Promise<Map<number, KitPieceItem[]>> {
+  const pieces = new Map<number, KitPieceItem[]>()
+  if (kitIds.length === 0) return pieces
+  const rows = await db
+    .select({
+      kitId: kitPieces.kitId,
+      id: items.id,
+      role: kitPieces.role,
+      name: items.name,
+      quality: items.quality,
+      priceCents: items.priceCents,
+      stock: items.stock,
+      active: items.active,
+      imageKey: items.imageKey,
+    })
+    .from(kitPieces)
+    .innerJoin(items, eq(items.id, kitPieces.pieceId))
+    .where(inArray(kitPieces.kitId, kitIds))
+    .orderBy(asc(kitPieces.kitId), asc(kitPieces.sortOrder), asc(items.id))
+  for (const { kitId, imageKey, ...piece } of rows) {
+    const ofKit = pieces.get(kitId) ?? []
+    pieces.set(kitId, [...ofKit, { ...piece, image: toImage(imageKey) }])
+  }
+  return pieces
 }
 
 /** One item or kit to edit. An AccessError for someone else's, and the same for one that does not exist. */
@@ -107,7 +147,6 @@ export async function getPanelItem(user: User | null, id: number): Promise<Panel
         ...columns,
         sellerId: items.sellerId,
         categorySlug: categories.slug,
-        attributes: items.attributes,
         separatePriceCents: separatePriceCentsSql,
       },
     })
@@ -118,22 +157,13 @@ export async function getPanelItem(user: User | null, id: number): Promise<Panel
   if (!row || !canEditItem(person, row)) throw new AccessError(403)
   const { item } = row
   const [pieces, inKits] = await Promise.all([
-    item.kind === 'kit' ? kitPiecesOf(id) : [],
+    piecesOfKits(item.kind === 'kit' ? [id] : []),
     item.kind === 'item' ? kitsWith(id) : [],
   ])
   return {
     ...item,
     image: toImage(item.imageKey),
-    pieces: pieces.map((piece) => ({
-      id: piece.id,
-      role: piece.role,
-      name: piece.name,
-      quality: piece.quality,
-      priceCents: piece.priceCents,
-      stock: piece.stock,
-      active: piece.active,
-      image: toImage(piece.imageKey),
-    })),
+    pieces: pieces.get(id) ?? [],
     inKits,
   }
 }
