@@ -120,9 +120,9 @@ As peças soltas aparecem nas categorias "Roupas" (Roupa e Chapéu) e "Armas" (A
 |---|---|---|
 | `valorMinimoCentavos` | 500 (R$ 5,00) | ✅ decisão 32 |
 | `prazoPixMinutos` | 15 | ✅ decisão 33 |
-| `prazoEntregaTexto` | "Entrega em até 30 minutos, das 9h às 23h. Fora desse horário, a partir das 9h." | ✅ decisão 48 |
+| `prazoEntregaMinutos` (era `prazoEntregaTexto`; a frase sai do número e do horário) | 30: "Entrega em até 30 minutos, das 9h às 23h. Fora desse horário, a partir das 9h." | ✅ decisão 48 |
 | `horarioAtendimento` | todos os dias, das 9h às 23h, com fim de semana e feriado | ✅ decisão 49 |
-| `avisoForaDoHorario` | "Respondemos a partir das 9h" | ⚠️ decisão 49: a Café mandou uma letra só para as duas partes da pergunta 24; assumido A nas duas |
+| `avisoForaDoHorario` (sai do horário) | "Respondemos a partir das 9h" | ⚠️ decisão 49: a Café mandou uma letra só para as duas partes da pergunta 24; assumido A nas duas |
 | `confirmacaoAutomaticaDias` | 3 | ✅ decisão 50 |
 | `dadosLegais` | razão social "50.154.862 IGOR CARVALHO DE LIMA" · CNPJ 50.154.862/0001-47 · Rio de Janeiro · equipe@lojinhadocafezin.com.br | ✅ decisão 37 |
 | `whatsappUrl`, `discordUrl` | — | ❌ a Café ainda não mandou (pergunta 8) |
