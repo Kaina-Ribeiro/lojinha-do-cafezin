@@ -240,7 +240,14 @@ export function CheckoutForm({
                 {stock <= 0 ? 'Esgotado' : 'Pagar com Pix'}
               </button>
             ) : (
-              <button type="submit" className="btn btn-cta btn-lg co-go" aria-disabled={pending}>
+              <button
+                type="submit"
+                className="btn btn-cta btn-lg co-go"
+                aria-disabled={pending}
+                // Keeps the focus where it is: leaving the second nick shows its error, which would
+                // push this button from under the pointer and lose the click.
+                onMouseDown={(event) => event.preventDefault()}
+              >
                 Pagar com Pix
               </button>
             )}

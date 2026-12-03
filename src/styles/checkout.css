@@ -487,6 +487,14 @@
   min-width: 0;
   overflow-wrap: anywhere;
 }
+/* the icon of a line keeps its size when the text wraps */
+.co-note svg,
+.co-err svg,
+.co-ok svg,
+.co-alert svg,
+.co-next svg {
+  flex: 0 0 auto;
+}
 /* sending, and nothing to buy: no artboard draws them [proposal] */
 .co-go[aria-disabled='true'] {
   opacity: 0.6;
