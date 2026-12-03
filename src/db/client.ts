@@ -33,3 +33,6 @@ if (!globalForDb.lojinhaPool) {
 
 /** Typed Drizzle client: camelCase in TypeScript, snake_case in Postgres. */
 export const db = drizzle(pool, { schema, casing: 'snake_case' })
+
+/** What `db.transaction()` gives: writes through it happen all together or not at all. */
+export type Transaction = Parameters<Parameters<typeof db.transaction>[0]>[0]

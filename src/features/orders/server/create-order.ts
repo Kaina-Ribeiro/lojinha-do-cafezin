@@ -1,0 +1,150 @@
+import 'server-only'
+
+// Creates an order: takes the stock and writes the order in one transaction, so neither exists
+// without the other. The price, the name and the stock come from the database; the buyer only says
+// which item, how many and for which character.
+import { and, eq, min, sql, inArray } from 'drizzle-orm'
+import { db, type Transaction } from '@/db/client'
+import { items, lastNicks, orders, users } from '@/db/schema'
+import { rolesThat } from '@/features/auth/domain/access'
+import type { User } from '@/features/auth/domain/account'
+import { requireRole } from '@/features/auth/server/session'
+import { reserveStock, stockItemIdsOf } from '@/features/catalog/server/stock'
+import { getCurrentGameServer } from '@/features/game-servers/server/queries'
+import { getSettings } from '@/features/settings/server/queries'
+
+/**
+ * Orders one account may have waiting for the Pix at the same time. Without a limit, one account
+ * could hold the stock of the whole shop without paying.
+ */
+export const MAX_UNPAID_ORDERS = 3
+
+/** A purchase as asked for. The nick is already checked and without spaces around it. */
+export type OrderRequest = {
+  slug: string
+  quantity: number
+  nick: string
+  /** The version of the terms the buyer accepted. */
+  termsVersion: number
+  /** Made up by the checkout page each time it is drawn (`orders.checkoutKey`). */
+  checkoutKey: string
+}
+
+/** Why there is no order; `closed` is a store without terms of purchase (dia 0, decision 38). */
+export type OrderRefusal =
+  'closed' | 'termsChanged' | 'tooManyUnpaid' | 'soldOut' | 'notEnough' | 'belowMinimum'
+
+/**
+ * Creates the order and returns its number, or says why not (and then nothing was written). The same
+ * request twice, even at the same time, is one order. Throws AccessError for who may not buy.
+ */
+export async function createOrder(
+  user: User | null,
+  request: OrderRequest,
+): Promise<{ number: number } | { refusal: OrderRefusal }> {
+  const buyer = requireRole(user, rolesThat.createOrders)
+  // Read before the transaction, which already holds one of the pool's connections.
+  const [settings, gameServer] = await Promise.all([getSettings(), getCurrentGameServer()])
+  if (!settings || settings.termsVersion === null) return { refusal: 'closed' }
+  if (request.termsVersion !== settings.termsVersion) return { refusal: 'termsChanged' }
+  if (!gameServer) return { refusal: 'soldOut' }
+  const { minOrderCents, pixExpiryMinutes, termsVersion } = settings
+
+  return db.transaction(async (tx) => {
+    // One purchase of this buyer at a time: a double click waits here and finds the order of the
+    // first one, and the count of unpaid orders cannot be passed by forms that arrive together.
+    await tx.select({ id: users.id }).from(users).where(eq(users.id, buyer.id)).for('no key update')
+
+    const [item] = await tx
+      .select({
+        id: items.id,
+        kind: items.kind,
+        sellerId: items.sellerId,
+        gameServerId: items.gameServerId,
+        name: items.name,
+        priceCents: items.priceCents,
+        imageKey: items.imageKey,
+      })
+      .from(items)
+      .where(
+        and(
+          eq(items.gameServerId, gameServer.id),
+          eq(items.slug, request.slug),
+          eq(items.active, true),
+        ),
+      )
+    if (!item) return { refusal: 'soldOut' }
+
+    const { quantity, nick, checkoutKey } = request
+    const [sent] = await tx
+      .select({ number: orders.number })
+      .from(orders)
+      .where(
+        and(
+          eq(orders.buyerId, buyer.id),
+          eq(orders.checkoutKey, checkoutKey),
+          eq(orders.itemId, item.id),
+          eq(orders.quantity, quantity),
+          eq(orders.nick, nick),
+        ),
+      )
+    if (sent) return sent
+
+    const unpaid = await tx.$count(
+      orders,
+      and(eq(orders.buyerId, buyer.id), eq(orders.status, 'awaiting_payment')),
+    )
+    if (unpaid >= MAX_UNPAID_ORDERS) return { refusal: 'tooManyUnpaid' }
+
+    const totalCents = item.priceCents * quantity
+    if (totalCents < minOrderCents) return { refusal: 'belowMinimum' }
+
+    const stockItemIds = await stockItemIdsOf(tx, item)
+    if (!(await reserveStock(tx, stockItemIds, quantity))) {
+      return { refusal: (await unitsLeft(tx, stockItemIds)) > 0 ? 'notEnough' : 'soldOut' }
+    }
+
+    const acceptedAt = new Date()
+    const [order] = await tx
+      .insert(orders)
+      .values({
+        buyerId: buyer.id,
+        sellerId: item.sellerId,
+        gameServerId: item.gameServerId,
+        itemId: item.id,
+        itemName: item.name,
+        itemPriceCents: item.priceCents,
+        itemImageKey: item.imageKey,
+        stockItemIds,
+        quantity,
+        totalCents,
+        nick,
+        level20ConfirmedAt: acceptedAt,
+        termsVersion,
+        termsAcceptedAt: acceptedAt,
+        // The database's clock, which the expiry reads too (expire.ts).
+        expiresAt: sql`now() + make_interval(mins => ${pixExpiryMinutes})`,
+        checkoutKey,
+      })
+      .returning({ number: orders.number })
+
+    await tx
+      .insert(lastNicks)
+      .values({ userId: buyer.id, gameServerId: item.gameServerId, nick })
+      .onConflictDoUpdate({
+        target: [lastNicks.userId, lastNicks.gameServerId],
+        set: { nick, updatedAt: acceptedAt },
+      })
+    return order!
+  })
+}
+
+/** The units that can still be bought of something made of these items. */
+async function unitsLeft(tx: Transaction, itemIds: number[]): Promise<number> {
+  if (itemIds.length === 0) return 0
+  const [row] = await tx
+    .select({ units: min(items.stock) })
+    .from(items)
+    .where(inArray(items.id, itemIds))
+  return row?.units ?? 0
+}

@@ -58,14 +58,18 @@ const SLUG = /^[a-z0-9]+(-[a-z0-9]+)*$/
 
 /**
  * The active item or kit with this slug, or null when there is none, when it is inactive, or when
- * it is the other kind (a kit under `/item/` is a 404, not a redirect). Memoized per request: the
- * page and its metadata share one read.
+ * it is the other kind (a kit under `/item/` is a 404, not a redirect). `any` takes both, for the checkout.
+ * Memoized per request: the page and its metadata share one read.
  */
 export const getItemPage = cache(
-  async (gameServerId: number, kind: 'item' | 'kit', slug: string): Promise<ItemPage | null> => {
+  async (
+    gameServerId: number,
+    kind: 'item' | 'kit' | 'any',
+    slug: string,
+  ): Promise<ItemPage | null> => {
     if (!SLUG.test(slug)) return null
     const item = await findItemBySlug(gameServerId, slug)
-    if (!item || !item.active || item.kind !== kind) return null
+    if (!item || !item.active || (kind !== 'any' && item.kind !== kind)) return null
     const [names] = await db
       .select({
         categorySlug: categories.slug,

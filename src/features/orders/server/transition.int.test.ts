@@ -1,11 +1,12 @@
 // Integration tests of transitionOrder against the real Postgres: every pair of states, late and
 // repeated calls, and two calls at the same time.
-import { eq, sql } from 'drizzle-orm'
+import { eq } from 'drizzle-orm'
 import { beforeEach, describe, expect, it } from 'vitest'
-import { db, pool } from '@/db/client'
+import { db } from '@/db/client'
 import { orders } from '@/db/schema'
 import { createCatalogBase, createItem, resetCatalog } from '@/test/catalog'
 import { createBuyer, createOrder, type NewOrder } from '@/test/orders'
+import { race } from '@/test/race'
 import { canMove, orderStatuses, type OrderStatus } from '../domain/order-status'
 import { transitionOrder } from './transition'
 
@@ -94,6 +95,18 @@ describe('extra columns', () => {
   })
 })
 
+describe('inside a transaction of the caller', () => {
+  it('is undone when the rest of the transaction fails', async () => {
+    const order = await newOrder('awaiting_payment')
+    const failing = db.transaction(async (tx) => {
+      expect(await transitionOrder(order.id, 'awaiting_payment', 'expired', {}, tx)).toBe(true)
+      throw new Error('the stock could not be given back')
+    })
+    await expect(failing).rejects.toThrow('the stock could not be given back')
+    expect(await read(order.id)).toEqual(order)
+  })
+})
+
 describe('late and repeated calls', () => {
   it('a second payment notice, and an expiry after the payment, change nothing', async () => {
     const order = await newOrder('awaiting_payment')
@@ -113,29 +126,6 @@ describe('late and repeated calls', () => {
 })
 
 describe('two calls at the same time', () => {
-  /** Holds the order's row until both calls wait for it in Postgres, then lets them race. */
-  async function race(orderId: number, calls: (() => Promise<boolean>)[]): Promise<boolean[]> {
-    const holder = await pool.connect()
-    try {
-      await holder.query('BEGIN')
-      await holder.query('SELECT 1 FROM orders WHERE id = $1 FOR UPDATE', [orderId])
-      const results = Promise.all(calls.map((call) => call()))
-      await expect
-        .poll(async () => {
-          const { rows } = await db.execute<{ waiting: number }>(
-            sql`SELECT count(*)::int AS waiting FROM pg_stat_activity
-                WHERE datname = current_database() AND wait_event_type = 'Lock'`,
-          )
-          return rows[0]!.waiting
-        })
-        .toBe(calls.length)
-      await holder.query('COMMIT')
-      return await results
-    } finally {
-      holder.release()
-    }
-  }
-
   it.each([
     ['the payment and the expiry', 'awaiting_payment', 'paid', 'expired'],
     ['a late payment seen with and without stock', 'expired', 'paid', 'paid_out_of_stock'],
@@ -143,10 +133,11 @@ describe('two calls at the same time', () => {
     ['the confirmation and the cancellation', 'shipped', 'delivered', 'cancelled'],
   ] as const)('%s: only one wins, and the order is in its state', async (_name, from, a, b) => {
     const { id } = await newOrder(from)
-    const won = await race(id, [
-      () => transitionOrder(id, from, a),
-      () => transitionOrder(id, from, b),
-    ])
+    const won = await race(
+      'orders',
+      [id],
+      [() => transitionOrder(id, from, a), () => transitionOrder(id, from, b)],
+    )
     expect(won.filter(Boolean)).toHaveLength(1)
     expect((await read(id)).status).toBe(won[0] ? a : b)
   })
@@ -154,6 +145,6 @@ describe('two calls at the same time', () => {
   it('the same step twice: it happens once', async () => {
     const { id } = await newOrder('awaiting_payment')
     const expire = () => transitionOrder(id, 'awaiting_payment', 'expired')
-    expect((await race(id, [expire, expire])).toSorted()).toEqual([false, true])
+    expect((await race('orders', [id], [expire, expire])).toSorted()).toEqual([false, true])
   })
 })

@@ -3,7 +3,7 @@ import 'server-only'
 // The only way an order changes state. Whoever calls it checks first who is asking
 // (src/features/auth/domain/access.ts).
 import { and, eq } from 'drizzle-orm'
-import { db } from '@/db/client'
+import { db, type Transaction } from '@/db/client'
 import { orders } from '@/db/schema'
 import { canMove, type OrderStatus } from '../domain/order-status'
 
@@ -43,6 +43,9 @@ function stepDates(to: OrderStatus, extra: OrderChanges): OrderChanges {
  * Postgres makes the second wait for the row and look at the state again. So whatever must happen
  * once (give the stock back, tell the seller) happens only after a `true`.
  *
+ * When stock changes with the state, give the transaction both run in: one never stays without the
+ * other.
+ *
  * Throws when the new row breaks a rule of the table, such as a payment that is already on another
  * order.
  */
@@ -51,9 +54,10 @@ export async function transitionOrder(
   from: OrderStatus,
   to: OrderStatus,
   extra: OrderChanges = {},
+  tx: Transaction | typeof db = db,
 ): Promise<boolean> {
   if (!canMove(from, to)) return false
-  const moved = await db
+  const moved = await tx
     .update(orders)
     .set({ ...extra, ...stepDates(to, extra), status: to })
     .where(and(eq(orders.id, orderId), eq(orders.status, from)))
