@@ -90,6 +90,9 @@ const line = (text: string) => text.replace(/[\p{Cc}\s]+/gu, ' ').trim()
 const whole = (text: string) =>
   /^(\d{1,9}|\d{1,3}(\.\d{3})+)$/.test(text.trim()) ? Number(text.replaceAll('.', '')) : null
 
+/** The id of an item, or 0, which no item has. Nine digits always fit the column. */
+const itemId = (text: string) => (/^\d{1,9}$/.test(text) ? Number(text) : 0)
+
 /** The price of an item, in cents. */
 export function parsePrice(typed: string): Read<number> {
   const cents = parseBRL(typed)
@@ -159,7 +162,7 @@ function parseAttributes(typed: readonly Attribute[]): Read<Attribute[]> {
 function parsePieces(typed: KitForm['pieces']): Read<KitValues['pieces']> {
   const chosen = PIECE_ROLES.filter((role) => typed[role].trim() !== '')
   if (chosen.length < MIN_PIECES) return { error: `Escolha pelo menos ${MIN_PIECES} peças.` }
-  const pieces = chosen.map((role) => ({ role, itemId: whole(typed[role]) ?? 0 }))
+  const pieces = chosen.map((role) => ({ role, itemId: itemId(typed[role]) }))
   if (pieces.some((piece) => piece.itemId === 0)) return { error: WRONG_PIECE }
   if (new Set(pieces.map((piece) => piece.itemId)).size < pieces.length) {
     return { error: 'Cada peça entra uma vez só no kit.' }

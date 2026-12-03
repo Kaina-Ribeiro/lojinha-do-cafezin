@@ -151,6 +151,11 @@ describe('the kit form', () => {
       { pieces: 'Cada peça entra uma vez só no kit.' },
     ],
     [
+      'a piece with an id no item can have',
+      { pieces: { outfit: '1', hat: '3.000.000.000', weapon: '' } },
+      { pieces: 'Uma das peças não pode entrar neste kit. Escolha outra.' },
+    ],
+    [
       'a piece that is not an id',
       { pieces: { outfit: '1', hat: 'x', weapon: '' } },
       { pieces: 'Uma das peças não pode entrar neste kit. Escolha outra.' },

@@ -321,6 +321,34 @@ describe('a sale at the same time', () => {
     }
   })
 
+  it('of a kit being edited is of the kit before or after, never the price of one and the pieces of the other', async () => {
+    const [a, b, c] = [
+      await createItem(shop.base),
+      await createItem(shop.base),
+      await createItem(shop.base),
+    ]
+    for (let round = 0; round < 5; round += 1) {
+      const pieces = [
+        { id: a.id, role: 'outfit' as const },
+        { id: b.id, role: 'hat' as const },
+      ]
+      const kit = await createKit(shop.base, pieces, { priceCents: 1000 })
+      const edited = { outfit: String(a.id), hat: String(c.id), weapon: '' }
+      const kitForm = { name: 'Kit', quality: 'epic', price: '20,00', pieces: edited }
+      const calls = [() => saveKit(shop.neru, kit.id, kitForm, visible), () => buy(kit.slug)]
+      await race<unknown>('items', [kit.id], round % 2 ? calls : calls.toReversed())
+      const [order] = await db.select().from(orders)
+      expect([
+        { itemPriceCents: 1000, stockItemIds: [a.id, b.id] },
+        { itemPriceCents: 2000, stockItemIds: [a.id, c.id] },
+      ]).toContainEqual({
+        itemPriceCents: order!.itemPriceCents,
+        stockItemIds: order!.stockItemIds,
+      })
+      await db.delete(orders)
+    }
+  })
+
   it('takes the last unit that is being taken off: either sold or refused, never below 0', async () => {
     const item = await createItem(shop.base, { stock: 1 })
     const [changed, sold] = await race<unknown>(

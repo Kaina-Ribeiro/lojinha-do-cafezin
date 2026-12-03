@@ -73,6 +73,9 @@ export async function createOrder(
           eq(items.active, true),
         ),
       )
+      // Waits for an edit of the kit, which changes its price and its pieces together. Sales do not wait for
+      // each other here.
+      .for('key share')
     if (!item) return { refusal: 'soldOut' }
 
     const { quantity, nick, checkoutKey } = request

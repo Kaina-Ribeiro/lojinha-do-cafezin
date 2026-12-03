@@ -52,7 +52,8 @@ async function enter(user: User | null): Promise<{ person: User; gameServerId: n
 }
 
 /**
- * The item with its row locked until the transaction ends. An AccessError for someone else's item, and the
+ * The item with its row locked until the transaction ends. A kit's pieces change together with its price, so
+ * its edit asks for the stronger lock, which waits for the sales that are reading the kit (create-order.ts). An AccessError for someone else's item, and the
  * same for one that does not exist, is of another game server or of another kind.
  */
 async function lockItem(
@@ -60,13 +61,14 @@ async function lockItem(
   { person, gameServerId }: { person: User; gameServerId: number },
   id: number,
   kind?: Kind,
+  lock: 'no key update' | 'update' = 'no key update',
 ): Promise<ItemRow> {
   const [row] = await tx
     .select({ item: items, sellerUserId: sellers.userId })
     .from(items)
     .innerJoin(sellers, eq(sellers.id, items.sellerId))
     .where(and(eq(items.id, id), eq(items.gameServerId, gameServerId)))
-    .for('no key update', { of: items })
+    .for(lock, { of: items })
   if (!row || !canEditItem(person, row) || (kind && row.item.kind !== kind)) {
     throw new AccessError(403)
   }
@@ -161,7 +163,7 @@ export async function saveKit(
   const { pieces, ...values } = checked.values
 
   return db.transaction(async (tx) => {
-    const kit = id === null ? null : await lockItem(tx, place, id, 'kit')
+    const kit = id === null ? null : await lockItem(tx, place, id, 'kit', 'update')
     const found = await tx
       .select({ sellerId: items.sellerId, sellerUserId: sellers.userId })
       .from(items)
