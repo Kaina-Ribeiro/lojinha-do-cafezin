@@ -54,7 +54,7 @@ Quatro regras valem em todas:
 
 - Ordem: o que tem menos estoque primeiro; os escondidos no fim. Ela é calculada ao abrir a tela ou trocar de aba, então um item não pula de lugar enquanto a pessoa muda o estoque dele.
 - A tela abre com o primeiro item escolhido, que é o que esgotou.
-- A cor da qualidade é a moldura do quadrado (`--qr`), a mesma da loja. Para quem não vê a cor, a qualidade também está no nome lido em voz alta.
+- A cor da qualidade é a moldura do quadrado (`--qr`). No card da loja a moldura continua dourada. No couro, o Épico usa um laranja mais puro que o da loja, para não virar o dourado da bolsa, e o item escolhido tem um anel creme. Para quem não vê a cor, a qualidade também está no nome lido em voz alta.
 - **Estoque baixo** [proposta]: de 1 a `LOW_STOCK_MAX` (5), o mesmo limite do "Restam 5" da loja. A marca é só um ponto laranja ao lado do número, porque muito item existe em uma unidade só e isso não é um problema. Com zero, a faixa vermelha "Esgotado".
 - A aba "Estoque baixo" junta `low` e `soldOut` (`countItems` e `filterItems` contam um estado por vez).
 - Nome: até 2 linhas no quadrado, com a mesma altura em todos; inteiro no pergaminho.
