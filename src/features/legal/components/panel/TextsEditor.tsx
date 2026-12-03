@@ -87,7 +87,7 @@ export function TextsEditor({ opened }: { opened: Record<LegalPageName, Publishe
         const { version, updatedAt } = answer.saved
         setPublished((now) => ({ ...now, [page]: { text: read.value, version, updatedAt } }))
         setDrafts((now) => (now[page] === draft ? { ...now, [page]: read.value } : now))
-        toast({ text: `${legalPages[page].title}: versão ${version} publicada.` })
+        toast({ text: `${legalPages[page].title}: versão ${version} publicada.` })
         // The button is off now, and the note is what changed.
         note.current?.focus({ preventScroll: true })
       },

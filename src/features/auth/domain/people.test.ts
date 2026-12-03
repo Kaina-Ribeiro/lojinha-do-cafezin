@@ -21,14 +21,12 @@ describe('the address', () => {
   })
 })
 
-it('says the e-mail and how the person comes in', () => {
+it('says the e-mail and how the person comes in, in words that stay together', () => {
+  const text = (person: Parameters<typeof contactText>[0]) =>
+    contactText(person).replaceAll(' ', '_')
   const person = { email: 'neru@lojinha.test', source: 'Conta do Discord' }
-  expect(contactText(person)).toBe('neru@lojinha.test, pelo Discord')
-  expect(contactText({ ...person, source: 'Conta do Google' })).toBe(
-    'neru@lojinha.test, pelo Google',
-  )
-  expect(contactText({ ...person, source: 'Conta de teste' })).toBe(
-    'neru@lojinha.test, conta de teste',
-  )
-  expect(contactText({ ...person, email: null })).toBe('Pelo Discord')
+  expect(text(person)).toBe('neru@lojinha.test, pelo_Discord')
+  expect(text({ ...person, source: 'Conta do Google' })).toBe('neru@lojinha.test, pelo_Google')
+  expect(text({ ...person, source: 'Conta de teste' })).toBe('neru@lojinha.test, conta_de_teste')
+  expect(text({ ...person, email: null })).toBe('Pelo_Discord')
 })

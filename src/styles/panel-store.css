@@ -160,6 +160,7 @@
   border-top: 1px solid var(--line);
 }
 .pn-rule label {
+  text-wrap: balance;
   font-size: 17px;
   font-weight: 700;
 }
@@ -322,10 +323,12 @@
 }
 .pn-write textarea {
   flex: 1;
-  width: 100%;
-  min-height: 500px;
-  padding: 24px 26px;
+  /* the ring goes around it: what scrolls inside is cut at the ring, never over it */
+  margin: 4px;
+  min-height: 492px;
+  padding: 20px 22px;
   border: 0;
+  border-radius: 14px;
   background: none;
   color: var(--ink);
   font: inherit;
@@ -336,8 +339,7 @@
 }
 .pn-write textarea:focus {
   outline: 2.5px solid var(--violet);
-  outline-offset: -6px;
-  border-radius: 14px;
+  outline-offset: -2px;
 }
 .pn-write-l .pn-hint {
   padding: 14px 26px 18px;
@@ -608,6 +610,9 @@
   background: #5865f2;
   color: #fff;
 }
+.pn-ppl .x {
+  overflow-wrap: anywhere;
+}
 .pn-ppl .is-off :is(strong, .x) {
   color: var(--ink-3);
 }
@@ -684,6 +689,21 @@
     max-width: none;
   }
 }
+/* side by side, the text is as long as the page: its buttons stay at hand under the header */
+@media (min-width: 900px) {
+  .pn-write textarea {
+    field-sizing: content;
+  }
+  .pn-write-hd {
+    position: sticky;
+    z-index: 1;
+    top: var(--header-height);
+    background: var(--surface-card);
+  }
+  .pn-write-l .pn-write-hd {
+    background: color-mix(in srgb, var(--ink) 3%, var(--surface-card));
+  }
+}
 @media (max-width: 899px) {
   .pn-write {
     grid-template-columns: minmax(0, 1fr);
@@ -693,7 +713,7 @@
     border-top: 1px solid var(--line);
   }
   .pn-write textarea {
-    min-height: 340px;
+    min-height: 332px;
   }
 }
 @media (max-width: 699px) {
@@ -774,7 +794,7 @@
     padding: 0 10px;
   }
   .pn-write textarea {
-    padding: 18px;
+    padding: 14px;
   }
   .pn-write-l .pn-hint {
     padding: 12px 18px 16px;

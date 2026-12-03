@@ -57,6 +57,9 @@ export function peopleQueryOf({
 
 /** The line under the name: "neru@lojinha.test, pelo Discord". */
 export function contactText({ email, source }: Pick<PersonLine, 'email' | 'source'>): string {
-  const by = source.replace('Conta do', 'pelo').replace('Conta de', 'conta de')
+  const by = source
+    .replace('Conta do', 'pelo')
+    .replace('Conta de', 'conta de')
+    .replaceAll(' ', ' ')
   return email ? `${email}, ${by}` : by.replace(/^./, (letter) => letter.toUpperCase())
 }

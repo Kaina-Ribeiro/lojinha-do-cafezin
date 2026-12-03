@@ -32,7 +32,7 @@ export default async function PeoplePage({ searchParams }: PageProps<'/painel/lo
       <MoreLink
         count={buyers.length}
         href={total > people.length ? peopleHref({ ...address, pages: address.pages + 1 }) : null}
-        rows=".pn-ppl li > :is(select, button):nth-of-type(1)"
+        rows=".pn-ppl .pn-who + select, .pn-ppl .pn-out + button"
       >
         Mostrar mais compradores
       </MoreLink>
