@@ -55,15 +55,20 @@ function Step({ step }: { step: ShownMessage }) {
   )
 }
 
-/** Messages in a row of one person, with the name and the time once, under the last one. */
+/**
+ * Messages in a row of one person, with the name and the time once, under the last one. `near`: of the reader's
+ * side, the buyer or the store. Who works in the store sees there also what a colleague wrote, with their name.
+ */
 function Messages({
   group,
+  near,
   name,
   onOpen,
   onRetry,
   onDiscard,
 }: {
   group: ChatGroup
+  near: boolean
   name: string
   onOpen: (message: ShownMessage) => void
   onRetry: (key: string) => void
@@ -71,8 +76,8 @@ function Messages({
 }) {
   const last = group.messages.at(-1)!
   return (
-    <div className={group.mine ? 'pd-msg is-me' : 'pd-msg is-them'}>
-      {group.mine ? null : <Avatar name={name} />}
+    <div className={near ? 'pd-msg is-me' : 'pd-msg is-them'}>
+      {near ? null : <Avatar name={name} />}
       <div>
         {group.messages.map((message) => (
           <div key={message.key} className={message.photo ? 'pd-bub has-photo' : 'pd-bub'}>
@@ -205,6 +210,7 @@ export function OrderChat({ order }: { order: OrderPage }) {
                 <Messages
                   key={group.messages[0]!.key}
                   group={group}
+                  near={(group.author === 'buyer') === isBuyer}
                   name={names[group.author]}
                   onOpen={(message) =>
                     setOpened({ message, label: photoLabel(group.mine, names[group.author]) })
