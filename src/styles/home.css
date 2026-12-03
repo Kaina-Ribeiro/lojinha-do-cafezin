@@ -162,6 +162,10 @@
   position: absolute;
   inset: 0;
 }
+/* The shot is only a drawing: what it flies over still answers the finger. */
+:is(.hm-flight, .hm-traj, .hm-ball, .hm-land, .hm-pulse) {
+  pointer-events: none;
+}
 .hm-dash {
   fill: none;
   stroke: rgba(255, 210, 160, 0.7);
