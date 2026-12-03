@@ -1,6 +1,7 @@
 // Who may do what: the matrix "Quem vê o quê" of dia 0, as pure functions. Every route and server
 // action calls requireRole (../server/session.ts) or one of these before it reads or writes. They
 // ask only for the few fields they need, so any query can select them.
+import type { OrderStatus } from '@/features/orders/domain/order-status'
 import type { Role } from './account'
 
 /** The person asking, or null for a visitor. `User` fits. */
@@ -9,7 +10,7 @@ type Viewer = { id: string; role: Role } | null
 /** `sellerUserId` is `sellers.userId`: null while the seller has no login account. */
 type OfSeller = { sellerUserId: string | null }
 type OfBuyer = { buyerId: string }
-type WithStatus = { status: string }
+type WithStatus = { status: OrderStatus }
 
 /** Refused access: 401 means "log in first", 403 means "this account may not". */
 export class AccessError extends Error {

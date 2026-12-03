@@ -25,10 +25,10 @@ const person = (id: string, role: Role) => ({ id, name: id, email: `${id}@lojinh
 // Rafa bought an item of Neru. "Another" is about people of that order seen by someone else.
 const item = { sellerUserId: 'neru' }
 const order = { buyerId: 'rafa', sellerUserId: 'neru' }
-const unpaid = { ...order, status: 'awaiting_payment' }
-const paid = { ...order, status: 'paid' }
-const shipped = { ...order, status: 'shipped' }
-const delivered = { ...order, status: 'delivered' }
+const unpaid = { ...order, status: 'awaiting_payment' as const }
+const paid = { ...order, status: 'paid' as const }
+const shipped = { ...order, status: 'shipped' as const }
+const delivered = { ...order, status: 'delivered' as const }
 const review = { buyerId: 'rafa' }
 
 function hasRole(user: Person, roles: readonly Role[]): boolean {

@@ -30,6 +30,7 @@ src/
 │   auth → the login: getCurrentUser() and requireRole() (server/session.ts), the access rules
 │   (domain/access.ts), the login and logout actions, the return path (domain/return-path.ts) and
 │   the login page;
+│   orders → the order states and transitionOrder() (no screens yet);
 │   settings → getSettings(); shell → site header, footer, theme button, theme script and the
 │   body of the 404 and error pages)
 ├─ db/                  Drizzle client (client.ts), schema/ (one file per table), migrations/
@@ -135,6 +136,26 @@ still refuses: the error is thrown before the write.
 - **The seller is matched by account and role:** an account that goes back to `buyer` loses the items
   and orders at once, even if `sellers.userId` still points to it.
 - **The buyer's e-mail** is selected only after `canSeeBuyerEmail(user)` (decision 44).
+
+## Orders
+
+Table `orders` (`src/db/schema/orders.ts`), states and arrows in
+`src/features/orders/domain/order-status.ts`, moves in `server/transition.ts`.
+
+- **One way to change state:** `transitionOrder(id, from, to, extra?)` is one
+  `UPDATE … WHERE id = … AND status = from`. Two calls at the same time never both get `true`: the
+  second waits for the row and no longer finds it in `from`. `false` means nothing was written: no
+  such arrow, too late, or no such order.
+- **Copies:** name, price, image and game server of the item, so an old order never changes.
+  `stockItemIds` lists the items whose stock the order takes (the item, or the kit's pieces on that
+  day); giving stock back reads this list, never `kit_pieces`.
+- **The database refuses** a total that is not price × quantity, a state without its dates (or dates
+  ahead of the state), a paid order without its payment, a nick with spaces around it, and the same
+  provider payment on two orders.
+- **`number`** (from 1001) is the one people see; `id` stays inside the code. An insert that fails
+  leaves a gap in the numbers.
+- **The payment provider** is only `provider` and `providerPaymentId`; `qrCode` and `copyPasteCode`
+  exist in any Pix.
 
 ## How to add a feature
 
