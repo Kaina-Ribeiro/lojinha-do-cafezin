@@ -402,7 +402,7 @@ Os nomes que as outras fases usam são estes (em inglês, decisão 28); não mud
   - peças novas para a parte C em `src/lib/ui/panel/`: `useToastPlace()` (o que o aviso não pode cobrir), `useNarrow()` e os ícones de olho, lápis, foto, mais, menos e fechar;
   - sem desenho [proposta]:
     - o que "Trocar" abre no kit: "Escolha a roupa" (ou "o chapéu", "a arma"), a busca "Buscar item", a lista com preço e estoque, "Tirar do kit" e "Cancelar". O lugar vazio tem "Escolher". Entram os itens da mesma vendedora que não estão em outro lugar do kit;
-    - kit com duas peças: "o estoque das duas baixa junto". Sem desconto, "O comprador economiza R$ 0,00";
+    - kit com duas peças: "o estoque das duas baixa junto". Sem desconto, "O comprador economiza" não aparece, como na loja; sem nenhuma peça, o cartão diz "Esgotado";
     - títulos "Novo kit" e "Editar o kit"; "Nome do kit" no cartão enquanto não há nome; "Escolha a categoria" em vez de uma categoria já marcada; item novo com estoque 1 e o atributo "Tipo";
     - só para a dona, com mais de uma vendedora: "Quem vende", "Escolha quem vende" e "Escolha quem vende este item.";
     - foto: "Escolher a foto" quando não há uma, "Enviando a foto", e as frases de erro do chat;

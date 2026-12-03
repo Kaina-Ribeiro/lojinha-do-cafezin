@@ -255,10 +255,18 @@
   border-radius: 10px;
   pointer-events: none;
 }
-.vr .vr-q {
+/* The two badges at the top: the quality is always whole, and of a long tag only the words that
+   fit beside it stay. The others go to a second line, out of sight, so a number is never cut in half. */
+.vr .vr-badges {
   position: absolute;
-  left: 12px;
-  top: 12px;
+  inset: 12px 12px auto;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+.vr .vr-q {
+  flex: none;
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -279,9 +287,9 @@
   background: var(--qr);
 }
 .vr .vr-tag {
-  position: absolute;
-  right: 12px;
-  top: 12px;
+  min-width: 0;
+  overflow: hidden;
+  text-align: center;
   height: 24px;
   padding: 0 9px;
   border-radius: 7px;
@@ -297,16 +305,18 @@
   container-type: inline-size;
 }
 @container (max-width: 212px) {
+  .vr .vr-badges {
+    inset: 6px 6px auto;
+    gap: 4px;
+  }
   .vr .vr-q,
   .vr .vr-tag {
-    top: 6px;
     height: 22px;
     padding: 0 6px;
     font-size: 11px;
     letter-spacing: -0.01em;
   }
   .vr .vr-q {
-    left: 6px;
     gap: 4px;
   }
   .vr .vr-q i {
@@ -314,7 +324,6 @@
     height: 7px;
   }
   .vr .vr-tag {
-    right: 6px;
     line-height: 22px;
   }
 }

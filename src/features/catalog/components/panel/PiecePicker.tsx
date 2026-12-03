@@ -1,7 +1,7 @@
 'use client'
 // "Trocar" of a kit's piece: the items that can be in that place, with the search of the bag. prototipo/painel/
 // has the button and not what it opens [proposal].
-import { useState } from 'react'
+import { useState, type CSSProperties } from 'react'
 import { formatBRL } from '@/lib/money'
 import { PanelDialog } from '@/lib/ui/panel/PanelDialog'
 import { PanelIcon } from '@/lib/ui/panel/PanelIcon'
@@ -40,6 +40,8 @@ export function PiecePicker({
   )
   // Where the focus starts: on the list, so the phone does not open its keyboard over it.
   const first = options.find((option) => option.id === current?.id) ?? options[0]
+  // As tall as the whole list, so the field stays where it is while the search leaves fewer.
+  const tall = { '--rows': Math.max(2, options.length) } as CSSProperties
   return (
     <PanelDialog title={TITLE[role]} onClose={onClose}>
       <div className="pn-search">
@@ -56,7 +58,7 @@ export function PiecePicker({
         />
       </div>
       {found.length > 0 ? (
-        <ul className="pn-pick">
+        <ul className="pn-pick" style={tall}>
           {found.map((piece) => (
             <li key={piece.id}>
               <button
@@ -78,7 +80,7 @@ export function PiecePicker({
           ))}
         </ul>
       ) : (
-        <p className="pn-pick-none" role="status">
+        <p className="pn-pick-none" role="status" style={tall}>
           Nenhum item com esse nome.
         </p>
       )}

@@ -1036,10 +1036,12 @@ input:placeholder-shown + .pn-bx {
   width: auto;
   margin: 16px 0 12px;
 }
+.pn-dlg :is(.pn-pick, .pn-pick-none) {
+  height: min(46vh, 420px, var(--rows) * 80px);
+  margin: 0 -12px 20px;
+}
 .pn-dlg .pn-pick {
   list-style: none;
-  max-height: min(46vh, 420px);
-  margin: 0 -12px 20px;
   padding: 4px 0;
   overflow-y: auto;
   overscroll-behavior: contain;
@@ -1093,9 +1095,9 @@ input:placeholder-shown + .pn-bx {
   font-size: 14.5px;
   color: var(--ink-2);
 }
-.pn-dlg .pn-pick-none {
-  margin: 20px 0 28px;
-  text-align: center;
+.pn-pick-none {
+  display: grid;
+  place-content: center;
 }
 @media (max-width: 1099px) {
   .pn-bag-in {
