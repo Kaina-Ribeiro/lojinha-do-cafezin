@@ -78,13 +78,6 @@
       "when": 1796285941766,
       "tag": "0010_misty_multiple_man",
       "breakpoints": true
-    },
-    {
-      "idx": 11,
-      "version": "7",
-      "when": 1796287764939,
-      "tag": "0011_handy_thunderbolt",
-      "breakpoints": true
     }
   ]
 }
