@@ -1,13 +1,10 @@
 // The parts the item page and the kit page share, with the words of Item.dc.html and Kit.dc.html.
 // Left out, because they have no source yet or were cut from v1: "Avaliações" (reviews, phase 5),
 // "Perguntas" (decision 17).
-//
-// The checkout and the login arrive in phases 2 and 3: the buy button is an <a> without href
-// (HTML's placeholder link) until then.
 import Link from 'next/link'
 import type { ReactNode } from 'react'
 import { LineIcon, type LineIconName } from '@/lib/ui/LineIcon'
-import { MailIcon } from '@/lib/ui/icons'
+import { InfoIcon, MailIcon } from '@/lib/ui/icons'
 import { Star } from '@/lib/ui/Star'
 import { Stock } from '@/lib/ui/Stock'
 import { qualityLabel, stockLine, type Quality } from '../domain/card'
@@ -19,9 +16,12 @@ import type { ItemPage } from '../server/item-page'
 import { CardGrid } from './CardGrid'
 import { CrumbArrow } from './icons'
 import { ItemCard } from './ItemCard'
-import { QuantityButtons, TotalPrice } from './Quantity'
+import { BuyLink, QuantityButtons, TotalPrice } from './Quantity'
 
 const SOLD_OUT = 'Os vendedores repõem o estoque toda semana.'
+
+/** What the buy button needs to know. */
+type Buyable = Pick<ItemPage, 'slug' | 'availableStock'>
 
 /** "Início > Pérolas". */
 export function Crumb({ category }: { category: ItemPage['category'] }) {
@@ -119,8 +119,8 @@ export function RatingLine({ rating }: { rating: Rating | null }) {
 }
 
 /** The quantity, the total and the buy button; "Esgotado" when there are no units left. */
-export function BuyActions({ units, action }: { units: number; action: string }) {
-  if (units <= 0) {
+export function BuyActions({ item, action }: { item: Buyable; action: string }) {
+  if (item.availableStock <= 0) {
     return (
       <>
         <button type="button" className="it-off" disabled>
@@ -144,30 +144,26 @@ export function BuyActions({ units, action }: { units: number; action: string })
           <TotalPrice />
         </div>
       </div>
-      <a className="btn btn-cta btn-lg it-cta">{action}</a>
+      <BuyLink slug={item.slug} className="btn btn-cta btn-lg it-cta">
+        {action}
+      </BuyLink>
     </>
   )
 }
 
 /** The bar fixed at the bottom of phones and tablets; `note` is the line over the total. */
-export function BuyBar({
-  units,
-  action,
-  note,
-}: {
-  units: number
-  action: string
-  note: ReactNode
-}) {
+export function BuyBar({ item, action, note }: { item: Buyable; action: string; note: ReactNode }) {
   return (
     <div className="it-bar" role="region" aria-label="Comprar">
-      {units > 0 ? (
+      {item.availableStock > 0 ? (
         <>
           <div className="it-bt">
             {note}
             <TotalPrice />
           </div>
-          <a className="btn btn-cta btn-lg">{action}</a>
+          <BuyLink slug={item.slug} className="btn btn-cta btn-lg">
+            {action}
+          </BuyLink>
         </>
       ) : (
         <>
@@ -186,15 +182,7 @@ export function BuyNotes({ promises, sellerName }: { promises: ReactNode; seller
   return (
     <>
       <p className="it-aviso" role="note">
-        <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">
-          <circle cx="12" cy="12" r="9.5" fill="none" stroke="currentColor" strokeWidth="1.8" />
-          <path
-            d="M12 11v6M12 7.6v.1"
-            stroke="currentColor"
-            strokeWidth="2.2"
-            strokeLinecap="round"
-          />
-        </svg>
+        <InfoIcon />
         <span>
           <strong>Antes de comprar:</strong> os itens só chegam em personagens{' '}
           <strong>nível 20 ou mais</strong>.

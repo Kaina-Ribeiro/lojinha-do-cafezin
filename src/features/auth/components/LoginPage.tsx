@@ -4,10 +4,10 @@
 import type { ReactNode } from 'react'
 import { MailIcon } from '@/lib/ui/icons'
 import { LineIcon } from '@/lib/ui/LineIcon'
+import { PurchaseSteps } from '@/lib/ui/PurchaseSteps'
 import type { LoginError } from '../domain/return-path'
 import type { Provider } from '../server/provider-login'
 import { LoginForms } from './LoginForms'
-import { PurchaseSteps } from './PurchaseSteps'
 
 /** The stars of the sky half: left and top in %, size in px, delay in seconds (Entrar.dc.html). */
 const stars = [

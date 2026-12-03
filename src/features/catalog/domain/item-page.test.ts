@@ -34,6 +34,10 @@ describe('itemOfPath', () => {
     expect(itemOfPath('/item/dom-de-anjo#a')).toEqual({ kind: 'item', slug: 'dom-de-anjo' })
   })
 
+  it('reads the checkout, which is the same for both', () => {
+    expect(itemOfPath('/comprar/kit-bakufu?qtd=2')).toEqual({ kind: 'any', slug: 'kit-bakufu' })
+  })
+
   it.each(['/', '/itens', '/item', '/item/', '/item/a/b', '/itens?x=/item/a', '/outro/item/a'])(
     'is null for %s',
     (path) => expect(itemOfPath(path)).toBeNull(),

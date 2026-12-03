@@ -1,16 +1,18 @@
 'use client'
 // The quantity of the item and kit pages, shared by the buy box and the phone's fixed bar: from 1
 // to the units left, with the total of both following it (script of Item.dc.html).
+import Link from 'next/link'
 import { createContext, useContext, useMemo, useState, type ReactNode } from 'react'
+import { checkoutHref } from '@/features/orders/domain/checkout'
 import { formatBRL } from '@/lib/money'
 import { Price } from '@/lib/ui/Price'
-import { MinusIcon, PlusIcon } from './icons'
+import { QuantityStepper } from '@/lib/ui/QuantityStepper'
 
 type QuantityState = {
   quantity: number
   max: number
   unitCents: number
-  change: (by: 1 | -1) => void
+  choose: (quantity: number) => void
 }
 
 const QuantityContext = createContext<QuantityState | null>(null)
@@ -33,7 +35,7 @@ export function QuantityProvider({
       quantity,
       max,
       unitCents,
-      change: (by: 1 | -1) => setChosen(Math.max(1, Math.min(quantity + by, max))),
+      choose: setChosen,
     }),
     [quantity, max, unitCents],
   )
@@ -48,27 +50,26 @@ function useQuantity(): QuantityState {
 
 /** The − and + buttons with the number between them. */
 export function QuantityButtons({ labelId }: { labelId: string }) {
-  const { quantity, max, change } = useQuantity()
+  const { quantity, max, choose } = useQuantity()
+  return <QuantityStepper quantity={quantity} max={max} onChange={choose} labelId={labelId} />
+}
+
+/** The buy button: the checkout of this item, with the quantity chosen. */
+export function BuyLink({
+  slug,
+  className,
+  children,
+}: {
+  slug: string
+  className: string
+  children: ReactNode
+}) {
+  const { quantity } = useQuantity()
+  // No prefetch: for a visitor the checkout is a redirect to the login.
   return (
-    <div className="it-qty" role="group" aria-labelledby={labelId}>
-      <button
-        type="button"
-        onClick={() => change(-1)}
-        disabled={quantity <= 1}
-        aria-label="Diminuir a quantidade"
-      >
-        <MinusIcon />
-      </button>
-      <output aria-live="polite">{quantity}</output>
-      <button
-        type="button"
-        onClick={() => change(1)}
-        disabled={quantity >= max}
-        aria-label="Aumentar a quantidade"
-      >
-        <PlusIcon />
-      </button>
-    </div>
+    <Link href={checkoutHref(slug, quantity)} prefetch={false} className={className}>
+      {children}
+    </Link>
   )
 }
 
