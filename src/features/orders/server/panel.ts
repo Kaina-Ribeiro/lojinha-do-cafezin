@@ -48,7 +48,10 @@ export type PanelOrder = {
   quantity: number
   /** How many items one unit takes: the pieces of a kit. For `unitsText`. */
   pieces: number
-  /** The pieces of a kit that was bought; empty for an item. `role` is null for one that left the kit. */
+  /**
+   * The pieces of a kit that was bought; empty for an item. Which ones is the order's own list; their names
+   * and pictures are today's. `role` is null for one that left the kit.
+   */
   kitPieces: { role: 'outfit' | 'hat' | 'weapon' | null; name: string; image: Image }[]
   totalCents: number
   paidAt: string | null
