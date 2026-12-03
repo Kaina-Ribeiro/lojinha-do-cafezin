@@ -7,27 +7,11 @@ import 'server-only'
 import { refresh } from 'next/cache'
 import { answerAccessError, getCurrentUser } from '@/features/auth/server/session'
 import { formAlert } from '@/lib/form-alert'
-import type { StoreForm, StoreFormErrors } from '../domain/store-form'
+import { storeFieldNames, type StoreForm, type StoreFormErrors } from '../domain/store-form'
 import { saveStore } from './edit-settings'
 
 /** What the form shows after it was sent. */
 export type StoreAnswer = { saved: true } | { errors: StoreFormErrors; alert: string }
-
-/** The name of each field in the page. */
-const fieldNames: Record<keyof StoreForm, string> = {
-  deliveryMinutes: 'entrega',
-  opensAtHour: 'abre',
-  closesAtHour: 'fecha',
-  minOrder: 'minimo',
-  pixExpiryMinutes: 'pix',
-  autoConfirmDays: 'confirma',
-  whatsappUrl: 'whatsapp',
-  discordUrl: 'discord',
-  legalName: 'razao',
-  legalTaxId: 'cnpj',
-  legalCity: 'cidade',
-  legalEmail: 'email',
-}
 
 /**
  * "Salvar dados da loja". Fields: `entrega` (minutes), `abre` and `fecha` (hours), `minimo` (money), `pix`
@@ -38,7 +22,7 @@ export async function submitStore(
   data: FormData,
 ): Promise<StoreAnswer> {
   const form = Object.fromEntries(
-    Object.entries(fieldNames).map(([field, name]) => {
+    Object.entries(storeFieldNames).map(([field, name]) => {
       const value = data.get(name)
       return [field, typeof value === 'string' ? value : '']
     }),

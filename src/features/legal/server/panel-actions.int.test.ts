@@ -83,7 +83,7 @@ describe('saving a text', () => {
   it('never goes over a version the owner did not see', async () => {
     const changed = {
       error:
-        'Esse texto mudou enquanto você escrevia. Copie o seu, atualize a página e salve de novo.',
+        'Esse texto mudou enquanto você escrevia. Copie o seu, atualize a página e publique de novo.',
     }
     expect(await send({ versao: '3' })).toEqual(changed)
     expect(await send({ versao: '' })).toEqual(changed)
@@ -102,7 +102,7 @@ describe('saving a text', () => {
   })
 
   it('refuses an empty text, and any text before the store has its data', async () => {
-    expect(await send({ texto: ' ' })).toEqual({ error: 'Escreva o texto antes de salvar.' })
+    expect(await send({ texto: ' ' })).toEqual({ error: 'Escreva o texto antes de publicar.' })
     await db.delete(settings)
     expect(await send({ versao: '' })).toEqual({ error: 'Salve primeiro os dados da loja.' })
     expect(refreshed).not.toHaveBeenCalled()

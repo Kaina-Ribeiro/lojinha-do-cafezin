@@ -22,11 +22,16 @@ export const legalPages = {
 
 export type LegalPageName = keyof typeof legalPages
 
-/** The line under the title: the day, in Brazil, the text on screen was saved. */
-export function versionLine(updatedAt: Date): string {
-  const day = new Intl.DateTimeFormat('pt-BR', {
+/** What a page without its text says [proposal]. */
+export const NOT_PUBLISHED = 'Este texto ainda não foi publicado.'
+
+/** The day, in Brazil, a text was saved: "3 de dezembro de 2026". */
+export function savedDay(updatedAt: Date): string {
+  return new Intl.DateTimeFormat('pt-BR', {
     dateStyle: 'long',
     timeZone: 'America/Sao_Paulo',
   }).format(updatedAt)
-  return `Versão de ${day}`
 }
+
+/** The line under the title of the page. */
+export const versionLine = (updatedAt: Date) => `Versão de ${savedDay(updatedAt)}`

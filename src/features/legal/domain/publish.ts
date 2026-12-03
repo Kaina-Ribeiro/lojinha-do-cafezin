@@ -1,13 +1,13 @@
 // Saving a legal text (pure): what is stored of what the owner typed, and the words of each refusal.
 import type { Read } from '@/lib/form-fields'
-import { parseLegalText } from './legal-text'
+import { isEmptyLegalText, parseLegalText } from './legal-text'
 
 /** About 20 pages of paper. */
 export const MAX_LEGAL_TEXT_LENGTH = 50_000
 
 /** Someone else saved the text while this page was open. */
 export const TEXT_CHANGED =
-  'Esse texto mudou enquanto você escrevia. Copie o seu, atualize a página e salve de novo.'
+  'Esse texto mudou enquanto você escrevia. Copie o seu, atualize a página e publique de novo.'
 
 /** The texts are in the same row as the store's data, which is written first. */
 export const NO_STORE_YET = 'Salve primeiro os dados da loja.'
@@ -22,9 +22,8 @@ export function readLegalText(typed: string): Read<string> {
     .replace(/[^\P{Cc}\n\t]/gu, '')
     .replace(/^(?:[^\S\n]*\n)+/, '')
     .trimEnd()
-  const { notices, intro, sections } = parseLegalText(text)
-  if (notices.length + intro.length + sections.length === 0) {
-    return { error: 'Escreva o texto antes de salvar.' }
+  if (isEmptyLegalText(parseLegalText(text))) {
+    return { error: 'Escreva o texto antes de publicar.' }
   }
   if (text.length > MAX_LEGAL_TEXT_LENGTH) {
     return { error: 'O texto vai até 50.000 letras. Deixe mais curto.' }

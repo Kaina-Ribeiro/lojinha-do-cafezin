@@ -7,6 +7,9 @@ const PATHS = {
   forward: 'M9 6l6 6l-6 6',
   mail: 'M5.5 5.5h13A2.5 2.5 0 0 1 21 8v8a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 16V8a2.5 2.5 0 0 1 2.5-2.5zM4 7.5l8 5.5l8-5.5',
   search: 'M11 4a7 7 0 1 0 0 14a7 7 0 1 0 0-14zM20 20l-4-4',
+  store: 'M4 10v9.5h16V10M3 8l2-4h14l2 4a3 3 0 0 1-6 0a3 3 0 0 1-6 0a3 3 0 0 1-6 0zM10 19.5v-5h4v5',
+  up: 'M6 15l6-6l6 6',
+  x: 'M6 6l12 12M18 6L6 18',
 } as const
 
 /** The name of an icon of the panel. */

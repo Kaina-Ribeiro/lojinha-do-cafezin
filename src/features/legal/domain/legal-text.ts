@@ -38,6 +38,10 @@ export type LegalText = {
   sections: LegalSection[]
 }
 
+/** Whether there is nothing to show. */
+export const isEmptyLegalText = ({ notices, intro, sections }: LegalText) =>
+  notices.length + intro.length + sections.length === 0
+
 const off = () => undefined
 
 /**

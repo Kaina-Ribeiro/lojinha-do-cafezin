@@ -1,7 +1,14 @@
 // The form "Dados da loja": what is stored of each field, and the sentence of each mistake.
 import { describe, expect, it } from 'vitest'
 import { demoSettings } from '@/features/demo/domain/demo-data'
-import { checkStoreForm, isTaxId, storeFormOf, type StoreForm } from './store-form'
+import {
+  checkStoreForm,
+  firstStoreForm,
+  isTaxId,
+  storeFormOf,
+  tidyStoreField,
+  type StoreForm,
+} from './store-form'
 
 const form = (typed: Partial<StoreForm> = {}): StoreForm => ({
   deliveryMinutes: '30',
@@ -167,5 +174,24 @@ describe('the company', () => {
       legalName: 'Use até 120 letras.',
       legalCity: 'Use até 80 letras.',
     })
+  })
+})
+
+describe('the screen', () => {
+  it('opens with numbers the store can be saved with before the first save', () => {
+    expect(values(firstStoreForm)).toMatchObject({ minOrderCents: 500, legalName: null })
+  })
+
+  it('writes a number that was left as it will be stored, and leaves the rest as typed', () => {
+    expect(tidyStoreField(form({ minOrder: '7' }), 'minOrder').minOrder).toBe('7,00')
+    expect(tidyStoreField(form({ deliveryMinutes: '1.000' }), 'deliveryMinutes')).toEqual(
+      form({ deliveryMinutes: '1000' }),
+    )
+    for (const typed of [form({ minOrder: 'sete' }), form({ closesAtHour: '99' })]) {
+      expect(tidyStoreField(typed, 'minOrder').minOrder).toBe(typed.minOrder)
+      expect(tidyStoreField(typed, 'closesAtHour').closesAtHour).toBe(typed.closesAtHour)
+    }
+    const link = form({ whatsappUrl: 'wa.me/5521' })
+    expect(tidyStoreField(link, 'whatsappUrl')).toEqual(link)
   })
 })

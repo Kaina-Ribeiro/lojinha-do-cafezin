@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest'
-import { businessHoursText, deliveryTimeText, isLate, offHoursNotice, sendBy } from './store-hours'
+import {
+  businessHoursText,
+  deliveryTimePieces,
+  deliveryTimeText,
+  isLate,
+  offHoursNotice,
+  sendBy,
+} from './store-hours'
 
 const store = { deliveryMinutes: 30, opensAtHour: 9, closesAtHour: 23 }
 
@@ -25,6 +32,21 @@ describe('the sentences of the store', () => {
     expect(deliveryTimeText({ ...store, opensAtHour: 0, closesAtHour: 24 })).toBe(
       'Entrega em até 30 minutos, a qualquer hora.',
     )
+  })
+
+  it('the sentence in pieces, for the screen where its numbers are changed, has the same words', () => {
+    for (const minutes of [1, 45]) {
+      const other = { deliveryMinutes: minutes, opensAtHour: 10, closesAtHour: 22 }
+      const words = deliveryTimePieces(other).map((piece) =>
+        typeof piece === 'string' ? piece : `${other[piece.number]}${piece.after}`,
+      )
+      expect(words.join('')).toBe(deliveryTimeText(other))
+    }
+    // Also when the store never closes: without the hours there, nobody could change them again.
+    expect(deliveryTimePieces({ ...store, opensAtHour: 0, closesAtHour: 24 })).toContainEqual({
+      number: 'closesAtHour',
+      after: 'h.',
+    })
   })
 })
 

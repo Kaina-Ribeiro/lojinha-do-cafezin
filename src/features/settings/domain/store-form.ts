@@ -25,6 +25,22 @@ export type StoreValues = DeliveryTime & {
 /** The form as typed. */
 export type StoreForm = Record<Exclude<keyof StoreValues, 'minOrderCents'> | 'minOrder', string>
 
+/** The name of each field when the form is sent. */
+export const storeFieldNames: Record<keyof StoreForm, string> = {
+  deliveryMinutes: 'entrega',
+  opensAtHour: 'abre',
+  closesAtHour: 'fecha',
+  minOrder: 'minimo',
+  pixExpiryMinutes: 'pix',
+  autoConfirmDays: 'confirma',
+  whatsappUrl: 'whatsapp',
+  discordUrl: 'discord',
+  legalName: 'razao',
+  legalTaxId: 'cnpj',
+  legalCity: 'cidade',
+  legalEmail: 'email',
+}
+
 /** The sentence under each field that needs attention. */
 export type StoreFormErrors = Partial<Record<keyof StoreForm, string>>
 
@@ -44,6 +60,39 @@ export function storeFormOf(values: StoreValues): StoreForm {
     legalCity: values.legalCity ?? '',
     legalEmail: values.legalEmail ?? '',
   }
+}
+
+/** What the screen suggests before the first save: the numbers agreed with the client. */
+export const firstStoreForm: StoreForm = storeFormOf({
+  deliveryMinutes: 30,
+  opensAtHour: 9,
+  closesAtHour: 23,
+  minOrderCents: 500,
+  pixExpiryMinutes: 15,
+  autoConfirmDays: 3,
+  whatsappUrl: null,
+  discordUrl: null,
+  legalName: null,
+  legalTaxId: null,
+  legalCity: null,
+  legalEmail: null,
+})
+
+const numberFields: readonly (keyof StoreForm)[] = [
+  'deliveryMinutes',
+  'opensAtHour',
+  'closesAtHour',
+  'minOrder',
+  'pixExpiryMinutes',
+  'autoConfirmDays',
+]
+
+/** A number as it will be stored ("7" is "7,00", "1.000" is "1000"), once the person leaves its field. */
+export function tidyStoreField(form: StoreForm, field: keyof StoreForm): StoreForm {
+  if (!numberFields.includes(field)) return form
+  const only = { ...firstStoreForm, opensAtHour: '0', closesAtHour: '24', [field]: form[field] }
+  const checked = checkStoreForm(only)
+  return 'errors' in checked ? form : { ...form, [field]: storeFormOf(checked.values)[field] }
 }
 
 function parseNumber(typed: string, what: string, min: number, max: number): Read<number> {

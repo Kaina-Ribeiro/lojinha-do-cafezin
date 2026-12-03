@@ -22,4 +22,6 @@
 @import './shell.css';
 @import './panel.css';
 @import './panel-fields.css';
+@import './panel-save.css';
 @import './panel-orders.css';
+@import './panel-store.css';
