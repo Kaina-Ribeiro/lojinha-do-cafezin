@@ -228,6 +228,18 @@ test('the buyer reviews the delivered order and sees it on the page of the item'
   await expect(reviews).toContainText('Este item ainda não tem avaliações.')
 })
 
+test('what is typed before the page answers can be sent', async ({ page }) => {
+  await logIn(page, BUYER)
+  await page.route('**/_next/static/**/*.js', async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 1_000))
+    await route.continue()
+  })
+  await page.goto(`/pedido/${await numberOf('paid')}`, { waitUntil: 'commit' })
+  await field(page).fill('Cheguei cedo')
+  await page.getByRole('button', { name: 'Enviar mensagem' }).click()
+  await expect(log(page)).toContainText('Cheguei cedo')
+})
+
 test('a message that did not go stays on the screen until it goes or is given up', async ({
   page,
   context,
