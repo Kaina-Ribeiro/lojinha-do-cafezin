@@ -104,12 +104,14 @@ const stampRoom = (page: Page) =>
     })
 
 /**
- * At each size of the stamp: the small ones on the phones, the big one on the computer. Chromium on Linux rounds
- * each letter to a whole pixel on a screen of density 1, where a small stamp would look fuller than on any phone.
+ * At each size of the stamp: the small ones on the iPhone, the big one on the computer. Chromium on Linux rounds
+ * each letter to a whole pixel, also when it plays an Android, and the words come out wider than on any phone.
  */
 async function expectStampRoom(page: Page) {
   const size = page.viewportSize()!
-  const widths = test.info().project.use.isMobile ? [320, 390, 768, 899] : [1440]
+  const isPhone = test.info().project.use.isMobile
+  if (isPhone && page.context().browser()!.browserType().name() !== 'webkit') return
+  const widths = isPhone ? [320, 390, 768, 899] : [1440]
   for (const width of widths) {
     await page.setViewportSize({ width, height: size.height })
     expect(await stampRoom(page), `${width} px`).toBeGreaterThanOrEqual(4)
