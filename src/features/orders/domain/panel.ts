@@ -156,8 +156,9 @@ export function rowWhen(
 
 type Bought = Parameters<typeof unitsText>[0]
 
-/** "5 pacotes", "1 kit, 3 peças". */
-export const amountText = (order: Bought): string => unitsText(order).replace(' · ', ', ')
+/** "5 pacotes", "1 kit, 3 peças". A number never stays alone at the end of a line. */
+export const amountText = (order: Bought): string =>
+  unitsText(order).replace(' · ', ', ').replace(/(\d) /g, '$1\u00a0')
 
 /** "5 pacotes", "1 kit": what the question before "enviado" asks about. */
 export const unitsOnly = (order: Bought): string => unitsText(order).split(' · ')[0]!
