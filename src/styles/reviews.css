@@ -274,6 +274,18 @@
   color: var(--ink-3);
   font-variant-numeric: tabular-nums;
 }
+/* Five stars take the whole width. */
+@media (max-width: 359px) {
+  .pd-stars {
+    flex-wrap: wrap;
+  }
+  /* with its place kept, so that the form does not jump with the first star */
+  .pd-rnote {
+    flex: 1 0 100%;
+    min-height: 21px;
+    margin-left: 12px;
+  }
+}
 .pd-rta {
   display: block;
   width: 100%;

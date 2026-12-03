@@ -13,10 +13,13 @@ src/
 │  ├─ api/auth/[...all]/  GET /api/auth/callback/discord|google; everything else there is 404
 │  ├─ entrar/           the login page (task 2.2)
 │  ├─ imagens/[id]/[file]/  GET /imagens/<id>/<size>.webp: storage images, served by this site
-│  ├─ page.tsx          the home (task 1.5)
-│  ├─ itens/, item/[slug]/, kit/[slug]/  the catalog, an item and a kit (task 1.6)
-│  ├─ comprar/[slug]/, pedido/[numero]/pix/  the checkout and the order's Pix page (task 3.3)
-│  └─ not-found.tsx, error.tsx  the 404 and error pages, inside the site's header and footer
+│  ├─ (site)/           the store, inside the site's header and footer (its layout.tsx):
+│  │  ├─ page.tsx       the home (task 1.5)
+│  │  ├─ itens/, item/[slug]/, kit/[slug]/  the catalog, an item and a kit (task 1.6)
+│  │  ├─ comprar/[slug]/, pedido/[numero]/pix/  the checkout and the order's Pix page (task 3.3)
+│  │  └─ error.tsx      the error page
+│  ├─ painel/           the panel of the seller and the owner, with its own header and bar (task 4.3)
+│  └─ not-found.tsx     the 404 page, inside the site's header and footer
 ├─ features/<feature>/  ONE FOLDER PER SUBJECT (created by the phase that needs it)
 │  ├─ components/       React components (+ CSS Modules when needed)
 │  ├─ domain/           pure rules and types: no database, no Next.js
@@ -44,6 +47,7 @@ src/
 ├─ db/                  Drizzle client (client.ts), schema/ (one file per table), migrations/
 ├─ lib/                 SHARED AND SMALL: env, money, number, dates, rate-limit, same-origin, health, security-headers
 │  └─ ui/               presentational pieces two features draw: price, slot, stock, quantity, steps, icons
+│     └─ panel/         what every screen of the panel uses: toast, question, sending, icons, phone keyboard
 ├─ styles/              GLOBAL CSS: tokens.css (generated), then one file per prototype component
 ├─ test/                test helpers (vitest setup, throwaway database URLs)
 ├─ instrumentation.ts   server start hook → instrumentation-node.ts (boot checks, routines)
@@ -304,7 +308,7 @@ answer, only while the page is visible, and at once when the person comes back t
 ### The panel's orders
 
 Reads in `server/panel.ts`, what the buttons do in `server/manage.ts`, the server actions in
-`server/panel-actions.ts`. The screens are not there yet (task 4.3).
+`server/panel-actions.ts`. The screens are in `components/panel/` (see "The panel").
 
 - **Who sees what:** `getPanelCounts`, `getPanelOrders` and `getPanelOrder` start with
   `requireRole(user, rolesThat.usePanel)` and filter in SQL (`ordersOf`): the seller gets the orders whose
@@ -358,6 +362,33 @@ second, without waiting for the routine.
   14:02: 14:32. Paid at 3:10 or at 23:45: 9:30. Paid at 22:50: ten minutes tonight and twenty in the morning,
   9:20. So it is never outside the hours, and the order in which they were paid is the order to send them.
 - **`isLate`** is true after that time. Neither is stored: a new number also counts for the orders already paid.
+
+## The panel
+
+Everything under `/painel`, for the seller and the owner, drawn in `prototipo/painel/` (classes `pn-*`). One
+panel: the owner has more sections and more buttons.
+
+- **Access:** `app/painel/layout.tsx` is not a guard. Each page calls `requireRole` through its read and answers with
+  `answerAccessError`: a visitor goes to the login and comes back, a buyer gets the 404.
+- **The menu** is `features/shell/domain/panel-sections.ts`: one line per section, with its address, icon and roles.
+  A section enters with its screen, so there is never a dead link. The same list draws the links of the header and the
+  bar of the phone (`PanelHeader.tsx`), and `ToSend.tsx` is the number on "Pedidos" and on the site's "Painel".
+- **The way in:** a seller or an owner who logs in without a return path lands on `/painel`
+  (`landingPath()`, `features/auth/domain/return-path.ts`); a buyer, on the home. The site's header has "Painel" for
+  both, and "Minhas compras" only for who buys: not the seller.
+- **Shared pieces** (`src/lib/ui/panel/`): `useToast()` says what was done, with "Desfazer" when there is one;
+  `PanelDialog` is a question in a modal, drawn in `.pn` so that no box around it styles it, with the first focus on
+  `data-first`; `useSend()` runs an action once, and `SendProblem` says when it did not get there; `KeepFresh` asks for
+  the page again every minute and when the person comes back to the tab; `PhoneKeyboard` puts `is-typing` on `<html>`,
+  with the size of what is left of the screen, while the keyboard of the phone is open.
+- **Styles:** `panel.css` (base), `panel-fields.css` (forms) and one file per section (`panel-orders.css`). A new
+  section brings its own file, at the end of `index.css`.
+- **"Para enviar"** is a pile of letters with one open. What is on the screen comes from the server each time; the pile
+  only keeps which one is open, and which one is leaving, so that it is seen to go.
+- **"Todos"** grows in place: the address has `paginas`, and the page reads them all again, so going back to it or a new
+  order never leaves a hole. The search is also in the address (`busca`).
+- **Order links** are `panelOrderHref(number)` in the panel and `orderHref()` on the site. Never `prefetch={true}`:
+  it would mark the chat as read.
 
 ## Items and kits in the panel
 
@@ -419,7 +450,7 @@ besides the demo seed.
   keeps its date. 15 writes in 10 minutes per person.
 - **Hiding:** `setReviewVisible(user, number, visible)`, only for the owner, takes the review off the item's page,
   the count and the average. Its buyer still sees it, and is told it is hidden. Changing it does not show
-  it again. The button comes with the panel (task 4.3).
+  it again. The button is `components/ReviewSwitch.tsx`, in the order's "Só a dona vê".
 - **Reading:** `getRatings(itemIds)` gives the average and the count of cards, ranking and pages;
   `getItemReviews(itemId)` lists the newest 100, and the page opens with 3. The review of a kit is the kit's, not
   its pieces'.
@@ -481,7 +512,7 @@ an order says which version was accepted, and the words of an older version are 
   `:has(input:focus-visible)`. `e2e/focus.spec.ts` counts the rings of every field.
 - **Classes:** the prototype's own class names, split by component in `src/styles/` (`base`,
   `motion`, `buttons`, `item`, `ranking`, `kit`, `showcase`, `home`, `item-page`, `kit-page`,
-  `catalog`, `login`, `checkout`, `orders`, `reviews`, `legal`, `materials`, `shell`) and imported once through `src/styles/index.css` by the root layout. A rule can be found in the artboard by its name.
+  `catalog`, `login`, `checkout`, `orders`, `reviews`, `legal`, `materials`, `shell`, `panel*`) and imported once through `src/styles/index.css` by the root layout. A rule can be found in the artboard by its name.
   Page-only rules of an artboard go with the task that builds that page.
 - **Materials of the inner pages:** `materials.css` has the store's two materials as classes.
   `mt-night` is the sky of the home, one per page, where the money is (the checkout's payment, the
@@ -498,7 +529,7 @@ an order says which version was accepted, and the words of an older version are 
   paint, so there is no flash. Header and footer look the same in both themes. A page that throws
   or calls `notFound()` arrives as an empty document that React draws in the browser, where that
   script does not run: `ThemeButton` applies the saved theme there.
-- **Header and footer:** in the root layout, through `features/shell`. `data-page` on the page
+- **Header and footer:** in `SiteFrame` (`features/shell`), which the layout of `(site)` and the 404 page use. `data-page` on the page
   wrapper tells `shell.css` whether the home rules (`Main.dc.html`) or the inner rules (the other
   artboards) apply. Links to pages that do not exist yet are `<a>` without `href` (HTML's
   placeholder link); each gets its `href` in the task that builds its page.
@@ -525,7 +556,7 @@ an order says which version was accepted, and the words of an older version are 
   only the prototype's: `weekNumbers()` (`features/catalog/server/numbers.ts`) is the one place that knows them. It
   answers `null`, and the pages leave no gap, unless `DEMO_MODE=1`: then it gives the numbers of
   `features/demo/domain/demo-numbers.ts`.
-- **404 and error pages:** `src/app/not-found.tsx` and `src/app/error.tsx` (texts approved by the
+- **404 and error pages:** `src/app/not-found.tsx`, `src/app/(site)/error.tsx` and `src/app/painel/error.tsx` (texts approved by the
   owner on 2026-12-02) render `features/shell/components/StatusMessage.tsx`, centered, with the
   purchase pages' card under a small sky (`SkyMiss`); there is no artboard for them. The error
   page never shows the error; "Tentar de novo" calls Next.js's `retry()`.
@@ -533,7 +564,7 @@ an order says which version was accepted, and the words of an older version are 
   and every page renders on each request (the Docker build has no database; nothing is
   pre-rendered). There is no cross-request cache (decided in task 1.5): React `cache()` removes
   repeated reads inside one request, and a changed price or stock shows on the next visit. A
-  cache needs an invalidation on every write, and the first write path is the panel (task 4.3).
+  cache needs an invalidation on every write, also the panel's.
 
 ## Naming
 

@@ -51,7 +51,9 @@ test.describe('in demo mode', () => {
 
       await page.reload()
       await openPhoneMenu(page)
-      const chip = header(page).getByRole('button', { name: `${account.name}, sua conta` })
+      const chip = header(page).getByRole('button', {
+        name: new RegExp(`^${account.name} ?, sua conta$`),
+      })
       const isPhone = await chip.isHidden()
       if (isPhone) {
         const menu = header(page).getByRole('navigation', { name: 'Menu', exact: true })

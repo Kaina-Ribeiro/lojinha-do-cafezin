@@ -14,7 +14,7 @@ import { clientIpFrom, hit } from '@/lib/rate-limit'
 import { loginHref, safeReturnPath, type LoginError } from '../domain/return-path'
 import { auth } from './auth'
 import { passwordLimit, startLoginLimit } from './limits'
-import { configuredProviders, providerLogin } from './provider-login'
+import { afterLogin, configuredProviders, providerLogin } from './provider-login'
 
 /** The demo login's fields. 128 is the longest password Better Auth hashes. */
 const credentialsSchema = z.object({
@@ -66,7 +66,7 @@ export async function logInWithPassword(form: FormData): Promise<void> {
           },
         )
   if (refused) redirect(loginHref(returnPath, refused))
-  redirect(returnPath as Route)
+  redirect(afterLogin(returnPath) as Route)
 }
 
 /** "Sair": deletes the session and the cookie; the person stays on the same page. */

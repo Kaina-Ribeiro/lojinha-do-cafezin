@@ -18,6 +18,8 @@ const db = new pg.Pool({ connectionString: `${adminBase}/lojinha_e2e`, max: 1 })
 
 const BUYER = 'comprador@lojinha.test'
 const SELLER = 'neru@lojinha.test'
+/** She also buys; the seller's menu has no purchases. */
+const OWNER = 'dona@lojinha.test'
 const PEARL = 'Pérola de Dano nível 4'
 
 /** The number of the demo order in this state; the demo has one shipped and one paid. */
@@ -61,19 +63,20 @@ async function logIn(page: Page, email: string) {
   await openPhoneMenu(page)
   await header(page).getByRole('link', { name: 'Entrar com Discord' }).click()
   await fillLogin(page, email)
-  await expect(page).toHaveURL('/')
+  await expect(page).toHaveURL(email === BUYER ? '/' : '/painel')
 }
 
 /** Logs in and opens "Minhas compras" by the menu. */
 async function openPurchases(page: Page, email: string) {
   await logIn(page, email)
+  if (email !== BUYER) await page.goto('/') // the panel has its own menu
   await openPhoneMenu(page)
   await header(page).getByRole('link', { name: 'Minhas compras' }).click()
   await expect(page).toHaveURL('/minhas-compras')
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Minhas compras')
 }
 
-/** The seller in a browser of their own. Until the panel (4.3) they open the order by its address. */
+/** The seller in a browser of their own. The panel's own page is in e2e/panel.spec.ts. */
 async function openAsSeller(browser: Browser, size: Page, path: string) {
   const context = await browser.newContext({ baseURL: site, viewport: size.viewportSize() })
   const page = await context.newPage()
@@ -223,6 +226,18 @@ test('the buyer reviews the delivered order and sees it on the page of the item'
   // Out of the demo mode nothing of the demo is a review.
   await page.goto(`http://127.0.0.1:3100${new URL(page.url()).pathname}`)
   await expect(reviews).toContainText('Este item ainda não tem avaliações.')
+})
+
+test('what is typed before the page answers can be sent', async ({ page }) => {
+  await logIn(page, BUYER)
+  await page.route('**/_next/static/**/*.js', async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 1_000))
+    await route.continue()
+  })
+  await page.goto(`/pedido/${await numberOf('paid')}`, { waitUntil: 'commit' })
+  await field(page).fill('Cheguei cedo')
+  await page.getByRole('button', { name: 'Enviar mensagem' }).click()
+  await expect(log(page)).toContainText('Cheguei cedo')
 })
 
 test('a message that did not go stays on the screen until it goes or is given up', async ({
@@ -407,7 +422,7 @@ test('outside the hours of the store, the chat says when the answer comes', asyn
 })
 
 test('who never bought sees the way to the items', async ({ page }) => {
-  await openPurchases(page, SELLER)
+  await openPurchases(page, OWNER)
   await expect(page.getByRole('heading', { level: 2 })).toHaveText('Você ainda não comprou nada.')
   await expectToFit(page)
   await page.getByRole('main').getByRole('link', { name: 'Ver itens à venda' }).click()

@@ -1,13 +1,11 @@
 // The kit's scene: three slots, the finished kit and the dots that travel between them. Positions
 // and timings are the approved ones (Main.dc.html and Kit.dc.html draw the same scene); kit.css
 // animates it inside a KitStage. The home's window and the kit page both show it.
-//
-// Pieces without a picture of their own (the demo's Roupa and Chapéu) show the matching crop of
-// the kit's picture, as the artboards do [proposal of task 1.5].
 import type { CSSProperties } from 'react'
 import { CheckIcon } from '@/lib/ui/icons'
 import { Slot } from '@/lib/ui/Slot'
 import { pieceRoleLabel, type PieceRole } from '../domain/card'
+import { pieceWell } from '../domain/piece-picture'
 import type { CatalogImage } from '../server/cards'
 
 /** What the scene needs of a kit. */
@@ -24,13 +22,6 @@ const SLOTS = [
   { top: 256, d: '0.20s', f: '1.40s', line: 'M80 295 C 130 295, 140 178, 178 178', cy: 295 },
 ]
 
-/** Where each piece sits in the kit picture (Main.dc.html): background size and position. */
-const KIT_CROP: Record<PieceRole, { size: string; position: string }> = {
-  outfit: { size: '300%', position: '30% 70%' },
-  hat: { size: '320%', position: '33% 8%' },
-  weapon: { size: 'cover', position: 'center' },
-}
-
 const SPARKS: [number, number][] = [
   [8, 128],
   [44, 104],
@@ -43,25 +34,6 @@ const SPARKS: [number, number][] = [
   [298, 108],
   [334, 140],
 ]
-
-/** The well of a piece's slot: its own picture, or its crop of the kit's picture. */
-export function pieceWell(
-  role: PieceRole,
-  image: CatalogImage | null,
-  kitImage: CatalogImage | null,
-): CSSProperties {
-  const own = image ?? null
-  const source = own ?? kitImage
-  if (!source) return {}
-  const crop = own ? KIT_CROP.weapon : KIT_CROP[role]
-  return {
-    backgroundColor: '#000',
-    backgroundImage: `url(${own ? own.thumb : source.full})`,
-    backgroundRepeat: 'no-repeat',
-    backgroundSize: crop.size,
-    backgroundPosition: crop.position,
-  }
-}
 
 /** The scene of the kit: the pieces fly into the finished kit. */
 export function KitScene({

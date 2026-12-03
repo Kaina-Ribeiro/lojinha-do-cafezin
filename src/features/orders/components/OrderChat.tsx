@@ -138,6 +138,11 @@ export function OrderChat({ order }: { order: OrderPage }) {
   const { outbox, send, retry, discard } = useOutbox(order.number, order.viewerId)
   const { log, form, onScroll, followEnd } = useChatScroll()
   const [draft, setDraft] = useState('')
+  const field = useRef<HTMLInputElement>(null)
+  // On a slow phone the person writes before the page answers, and React hears nothing of what was typed.
+  useEffect(() => {
+    if (field.current!.value !== '') setDraft(field.current!.value)
+  }, [])
   const photo = usePhotoDraft()
   const chooser = useRef<HTMLInputElement>(null)
   const attach = useRef<HTMLButtonElement>(null)
@@ -255,6 +260,7 @@ export function OrderChat({ order }: { order: OrderPage }) {
         </label>
         <input
           id="pd-in"
+          ref={field}
           className="pd-in"
           type="text"
           placeholder={isBuyer ? 'Escreva para o vendedor' : 'Escreva para o comprador'}

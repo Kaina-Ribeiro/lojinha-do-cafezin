@@ -133,10 +133,11 @@ export async function seedDemo(): Promise<SeedSummary> {
 
     const accounts = await tx
       .insert(users)
-      .values(demoUsers)
+      // Verified, as with Discord and Google: the owner's panel shows no other buyer's address.
+      .values(demoUsers.map((user) => ({ ...user, emailVerified: true })))
       .onConflictDoUpdate({
         target: users.email,
-        set: { name: sql`excluded.name`, role: sql`excluded.role` },
+        set: { name: sql`excluded.name`, role: sql`excluded.role`, emailVerified: true },
       })
       .returning({ id: users.id, email: users.email })
     await saveDemoPasswords(

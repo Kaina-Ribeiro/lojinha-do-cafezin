@@ -1,6 +1,6 @@
 // The Discord message that tells the seller an order was paid (pure). Its words are a [proposal]: no
 // artboard draws it.
-import { orderHref } from '@/features/orders/domain/order-page'
+import { panelOrderHref } from '@/features/orders/domain/panel'
 
 /** What the message says about an order. Nothing about the buyer but the nick (decision 44). */
 export type PaidOrder = {
@@ -19,12 +19,9 @@ export type PaidOrder = {
 export const plainText = (typed: string): string =>
   typed.replace(/\s+/g, ' ').replace(/[\\*_~|`<>[\]#@:/]/g, '\\$&')
 
-/**
- * The link to an order that ends every message, and the only place that makes it: the seller's panel (task
- * 4.3) changes it here.
- */
+/** The link that ends every message: the order in the panel, where the seller copies the nick. */
 export const orderLink = (number: number, siteUrl: string): string =>
-  `[Abrir o pedido ${number}](${siteUrl}${orderHref(number, 'paid')})`
+  `[Abrir o pedido ${number}](${siteUrl}${panelOrderHref(number)})`
 
 /** The body of the request to the webhook. `content` is what the phone shows in its notification. */
 export function paidNotice(order: PaidOrder, siteUrl: string) {

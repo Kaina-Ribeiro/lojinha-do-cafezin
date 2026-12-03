@@ -1,20 +1,13 @@
-// Any unknown address, and every notFound() call: status 404 inside the site's header and footer.
-// Texts approved by the owner on 2026-12-02. A Server Component, since Next.js sends the root
-// not-found with every route.
-import Link from 'next/link'
-import { StatusMessage } from '@/features/shell/components/StatusMessage'
+// The 404 of any unknown address, and of the panel for who may not open it: the same page as in the store,
+// which tells nothing about what is there.
+import { SiteFrame } from '@/features/shell/components/SiteFrame'
+import NotFound from './(site)/not-found'
 
-/** The 404 page. */
-export default function NotFound() {
+/** The 404 page with the site's header and footer. */
+export default function UnknownAddress() {
   return (
-    <StatusMessage
-      title="Página não encontrada"
-      text="Esse endereço não existe ou mudou."
-      action={
-        <Link href="/" className="btn btn-cta btn-lg">
-          Voltar para a loja
-        </Link>
-      }
-    />
+    <SiteFrame>
+      <NotFound />
+    </SiteFrame>
   )
 }

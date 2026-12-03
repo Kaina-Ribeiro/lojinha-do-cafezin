@@ -2,6 +2,7 @@
 // production build, where the order of the CSS rules is the one that ships, at both widths and on both
 // phones (playwright.config.ts). It only looks: nothing is sent, so it runs next to the catalog tests.
 import { expect, test, type Locator, type Page } from '@playwright/test'
+import { openPanel } from './open-panel'
 
 const demoSite = 'http://127.0.0.1:3101'
 
@@ -63,6 +64,20 @@ test('the button inside the pill has its own ring, and the pill has none', async
     const button = page.locator('.hm-search-go, .ct-go')
     expect(await rings(button), path).toHaveLength(1)
   }
+})
+
+test('the fields of the panel have one ring each', async ({ page }) => {
+  await openPanel(page)
+  await page.getByRole('link', { name: 'Abrir o chat' }).click()
+  await expectOneRing(page.getByLabel('Mensagem para o comprador'), 'pd-in')
+  await page.getByRole('button', { name: 'Corrigir o nick' }).click()
+  await expectOneRing(page.getByLabel('Nick no DDTank'), 'co-in')
+  await page.getByRole('button', { name: 'Cancelar', exact: true }).click()
+  // With the keyboard: after a click, a checkbox shows no ring.
+  await page.getByRole('button', { name: 'Cancelar e devolver o Pix' }).press('Enter')
+  await expectOneRing(page.getByRole('checkbox', { name: /Já devolvi/ }), 'co-check')
+  await page.goto(`${demoSite}/painel?ver=todos`)
+  await expectOneRing(page.getByRole('searchbox', { name: 'Buscar pedido' }), 'pn-in')
 })
 
 test('the fields of the login, the checkout, the chat and the review have one ring each', async ({

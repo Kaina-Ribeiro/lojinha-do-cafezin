@@ -46,7 +46,7 @@ describe('notifySeller', () => {
     expect(received[0]).toMatchObject({ method: 'POST', type: 'application/json' })
     const message = JSON.parse(received[0]!.body)
     expect(message.content).toContain('Pedido 1187: 1 × Espada')
-    expect(message.embeds[0].description).toContain(`${env.siteUrl}/pedido/1187`)
+    expect(message.embeds[0].description).toContain(`${env.siteUrl}/painel/pedido/1187`)
     expect(message.allowed_mentions).toEqual({ parse: [] })
     expect(logged).toBe('')
   })
@@ -93,7 +93,7 @@ describe('notifyNickFixed', () => {
     expect(received[0]).toMatchObject({ method: 'POST', type: 'application/json' })
     const message = JSON.parse(received[0]!.body)
     expect(message.content).toContain('pedido 1187: agora é Rafa2')
-    expect(message.embeds[0].description).toContain(`${env.siteUrl}/pedido/1187`)
+    expect(message.embeds[0].description).toContain(`${env.siteUrl}/painel/pedido/1187`)
     expect(logged).toBe('')
   })
 

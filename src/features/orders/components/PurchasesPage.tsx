@@ -28,7 +28,7 @@ function PurchaseRow({ purchase, now }: { purchase: Purchase; now: string }) {
           <span className="mc-itx">
             <strong className="mc-name">{unbrokenName(purchase.name)}</strong>
             <span className="mc-sub">
-              Pedido {purchase.number} · {unitsText(purchase)}
+              Pedido {purchase.number}&nbsp;· {unitsText(purchase)}
             </span>
           </span>
         </span>

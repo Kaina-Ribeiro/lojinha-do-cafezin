@@ -164,10 +164,11 @@ describe('the lists', () => {
     for (let i = 0; i < PANEL_PAGE_SIZE + 1; i += 1) made.push((await newOrder('delivered')).number)
     const first = await getPanelOrders(seller, { view: 'all' })
     expect(first.orders).toHaveLength(PANEL_PAGE_SIZE)
-    expect(first.next).toBe(made[1])
-    const rest = await getPanelOrders(seller, { view: 'all', before: first.next! })
-    expect(rest.orders.map((order) => order.number)).toEqual([made[0]])
-    expect(rest.next).toBeNull()
+    expect(first.more).toBe(true)
+    expect(first.orders.at(-1)!.number).toBe(made[1])
+    const rest = await getPanelOrders(seller, { view: 'all', pages: 2 })
+    expect(rest.orders.map((order) => order.number)).toEqual(made.toReversed())
+    expect(rest.more).toBe(false)
   })
 
   it('all: by a part of the nick or by the number', async () => {

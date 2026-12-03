@@ -44,9 +44,9 @@
 | 4 | 4.1 Tabela `messages`, API do chat e mensagens de sistema | ✅ |
 | 4 | 4.2 Tela do Pedido com chat e "Confirmar que recebi"; Minhas compras | ✅ |
 | 4 | 4.5 Print no chat (decisão 54) | ✅ |
-| 4 | 4.3 Painel da vendedora e da dona (um painel só) | ⏳ desenho aprovado em `prototipo/painel/` (decisões 56 a 63); lado do servidor feito (4.3a: pedidos; 4.3b: itens, kits, dados da loja, textos, mais vendidos e pessoas); faltam as telas |
+| 4 | 4.3 Painel da vendedora e da dona (um painel só) | ⏳ desenho aprovado em `prototipo/painel/` (decisões 56 a 63); lado do servidor feito (4.3a: pedidos; 4.3b: itens, kits, dados da loja, textos, mais vendidos e pessoas); telas: ✅ parte A (a base do painel e os pedidos), ⏳ parte B (itens e kits), ⏳ parte C (loja, textos, mais vendidos e pessoas) |
 | 4 | 4.4 Aviso no Discord da Neru quando o pedido fica pago | ✅ (falta a Café criar o webhook: `docs/DISCORD-NOTICE-SETUP.md`; o primeiro aviso de verdade sai com o Pix da 3.4) |
-| 5 | 5.1 Avaliações: avaliar no pedido, estrelas na página do item | ✅ (o botão da dona para esconder vai com a 4.3) |
+| 5 | 5.1 Avaliações: avaliar no pedido, estrelas na página do item | ✅ (com o botão da dona para esconder, na 4.3) |
 | 5 | 5.2 Textos editáveis: termos, reembolso, privacidade, rodapé, prazos | ⏳ parte pública feita (as três páginas e os links) e a gravação no servidor (4.3b); faltam as telas do editor, que vão com a 4.3 |
 | 6 | 6.1 Deploy no itodev (Cubeship): app, banco, armazenamento, segredos, health | 🟡 parcial: código dentro e tudo criado no Cubeship; falta o Cubeship ter acesso ao repositório (passo a passo do Gabriel em `docs/ITODEV.md`) e o primeiro deploy |
 | 6 | 6.2 E2E de ponta a ponta por papel no itodev e HANDOFF.md | ⏳ |
@@ -307,7 +307,7 @@ Os nomes que as outras fases usam são estes (em inglês, decisão 28); não mud
 - o estado vazio de Minhas compras.
 - **Teste:** e2e do comprador mandando uma mensagem e vendo a resposta da vendedora.
 - **Feito na 4.2**, o que as próximas tarefas precisam saber:
-  - `/pedido/<numero>` serve aos três: comprador, vendedora e dona. Só o comprador vê "Confirmar que recebi". A vendedora ainda não tem de onde clicar: a lista de pedidos dela é do painel (4.3), e o link do aviso no Discord (4.4) pode ir direto para o pedido;
+  - `/pedido/<numero>` serve aos três: comprador, vendedora e dona. Só o comprador vê "Confirmar que recebi". A vendedora e a dona chegam pela lista do painel (4.3, parte A), em `/painel/pedido/<numero>`; o link do aviso no Discord (4.4) pode ir direto para o pedido;
   - "Marcar como enviado" (4.3) é `transitionOrder(id, 'paid', 'shipped')`: o chat e a tela do comprador mudam sozinhos, em até 4 s;
   - pedido esperando o Pix ou vencido continua em `/pedido/<numero>/pix`, e um endereço leva ao outro conforme o estado. O "Pix aprovado" da prancheta do Pix é da 3.4: até lá, um pedido pago vai direto para a própria página;
   - "Avaliar o item" (5.1) entra ao lado de "Item entregue no correio", na `pd-done-row`;
@@ -378,6 +378,23 @@ Os nomes que as outras fases usam são estes (em inglês, decisão 28); não mud
   - sem desenho [proposta]: os limites (entrega de 1 a 1.440 minutos, Pix de 5 a 1.440, confirmação de 1 a 30 dias, mínimo de R$ 0 a R$ 10.000,00, texto até 50.000 letras); os links só de WhatsApp e Discord; os itens de quem deixou de vender continuam na loja; "Essa conta foi desativada pela loja."; "Você não pode mudar a sua própria conta. Peça para outra dona."; "Esse texto mudou enquanto você escrevia. Copie o seu, atualize a página e salve de novo."; "Salve primeiro os dados da loja."; e as frases de erro de `settings/domain/store-form.ts` e `legal/domain/publish.ts`;
   - ⚠️ falta para a produção: a primeira dona. Toda conta nova é de comprador, e só uma dona dá o papel de dona. Entra com a preparação da produção;
   - ⚠️ só o texto atual é guardado. O pedido diz qual versão dos termos foi aceita, mas as palavras de uma versão antiga não ficam no banco.
+- **Feito na 4.3, parte A (a base do painel e os pedidos).** As regras estão em `docs/ARCHITECTURE.md`, "The panel":
+  - telas: `/painel` ("Para enviar", "Enviados", "Todos" com busca e, só para a dona, o cartão do Pix a devolver) e `/painel/pedido/<numero>` (a carta, o chat e, só para a dona, "Só a dona vê"). Os botões são as ações da 4.3a;
+  - caminho: "Painel" com o número no menu do site; quem é da loja e entra sem endereço de volta cai em `/painel`; o aviso do Discord abre o pedido no painel;
+  - **para as partes B e C**, o que já existe:
+    - menu: uma linha nova em `src/features/shell/domain/panel-sections.ts` (`/painel/itens`, `/painel/loja`), junto com a tela. O cabeçalho e a barra do celular saem dali. O ícone novo entra em `src/lib/ui/panel/PanelIcon.tsx`;
+    - página: `app/painel/<seção>/page.tsx` dentro de `<main>`, que é do `layout.tsx`. Cada página confere o acesso (`answerAccessError`); o layout não confere. O título da aba é só `title: 'Itens'`;
+    - peças prontas em `src/lib/ui/panel/`: `useToast()({ text, undo? })` ("Desfazer"), `PanelDialog` (a pergunta; `data-first` no botão em que o foco começa: use em "Cancelar" ao desativar uma conta), `useSend()` com `SendProblem` (um envio por vez e a frase de quando a internet cai), `KeepFresh`, e `PhoneKeyboard`, que já está no layout;
+    - CSS: `panel.css` é a base e `panel-fields.css` os campos, já com as classes `pn-*` do desenho. Cada parte cria o seu arquivo (`panel-items.css`, `panel-store.css`) e acrescenta uma linha no fim de `index.css`;
+    - testes: `e2e/panel.spec.ts` (por papel, no computador, iPhone e Android); o campo novo entra em `e2e/focus.spec.ts`, e a tela nova em `e2e/widths.spec.ts`;
+    - da lista "Detalhes para resolver na construção" do `README.md` do desenho, ficam para B o nome do pacote em 390 px e para C o foco em "Cancelar";
+  - sem desenho [proposta]:
+    - avaliação, em "Só a dona vê": "Avaliação", "Aparece na página do item." (ou "do kit.") com "Esconder da loja", e "Escondida. Só o comprador vê." com "Mostrar na loja";
+    - listas: "Mostrar mais pedidos"; "Nenhum pedido enviado agora." com "Quando você marcar um pedido como enviado, ele aparece aqui até o comprador confirmar."; "Nenhum pedido ainda."; "Nenhum pedido com esse nick ou número."; e o atraso em dias ("2 dias");
+    - pedido: "O pedido 1366 mudou. Confira como ele está agora." e "Rafa_DD mandou uma foto.";
+    - pedido cancelado com o Pix ainda por devolver: "O pedido foi cancelado e o Pix ainda não voltou.", "Já devolvi", "Você já devolveu R$ 45,00 para Rafa_DD?", "O comprador recebe o aviso no chat.", "Ainda não" e "Pix do pedido 1366 devolvido.";
+    - o e-mail do comprador só aparece quando a conta tem o e-mail confirmado;
+    - o texto de exemplo do chat ("Escreva para o comprador") ainda termina em reticências em 320 px; no iPhone SE (375 px) aparece inteiro.
 
 **4.4 Aviso no Discord** (decisão 24):
 - quando o pedido vai para `paid`, `notifySeller` manda uma mensagem no canal da Neru pelo webhook `DISCORD_WEBHOOK_PEDIDOS`, com o número do pedido, o item, a quantidade e o link do painel. O texto é [proposta];
@@ -387,7 +404,7 @@ Os nomes que as outras fases usam são estes (em inglês, decisão 28); não mud
 - **Feito na 4.4**, o que a 3.4 e a 4.3 precisam saber:
   - só `payOrder()` (`features/orders/server/pay.ts`) leva um pedido a `paid`, e é ela que avisa, depois do commit e uma vez só. O webhook do Mercado Pago chama `payOrder`; o pagamento tardio (`expired` → `paid`) entra no mesmo arquivo;
   - `paid_out_of_stock` não avisa a Neru: quem resolve é a dona;
-  - o link vai para `/pedido/<numero>` e é montado só em `orderLink()` (`features/notifications/domain/paid-notice.ts`), para os dois avisos: a 4.3 troca ali se o painel tiver endereço próprio;
+  - o link vai para `/painel/pedido/<numero>` (desde a 4.3, parte A) e é montado só em `orderLink()` (`features/notifications/domain/paid-notice.ts`), para os dois avisos;
   - uma tentativa só: se o Discord falhar, fica uma linha no log e o aviso daquela venda não é repetido.
 
 ## Fase 5 · Avaliações e textos
@@ -403,7 +420,7 @@ Os nomes que as outras fases usam são estes (em inglês, decisão 28); não mud
 - **Teste:** só pedido `delivered` avalia; segunda avaliação do mesmo pedido = 409.
 - **Feito na 5.1**, o que as próximas tarefas precisam saber:
   - o comprador também muda a própria avaliação ("Editar avaliação"). A data não muda;
-  - **para o painel (4.3):** falta só o botão. `setReviewVisible(user, número do pedido, true ou false)` já confere que é a dona e tira a avaliação da página, da contagem e da média. O comprador continua vendo a dele, com o aviso de que a loja escondeu;
+  - **o botão está em "Só a dona vê"** (4.3, parte A). `setReviewVisible(user, número do pedido, true ou false)` já confere que é a dona e tira a avaliação da página, da contagem e da média. O comprador continua vendo a dele, com o aviso de que a loja escondeu;
   - **para o painel (4.3):** o seed cria 355 pedidos entregues de compradores inventados, sem chat, só para as avaliações da demo (`provider = 'demo'`). A lista de pedidos precisa de páginas, e esses não são pedidos para atender;
   - nome em público: o do Discord. Conta com Google mostra o primeiro nome e a inicial ("Maria S."), e nome vazio ou com cara de e-mail vira "Comprador" [proposta];
   - a avaliação de um kit é do kit, não das peças. A página abre com 3 e mostra até as 100 mais novas;

@@ -3,7 +3,7 @@
 import type { Metadata, Route } from 'next'
 import { redirect } from 'next/navigation'
 import { LoginPage } from '@/features/auth/components/LoginPage'
-import { loginErrorOf, safeReturnPath } from '@/features/auth/domain/return-path'
+import { landingPath, loginErrorOf, safeReturnPath } from '@/features/auth/domain/return-path'
 import { configuredProviders } from '@/features/auth/server/provider-login'
 import { getCurrentUser } from '@/features/auth/server/session'
 import { PurchaseItem } from '@/features/catalog/components/PurchaseItem'
@@ -27,8 +27,9 @@ async function itemBeingBought(returnPath: string) {
 export default async function LoginRoute({ searchParams }: PageProps<'/entrar'>) {
   const { voltar, erro, error } = await searchParams
   const returnPath = safeReturnPath(voltar)
+  const user = await getCurrentUser()
   // safeReturnPath checked it: a path of this site.
-  if (await getCurrentUser()) redirect(returnPath as Route)
+  if (user) redirect(landingPath(returnPath, user.role) as Route)
 
   const item = await itemBeingBought(returnPath)
   return (
