@@ -47,6 +47,12 @@ Rules for AI coding sessions in this repository. Details: [README.md](README.md)
   buyer's e-mail), buttons in `server/panel-actions.ts`, which answer `'done'` or `'refused'`. An order `cancelled` or
   `paid_out_of_stock` without `refundedAt` is a Pix to give back by hand. `getMessages()` marks the chat as read for
   that person: never call it for a list.
+- Panel (`/painel`, seller and owner): `docs/ARCHITECTURE.md`, "The panel". A new section is one line in
+  `src/features/shell/domain/panel-sections.ts`, added with its screen; its CSS is a file of its own (`panel-*.css`) on
+  top of `panel.css` and `panel-fields.css`. The toast, the question, one sending at a time and the icons are in
+  `src/lib/ui/panel/`. The layout guards nothing: each page checks the access. Who works in the store lands there after
+  the login (`landingPath()`). A link to an order inside it is `panelOrderHref(number)`, never with `prefetch={true}`.
+- Phone keyboard in the panel: `PhoneKeyboard` puts `is-typing` on `<html>`; a bar fixed at the bottom hides with it.
 - Reviews: one per delivered order, written only by `src/features/reviews/server/reviews.ts`. Every rating and
   list comes from `getRatings()` / `getItemReviews()` (`server/queries.ts`), which leave out the hidden ones and,
   out of demo mode, those of demo orders. A buyer's name in public is `publicName()`
