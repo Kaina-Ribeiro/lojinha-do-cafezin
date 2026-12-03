@@ -1,13 +1,13 @@
 // Test helpers for the login: an auth instance with made-up provider keys, and a full Discord or
 // Google login in which only the provider's own servers are faked. Integration tests only.
 import { hashPassword } from 'better-auth/crypto'
-import { sql } from 'drizzle-orm'
 import { vi } from 'vitest'
 import { db } from '@/db/client'
 import { accounts, users } from '@/db/schema'
 import { createAuth, type AuthConfig } from '@/features/auth/server/auth'
 import { handleAuthRequest } from '@/features/auth/server/handler'
 import { providerLogin, type Provider } from '@/features/auth/server/provider-login'
+import { emptyTables } from './empty-tables'
 
 /** The site address of the test instance. */
 export const testSite = 'http://localhost:3000'
@@ -27,7 +27,7 @@ export const testAuth = (overrides: Partial<AuthConfig> = {}) =>
 
 /** Deletes every user with their logins, the pending logins and the rate limits. */
 export async function resetAuth(): Promise<void> {
-  await db.execute(sql`TRUNCATE users, verifications, rate_limits CASCADE`)
+  await emptyTables('users', 'verifications', 'rate_limits')
 }
 
 /** What Discord answers about the person (`/users/@me`). */

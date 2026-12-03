@@ -73,6 +73,7 @@
   - a v1 **não** tem tela de troca; o nome do servidor aparece só onde as pranchetas aprovadas mostram (o selo do topo da home), lido de `getCurrentGameServer()`: nada muda no visual aprovado.
 - **Valores da loja** (respondidos pela Café em 2026-12-01; dia 0, decisões 31 a 37):
   - leia de `getSettings()`, nunca fixe no código;
+  - **as frases de prazo e horário não são guardadas:** saem de `deliveryMinutes` (30), `opensAtHour` (9) e `closesAtHour` (23), por `deliveryTimeText(settings)`, `businessHoursText(settings)` e `offHoursNotice(settings)` (`src/features/settings/domain/store-hours.ts`);
   - o padrão do seed: prazo do Pix 15 min, valor mínimo R$ 5,00 (500 centavos), prazo de entrega "Entrega em até 30 minutos, das 9h às 23h. Fora desse horário, a partir das 9h.", horário "todos os dias, das 9h às 23h", aviso do chat fora do horário "Respondemos a partir das 9h", confirmação automática em 3 dias e o rodapé com os dados do MEI do dia 0 (decisões 37 e 48 a 50). Os links do WhatsApp e do Discord e os textos legais ainda não chegaram: ficam vazios ou com texto de exemplo marcado como exemplo.
 - **Tema:** abre claro; o sol/lua troca `data-theme`. Nada de corpo todo escuro no claro, site marrom, neon, cara de bet ou visual infantil.
 - **Kit:** a animação aprovada do Kit não muda. As peças do kit são itens comuns e o kit não tem estoque próprio (dia 0, decisão 45): o que resta do kit é o menor estoque entre as peças, e vender o kit baixa o estoque de cada peça.
@@ -311,7 +312,7 @@ Os nomes que as outras fases usam são estes (em inglês, decisão 28); não mud
   - envio confiável (pedido do Gabriel, 2026-12-03): a mensagem aparece na hora e, se não for, fica na tela com "Tentar de novo" e "Descartar", mesmo depois de recarregar a página (`components/outbox.ts`). Tentar de novo usa a mesma chave, então nunca repete;
   - o chat junta as mensagens seguidas da mesma pessoa, separa os dias ("Hoje", "Ontem" ou a data), não puxa para o fim quem está lendo acima e deixa o campo acima do teclado do celular (`domain/chat-view.ts`, `components/use-chat-scroll.ts`). O painel (4.3) usa o mesmo `OrderChat`, sem outro chat;
   - ninguém edita, apaga, reage ou cita (decisão 55);
-  - `settings` ganhou `opensAtHour` e `closesAtHour` (9 e 23): o texto do horário não servia para o código decidir. A dona edita os três juntos (4.3);
+  - `settings` ganhou `opensAtHour` e `closesAtHour` (9 e 23): o texto do horário não servia para o código decidir. A dona edita os números (4.3); desde a 4.3a as frases saem deles;
   - `pnpm seed` cria quatro pedidos do comprador de teste (enviado, pago e dois entregues) e os devolve ao estado inicial quando roda de novo;
   - sem prancheta [proposta]: "Entregue automaticamente, 3 dias depois do envio" no chat, a data por extenso em pedido de outro dia, o lugar do aviso fora do horário, o lado da vendedora, as etiquetas "Aguardando pagamento", "Prazo vencido", "Item esgotado" e "Pedido cancelado", e tudo o que fala de envio: "Enviando…", "Não deu para enviar. Confira a internet e tente de novo.", "Muitas mensagens seguidas. Espere um minuto e tente de novo.", "Tentar de novo" e "Descartar".
 
@@ -335,6 +336,11 @@ Os nomes que as outras fases usam são estes (em inglês, decisão 28); não mud
 - botão "Marcar como enviado no correio do jogo";
 - a dona vê tudo, edita `settings`, escolhe os itens do ranking (decisão 52), dá o papel de vendedor ou dona a um usuário, desativa usuário, cancela ou reembolsa, e vê o alerta de `paid_out_of_stock`.
 - **Teste:** a vendedora não vê pedido de outro vendedor (mesmo que a v1 só tenha a Neru).
+- **Feito na 4.3a (prazo e horário)**, em `src/features/settings/domain/store-hours.ts`, funções puras que recebem a linha de `settings`:
+  - `deliveryTimeText(settings)`, `businessHoursText(settings)`, `offHoursNotice(settings)`: as frases das decisões 48 e 49, escritas a partir dos números. As colunas `deliveryTimeText`, `businessHours` e `offHoursNotice` saíram de `settings`: a tela "Dados da loja" edita só `deliveryMinutes` (de 1 a 1440), `opensAtHour` e `closesAtHour`, e mostra as frases por estas funções;
+  - `sendBy(paidAt, settings): Date` ("Enviar até") e `isLate(sendBy, now): boolean` ("atrasado");
+  - **decidido:** só contam os minutos com a loja aberta. Pago às 14:02, enviar até 14:32; pago às 3:10 ou às 23:45, até 9:30; pago às 22:50, dez minutos hoje e vinte amanhã, até 9:20 (a decisão 31 não promete nada para a noite);
+  - sem prancheta [proposta]: "Entrega em até 30 minutos, a qualquer hora.", só se a loja abrir às 0h e fechar às 24h.
 - **Feito na 4.3b** (só o servidor, sem telas), itens e kits: o que as telas chamam. As regras estão em `docs/ARCHITECTURE.md`, "Items and kits in the panel":
   - ler, em `src/features/catalog/server/panel-items.ts`: `getPanelItems(user): Promise<PanelItem[]>` (a lista) · `getPanelItem(user, id): Promise<PanelItemPage>` (editar item ou kit; traz as peças, o preço separado e `inKits`) · `getItemFormOptions(user)` → `{ categories, sellers }` (`sellers` só para a dona) · `getPieceOptions(user, sellerId?)` (o "Trocar" das peças; ao editar um kit, passe o `sellerId` dele);
   - contar, filtrar e buscar enquanto a pessoa digita, em `domain/panel-items.ts` (a lista toda já está na página): `itemState(item)` (`onSale`, `low`, `soldOut`, `hidden`) · `countItems(items)` · `filterItems(items, { state, search })`;

@@ -19,6 +19,7 @@ import { Showcase } from '@/features/home/components/Showcase'
 import { ShowcaseFilterProvider } from '@/features/home/components/ShowcaseFilter'
 import { WhySection } from '@/features/home/components/WhySection'
 import { homeFaq } from '@/features/home/domain/faq'
+import { deliveryTimeText } from '@/features/settings/domain/store-hours'
 import { getSettings } from '@/features/settings/server/queries'
 import { safeExternalUrl } from '@/features/shell/domain/footer'
 
@@ -61,7 +62,7 @@ export default async function HomePage() {
       </ShowcaseFilterProvider>
       <WhySection />
       <FaqSection
-        faq={homeFaq(settings?.deliveryTimeText ?? '')}
+        faq={homeFaq(settings ? deliveryTimeText(settings) : '')}
         whatsappUrl={safeExternalUrl(settings?.whatsappUrl)}
         discordUrl={safeExternalUrl(settings?.discordUrl)}
       />
