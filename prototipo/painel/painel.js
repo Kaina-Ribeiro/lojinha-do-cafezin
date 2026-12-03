@@ -504,8 +504,9 @@
   // The phone's keyboard covers the bottom of the page: the sheet stands on it, with the field in sight.
   const screen = window.visualViewport
   const onScreen = () => {
-    const lost = document.documentElement.clientHeight - screen.height - screen.offsetTop, kb = screen.scale === 1 && lost > 100
-    document.documentElement.style.setProperty('--pn-kb', kb ? lost + 'px' : '0px')
+    const lost = document.documentElement.clientHeight - screen.height, kb = screen.scale === 1 && lost > 150 // less than that is the browser's own bar
+    document.documentElement.classList.toggle('is-typing', kb)
+    document.documentElement.style.setProperty('--pn-kb', kb ? Math.max(0, lost - screen.offsetTop) + 'px' : '0px')
     document.documentElement.style.setProperty('--pn-vh', kb ? screen.height + 'px' : '100dvh')
     if (kb && st.sheet) document.activeElement?.closest('.pn-ctl')?.scrollIntoView({ block: 'center' })
   }

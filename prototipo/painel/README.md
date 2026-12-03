@@ -92,6 +92,7 @@ Quatro regras valem em todas:
 **Todas**
 
 - Celular: o `viewport` do painel precisa de `viewportFit: 'cover'`, senão a linha do iPhone cobre a barra de baixo. O CSS já usa `env(safe-area-inset-*)`.
+- Com o teclado do celular aberto (`visualViewport`, classe `is-typing`), o menu de baixo e o botão de salvar saem da frente do campo. Em Dados da loja e Textos, só o botão fica preso embaixo; o aviso dele faz parte da página. "Publicar" desligado não fica preso.
 - Todo `:hover` está dentro de `@media (hover: hover)`, para não ficar preso depois do toque.
 - Um anel de foco só por controle, no formato dele. Numa caixa com campo, quem desenha o anel é a caixa, com `:has(input:focus-visible)`.
 - O aviso de baixo espera enquanto o mouse ou o foco está nele.
