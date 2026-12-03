@@ -52,6 +52,7 @@ describe('getOrderPage', () => {
       number: order.number,
       status: 'shipped',
       viewer: 'buyer',
+      viewerId: buyer.id,
       name: 'Como era',
       image: null,
       quality: 'excellent',

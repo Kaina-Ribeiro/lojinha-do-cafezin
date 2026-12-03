@@ -19,6 +19,8 @@ export type OrderPage = {
   status: OrderStatus
   /** Who is looking: the buyer's page is the artboard. */
   viewer: Exclude<MessageAuthor, 'system'>
+  /** The id of who is reading: what this browser keeps of the chat is of this person only. */
+  viewerId: string
   name: string
   image: { thumb: string } | null
   quality: ItemPage['quality']
@@ -82,6 +84,7 @@ export async function getOrderPage(user: User | null, number: number): Promise<O
     number,
     status: row.status,
     viewer: authorOf(user, row),
+    viewerId: user.id,
     name: row.name,
     image: image(row.imageKey),
     quality: row.quality,

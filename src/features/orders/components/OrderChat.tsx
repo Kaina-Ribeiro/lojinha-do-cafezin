@@ -135,7 +135,7 @@ function Draft({ photo, onRemove }: { photo: PhotoDraft; onRemove: () => void })
 /** The chat; it keeps itself up to date while the page is open. */
 export function OrderChat({ order }: { order: OrderPage }) {
   const { messages, now } = useChat(order.number, order.messages, order.now)
-  const { outbox, send, retry, discard } = useOutbox(order.number, order.viewer)
+  const { outbox, send, retry, discard } = useOutbox(order.number, order.viewerId)
   const { log, form, onScroll, followEnd } = useChatScroll()
   const [draft, setDraft] = useState('')
   const photo = usePhotoDraft()

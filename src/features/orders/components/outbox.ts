@@ -131,8 +131,8 @@ async function postPhoto(order: number, { text, requestKey }: NewMessage) {
 }
 
 /** The outbox of this order for who is reading it: two people may use the same tab, one after the other. */
-export function useOutbox(order: number, viewer: string) {
-  const box = `chat:${order}:${viewer}`
+export function useOutbox(order: number, userId: string) {
+  const box = `chat:${order}:${userId}`
   const outbox = useSyncExternalStore(
     subscribe,
     () => read(box),

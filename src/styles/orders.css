@@ -1200,6 +1200,18 @@
 .pd-refused svg {
   flex: 0 0 auto;
 }
+.pd-in {
+  text-overflow: ellipsis;
+}
+@media (max-width: 599px) {
+  /* room for the button and for the whole "Escreva para o vendedor" */
+  .pd-form {
+    gap: 8px 6px;
+  }
+  .pd-in {
+    padding: 0 14px;
+  }
+}
 
 /* the photo large, over the page; the same night in both themes */
 html:has(.pd-view[open]) {
