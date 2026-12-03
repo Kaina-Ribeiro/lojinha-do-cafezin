@@ -419,7 +419,7 @@
       if (top - t.offsetHeight < 18) { s.maxWidth = w - 88 + 'px'; middle(x + 16, t.offsetWidth); s.top = top + 16 + 'px' }
     } else if (matchMedia('(max-width: 699px)').matches) s.top = Math.max(0, $('#app header')?.getBoundingClientRect().bottom ?? 0) + 8 + 'px'
     else if (bag) { const r = bag.getBoundingClientRect(); s.maxWidth = r.width - 24 + 'px'; middle(r.left, r.width) }
-    else if ($('.pn-save')) s.bottom = '100px'
+    else if ($('.pn-save')) { const r = $('.pn-save').getBoundingClientRect(); s.bottom = '100px'; middle(r.left, r.width) }
   }
   function dialog(html, onOk, valid = () => true) {
     const d = $('#dlg'); d.innerHTML = html
