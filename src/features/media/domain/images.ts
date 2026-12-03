@@ -2,6 +2,9 @@
 // is accepted by its first bytes, never by its name or declared type, and every stored image gets
 // a key the server generates, so a caller can never choose where a file lands.
 
+/** What the file picker offers; the server decides by the first bytes (sniffImageFormat). */
+export const IMAGE_TYPES: readonly string[] = ['image/jpeg', 'image/png', 'image/webp']
+
 /**
  * Largest upload accepted, in bytes: 12 MB, like a photo of the order chat, so the store says one limit.
  * Checked before the file is read.

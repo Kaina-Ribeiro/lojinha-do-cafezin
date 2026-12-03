@@ -68,13 +68,16 @@ for (const [path, grid] of [
 test('what the panel says stays inside its box at every width', async ({ page }) => {
   await openPanel(page)
   const order = await page.getByRole('link', { name: 'Abrir o chat' }).getAttribute('href')
+  const items = ['/painel/itens', '/painel/itens/novo-kit']
   const store = ['', '/textos', '/mais-vendidos', '/pessoas'].map((path) => `/painel/loja${path}`)
-  for (const path of ['/painel', '/painel?ver=enviados', '/painel?ver=todos', order!, ...store])
+  const orders = ['/painel', '/painel?ver=enviados', '/painel?ver=todos', order!]
+  for (const path of [...orders, ...items, ...store])
     await atEachWidth(page, path, async (width) => {
       const out = await page
         .locator(
-          `.pn-letter, .pn-next, .pn-own, .pn-tabs, .pn-hd .it-hd-in, .pn-stamp,
-           .pn-side, .pn-promise, .pn-rules, .pn-firm, .pn-write, .pn-rank li, .pn-team li, .pn-ppl li, .pn-save`,
+          `.pn-letter, .pn-next, .pn-own, .pn-tabs, .pn-hd .it-hd-in, .pn-stamp, .pn-save,
+           .pn-btabs, .pn-sheet, .pn-piece, .pn-deal, .pn-photo,
+           .pn-side, .pn-promise, .pn-rules, .pn-firm, .pn-write, .pn-rank li, .pn-team li, .pn-ppl li`,
         )
         .filter({ visible: true })
         .evaluateAll((boxes) =>
@@ -102,6 +105,8 @@ for (const path of [
   '/painel',
   '/painel?ver=todos',
   '/painel/pedido',
+  '/painel/itens',
+  '/painel/itens/novo-kit',
   '/painel/loja',
   '/painel/loja/textos',
   '/painel/loja/mais-vendidos',

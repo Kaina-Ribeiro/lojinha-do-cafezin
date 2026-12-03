@@ -16,11 +16,16 @@ async function rings(control: Locator): Promise<{ box: string; rounded: boolean 
   await expect(control).toBeFocused()
   return control.evaluate((field: HTMLElement) => {
     const look = () => {
-      const boxes: { element: Element; outline: boolean; shadow: string }[] = []
+      const boxes: { element: Element; outline: string; shadow: string; rounded: boolean }[] = []
       for (let at: Element | null = field; at && at !== document.body; at = at.parentElement) {
         const style = getComputedStyle(at)
-        const outline = style.outlineStyle !== 'none' && parseFloat(style.outlineWidth) > 0
-        boxes.push({ element: at, outline, shadow: style.boxShadow })
+        const outlined = style.outlineStyle !== 'none' && parseFloat(style.outlineWidth) > 0
+        boxes.push({
+          element: at,
+          outline: outlined ? style.outline : '',
+          shadow: style.boxShadow,
+          rounded: parseFloat(style.borderTopLeftRadius) >= 8,
+        })
         // A see-through control (the checkbox under its drawing) shows no ring of its own.
         if (style.opacity === '0') boxes.pop()
       }
@@ -29,12 +34,15 @@ async function rings(control: Locator): Promise<{ box: string; rounded: boolean 
     const focused = look()
     field.blur()
     const resting = look()
-    return focused
-      .filter(({ outline, shadow }, at) => outline || shadow !== resting[at]?.shadow)
-      .map(({ element }) => ({
-        box: element.className || element.tagName,
-        rounded: parseFloat(getComputedStyle(element).borderTopLeftRadius) >= 8,
-      }))
+    return (
+      focused
+        // The seam of the panel's parchment is an outline too, and it is always there.
+        .filter(
+          ({ outline, shadow }, at) =>
+            (outline && outline !== resting[at]?.outline) || shadow !== resting[at]?.shadow,
+        )
+        .map(({ element, rounded }) => ({ box: element.className || element.tagName, rounded }))
+    )
   })
 }
 
@@ -78,6 +86,17 @@ test('the fields of the panel have one ring each', async ({ page }) => {
   await expectOneRing(page.getByRole('checkbox', { name: /Já devolvi/ }), 'co-check')
   await page.goto(`${demoSite}/painel?ver=todos`)
   await expectOneRing(page.getByRole('searchbox', { name: 'Buscar pedido' }), 'pn-in')
+
+  await page.goto(`${demoSite}/painel/itens`)
+  await expectOneRing(page.getByRole('searchbox', { name: 'Buscar item' }), 'pn-bfind')
+  await page.getByRole('button', { name: /Cupons/ }).click()
+  await expectOneRing(page.getByLabel(/^Preço de /), 'pn-num')
+  await expectOneRing(page.getByLabel(/^Estoque de /), 'pn-step')
+  await page.goto(`${demoSite}/painel/itens/novo`)
+  await expectOneRing(page.getByLabel('Nome do item'), 'pn-name q-co')
+  await expectOneRing(page.getByRole('radio', { name: 'Comum' }), 'pn-q q-co')
+  await expectOneRing(page.getByLabel('Categoria'), 'pn-in')
+  await expectOneRing(page.getByLabel('Valor do atributo 1'), 'INPUT')
 })
 
 test('the fields of "Loja" have one ring each', async ({ page }) => {

@@ -6,7 +6,13 @@ import { db, pool } from '@/db/client'
 import { gameServers, items, users } from '@/db/schema'
 import { createGameServer, createItem, createKit } from '@/test/catalog'
 import { createShop, statusOf, type Shop } from '@/test/panel'
-import { getItemFormOptions, getPanelItem, getPanelItems, getPieceOptions } from './panel-items'
+import {
+  getItemFormOptions,
+  getPanelItem,
+  getPanelItems,
+  getPieceOptions,
+  getShelf,
+} from './panel-items'
 
 let shop: Shop
 beforeEach(async () => {
@@ -194,9 +200,12 @@ describe('one item, to edit', () => {
 })
 
 describe('what the forms offer', () => {
-  it('every category but Kits, and the sellers only for the owner', async () => {
+  it('every category but Kits, and who may sell: everyone for the owner, only the person for a seller', async () => {
     const own = [{ slug: 'perolas', name: 'Pérolas' }]
-    expect(await getItemFormOptions(shop.neru)).toEqual({ categories: own, sellers: [] })
+    expect(await getItemFormOptions(shop.neru)).toEqual({
+      categories: own,
+      sellers: [{ id: shop.base.seller.id, name: 'Neru' }],
+    })
     expect(await getItemFormOptions(shop.cafe)).toEqual({
       categories: own,
       sellers: [
@@ -205,6 +214,18 @@ describe('what the forms offer', () => {
       ],
     })
     expect(await statusOf(getItemFormOptions(shop.rafa))).toBe(403)
+  })
+
+  it('two others that are on sale, for the shop window', async () => {
+    const edited = await createItem(shop.base, { name: 'Pérola' })
+    await createItem(shop.base, { name: 'Escondida', active: false })
+    await createItem(shop.base, { name: 'Esgotada', stock: 0 })
+    for (const name of ['Coroa', 'Faca', 'Pedra']) await createItem(shop.ofLia, { name })
+    const around = async (id: number | null) =>
+      (await getShelf(shop.neru, id)).neighbours.map((card) => card.name)
+    expect(await around(edited.id)).toEqual(['Coroa', 'Faca'])
+    expect(await around(null)).toEqual(['Pérola', 'Coroa'])
+    expect(await statusOf(getShelf(shop.rafa, null))).toBe(403)
   })
 
   it('as pieces, the items of that seller in the game server, hidden ones too, and no kit', async () => {

@@ -694,16 +694,7 @@
 /* what was done is said over the bar that saves, never on it; the page ends with the bar, so it never rises there */
 @media (min-width: 700px) {
   .pn-main:has(.pn-save.is-free) {
-    padding-bottom: 24px;
-  }
-  body:has(.pn-save.is-free) .pn-toast {
-    bottom: 110px;
-  }
-}
-/* in the middle of the bar, which has the menu on its left */
-@media (min-width: 1100px) {
-  body:has(.pn-save.is-free) .pn-toast {
-    left: calc(50% + 118px);
+    padding-bottom: 14px;
   }
 }
 /* side by side, the text is as long as the page: its buttons stay at hand under the header */

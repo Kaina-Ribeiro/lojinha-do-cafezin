@@ -377,13 +377,15 @@ panel: the owner has more sections and more buttons.
 - **The way in:** a seller or an owner who logs in without a return path lands on `/painel`
   (`landingPath()`, `features/auth/domain/return-path.ts`); a buyer, on the home. The site's header has "Painel" for
   both, and "Minhas compras" only for who buys: not the seller.
-- **Shared pieces** (`src/lib/ui/panel/`): `useToast()` says what was done, with "Desfazer" when there is one;
+- **Shared pieces** (`src/lib/ui/panel/`): `useToast()` says what was done, with "Desfazer" when there is one,
+  and `useToastPlace()` tells it what it must not cover;
   `PanelDialog` is a question in a modal, drawn in `.pn` so that no box around it styles it, with the first focus on
-  `data-first`; `useSend()` runs an action once, and `SendProblem` says when it did not get there; `KeepFresh` asks for
+  `data-first`; `useSend()` runs an action once (or several together, with `together`), and `SendProblem` says when it did not get there; `KeepFresh` asks for
   the page again every minute and when the person comes back to the tab; `PhoneKeyboard` puts `is-typing` on `<html>`,
   with the size of what is left of the screen, while the keyboard of the phone is open.
 - **Styles:** `panel.css` (base), `panel-fields.css` (forms), `panel-save.css` (the paper of a form and
-  the bar that saves) and one file per section (`panel-orders.css`, `panel-store.css`). A new
+  the bar that saves) and one file per section (`panel-orders.css`, `panel-items.css`,
+  `panel-store.css`). A new
   section brings its own file, at the end of `index.css`.
 - **"Para enviar"** is a pile of letters with one open. What is on the screen comes from the server each time; the pile
   only keeps which one is open, and which one is leaving, so that it is seen to go.
@@ -398,7 +400,20 @@ panel: the owner has more sections and more buttons.
 
 Reads in `features/catalog/server/panel-items.ts`, writes in `edit-items.ts`, the server actions the screens
 call in `panel-actions.ts`, rules and words in `domain/item-form.ts` and `domain/panel-items.ts`. The screens
-are of task 4.3.
+are in `components/panel/`, with their styles in `panel-items.css`.
+
+- **The bag** (`/painel/itens`, `ItemsPanel.tsx`) has the whole list; tabs and search run in the browser. Its order
+  (`bagOrder`: what ran out, what is about to, the hidden ones last) is taken when the page opens or the tab changes,
+  so an item never jumps from under the finger that is changing its stock. It is one stop of Tab, and the arrows walk
+  in it. The parchment is beside it from 900 px on, and a sheet below that.
+- **A change in the parchment is saved at once** (`use-item-edits.ts`): it shows before the server answers
+  (`useOptimistic`). Clicks on the stock do not queue: while one is on its way, only the wanted number changes. Clicks
+  up to 8 s apart are one change, with one "Desfazer".
+- **The forms** (`ItemForm.tsx`, `KitForm.tsx`) run the server's own rules (`checkItemForm`, `checkKitForm`) before
+  sending. A sentence shows on "Salvar" and leaves when its field is right (`use-form-errors.ts`). The shop window
+  draws the real card of the shop (`ItemCardFace`), between two others that are on sale (`getShelf`).
+- **The name in a square** keeps its end, which is often all that tells two items apart (`nameEnds`): "Cupons, pacote /
+  com 1.000".
 
 - **Whose items:** a seller reads and writes the own ones, the owner everyone's (`canEditItem`), always inside
   `getCurrentGameServer()`. Someone else's item answers like one that does not exist. A new item is of the
