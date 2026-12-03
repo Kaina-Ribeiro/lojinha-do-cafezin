@@ -2,7 +2,7 @@
 // What the item and kit forms have in common: the way back, the shop window with the photo, the name, the quality
 // and the bar that saves.
 import Link from 'next/link'
-import { useId, useLayoutEffect, useRef, type ReactNode } from 'react'
+import { useEffect, useEffectEvent, useId, useLayoutEffect, useRef, type ReactNode } from 'react'
 import { IMAGE_TYPES } from '@/features/media/domain/images'
 import { PanelIcon } from '@/lib/ui/panel/PanelIcon'
 import { SendProblem } from '@/lib/ui/panel/SendProblem'
@@ -159,6 +159,11 @@ export function NameField({
 }) {
   const id = useId()
   const box = useRef<HTMLTextAreaElement>(null)
+  // What was typed before the page was ready, as in the chat (OrderChat.tsx).
+  const keep = useEffectEvent(() => {
+    if (box.current!.value !== value) onChange(box.current!.value)
+  })
+  useEffect(() => keep(), [])
   // For browsers without `field-sizing` (panel-fields.css).
   useLayoutEffect(() => {
     if (CSS.supports('field-sizing', 'content')) return

@@ -365,14 +365,10 @@ test('the seller changes an item in the bag, takes it back, and the shop shows w
   await expect(page).toHaveURL('/painel/itens')
   await expect(page).toHaveTitle('Itens | Painel da Lojinha')
   const cell = page.getByRole('toolbar', { name: 'Itens' }).getByRole('button')
-  // What is typed before the page is ready is lost, so it is typed again.
-  const findStone = () =>
-    expect(async () => {
-      const search = page.getByRole('searchbox', { name: 'Buscar item' })
-      await search.fill('')
-      await search.fill('nivel 5 fortalecimento')
-      await expect(cell).toHaveCount(1, { timeout: 1000 })
-    }).toPass()
+  const findStone = async () => {
+    await page.getByRole('searchbox', { name: 'Buscar item' }).fill('nivel 5 fortalecimento')
+    await expect(cell).toHaveCount(1)
+  }
   await findStone()
   await cell.click()
   await expect(parchment(page)).toBeVisible()

@@ -90,6 +90,10 @@ export function ItemsPanel({ items: saved }: { items: PanelItem[] }) {
   const grid = useRef<HTMLDivElement>(null)
   const sheet = useRef<HTMLElement>(null)
   const find = useRef<HTMLInputElement>(null)
+  // What was typed before the page was ready, as in the chat (OrderChat.tsx).
+  useEffect(() => {
+    if (find.current!.value !== '') setSearch(find.current!.value)
+  }, [])
 
   const placed = order.flatMap((id) => items.filter((item) => item.id === id))
   const added = tab === 'all' ? items.filter((item) => !order.includes(item.id)) : []
