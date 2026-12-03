@@ -44,7 +44,7 @@
 | 4 | 4.1 Tabela `messages`, API do chat e mensagens de sistema | ✅ |
 | 4 | 4.2 Tela do Pedido com chat e "Confirmar que recebi"; Minhas compras | ✅ |
 | 4 | 4.5 Print no chat (decisão 54) | ✅ |
-| 4 | 4.3 Painel da vendedora e da dona (um painel só) | ⏳ lado do servidor dos pedidos (4.3a) e dos itens e kits (4.3b) feito; faltam os dados da loja e as telas |
+| 4 | 4.3 Painel da vendedora e da dona (um painel só) | ⏳ desenho aprovado em `prototipo/painel/` (decisões 56 a 63); lado do servidor feito (4.3a: pedidos; 4.3b: itens, kits, dados da loja, textos, mais vendidos e pessoas); faltam as telas |
 | 4 | 4.4 Aviso no Discord da Neru quando o pedido fica pago | ✅ (falta a Café criar o webhook: `docs/DISCORD-NOTICE-SETUP.md`; o primeiro aviso de verdade sai com o Pix da 3.4) |
 | 5 | 5.1 Avaliações: avaliar no pedido, estrelas na página do item | ⏳ |
 | 5 | 5.2 Textos editáveis: termos, reembolso, privacidade, rodapé, prazos | ⏳ parte pública feita (as três páginas e os links) e a gravação no servidor (4.3b); faltam as telas do editor, que vão com a 4.3 |
@@ -332,6 +332,7 @@ Os nomes que as outras fases usam são estes (em inglês, decisão 28); não mud
   - sem prancheta [proposta]: o botão "Anexar foto"; a prévia "Foto pronta para enviar. Só quem está neste pedido vê." e "Remover a foto"; a foto na bolha e aberta em tela cheia ("Fechar", tocar para ver no tamanho real); e os avisos "Esse arquivo não dá para enviar. Mande uma foto em JPEG, PNG ou WebP.", "Essa foto é muito grande. O limite é 12 MB.", "Essa foto não abriu. Escolha outra.", "Essa foto não abriu. Descarte e mande outra, em JPEG, PNG ou WebP.", "Muitas fotos seguidas. Espere alguns minutos e tente de novo.", "Essa foto não está mais neste aparelho. Descarte e mande de novo." e "Não deu para abrir a foto. Confira a internet e tente de novo.".
 
 **4.3 Painel** (rota `/painel`; **o único painel**, feito à mão; o `(painel)` da Checkpoint Geek serve de referência de tom e de organização; escrito para quem "não entende de tecnologia"):
+- **Desenho aprovado** (decisões 56 a 63): `prototipo/painel/`, clicável, com as palavras exatas e o CSS pronto (`painel.css`). O `README.md` de lá diz como abrir cada tela e o que o desenho espera do código;
 - a vendedora vê os próprios itens e kits (cria, edita, desativa, envia a foto por `features/media/server/images.ts`) e os pedidos com o chat;
 - botão "Marcar como enviado no correio do jogo";
 - a dona vê tudo, edita `settings`, escolhe os itens do ranking (decisão 52), dá o papel de vendedor ou dona a um usuário, desativa usuário, cancela ou reembolsa, e vê o alerta de `paid_out_of_stock`.
