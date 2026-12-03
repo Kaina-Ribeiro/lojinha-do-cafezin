@@ -81,6 +81,43 @@ async function openAs(browser: Browser, who: keyof typeof people): Promise<Page>
   return page
 }
 
+/** How far the words of the postmark are from its circle, in pixels of the page. */
+const stampRoom = (page: Page) =>
+  page
+    .locator('.pn-stamp')
+    .first()
+    .evaluate((stamp) => {
+      const { left, top, width } = stamp.getBoundingClientRect()
+      const inside = (width * (60 - 3.5)) / 138
+      const corners: number[] = []
+      const texts = document.createTreeWalker(stamp.querySelector('p')!, NodeFilter.SHOW_TEXT)
+      while (texts.nextNode()) {
+        const range = document.createRange()
+        range.selectNodeContents(texts.currentNode)
+        for (const box of range.getClientRects()) {
+          // Half of the line's height: letters don't fill it.
+          const y = (box.top + box.bottom) / 2 - top - width / 2
+          const high = Math.abs(y) + box.height / 4
+          const x = Math.max(width / 2 - (box.left - left), box.right - left - width / 2)
+          if (box.width > 1) corners.push(inside - Math.hypot(x, high))
+        }
+      }
+      return Math.min(...corners)
+    })
+
+/**
+ * At each size of the stamp. Chromium on Linux rounds each letter to a whole pixel, and the words come out about
+ * 10% wider than on a phone: the stamp has room for them too.
+ */
+async function expectStampRoom(page: Page) {
+  const size = page.viewportSize()!
+  for (const width of [320, 390, 768, 899, 1440]) {
+    await page.setViewportSize({ width, height: size.height })
+    expect(await stampRoom(page), `${width} px`).toBeGreaterThanOrEqual(4)
+  }
+  await page.setViewportSize(size)
+}
+
 async function expectToFit(page: Page) {
   const extra = await page.evaluate(
     () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
@@ -104,6 +141,7 @@ test('the seller lands on the panel and sends an order, and the buyer sees it', 
   await expect(letter).toContainText('Rafa_DD')
   await expect(letter).toContainText('(10 unidades)')
   await expect(letter.getByText(/^Enviar até/)).toBeVisible()
+  await expectStampRoom(page)
 
   // The question, whole on the screen, and not answered by the same click.
   const mark = letter.getByRole('button', { name: 'Marcar como enviado no correio do jogo' })
@@ -176,6 +214,14 @@ test('the chat is the same one for both sides, and the list says there is a new 
   await all.click()
   await expect(row).toBeVisible()
   await expect(page.getByText('Mensagem nova')).toHaveCount(0)
+
+  // For the owner, what the seller wrote is on the side of the store, with the seller's name.
+  const owner = await openAs(browser, 'owner')
+  await owner.goto(`/painel/pedido/${number}`)
+  await expect(log(owner).locator('.is-me').last()).toContainText(
+    /Vou mandar agora\..*Neru · \d\d:\d\d/,
+  )
+  await expect(log(owner).locator('.is-them').last()).toContainText('Já posso abrir o correio?')
 })
 
 test('the owner corrects a nick, confirms a delivery and gives a Pix back', async ({ page }) => {
@@ -250,6 +296,7 @@ test('a Pix of an item that was gone is on top of the list of the owner, and onl
 
   await card.getByRole('link', { name: `Ver o pedido ${number}` }).click()
   await expect(page.getByRole('article')).toContainText('Não enviar. Comprado por')
+  await expectStampRoom(page)
   await page.getByRole('article').getByRole('button', { name: 'Cancelar e devolver o Pix' }).click()
   await dialog(page)
     .getByText(/Já devolvi/)
@@ -271,6 +318,7 @@ test('the owner hides a review from the store and shows it again', async ({ page
   await page.goto(`/painel/pedido/${number}`)
   const own = page.getByRole('region', { name: 'Só a dona vê' })
   await expect(own).toContainText(comment)
+  await expectStampRoom(page) // the date of a sent order
   await expect(own).toContainText('Aparece na página do item.')
   await own.getByRole('button', { name: 'Esconder da loja' }).click()
   await expect(own).toContainText('Escondida. Só o comprador vê.')

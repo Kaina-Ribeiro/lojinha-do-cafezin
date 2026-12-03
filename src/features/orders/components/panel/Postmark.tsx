@@ -6,6 +6,8 @@ import type { PanelOrder } from '../../server/panel'
 /** Of the circle, in the units of its drawing. */
 const RADIUS = 60
 const AROUND = 2 * Math.PI * RADIUS
+/** Letters of a last line that touches a small circle: "sem estoque", "12/11/2026". */
+const WIDE = 10
 
 /** Under the time. A small stamp has one line of it (CSS `.w`): "18 min" of "faltam 18 min", or "atrasado". */
 function TimeLeft({ prefix, rest, tone }: Stamp) {
@@ -47,7 +49,7 @@ export function Postmark({ order, now }: { order: PanelOrder; now: string }) {
             />
           ) : null}
         </svg>
-        <p>
+        <p className={stamp.rest.length >= WIDE ? 'is-wide' : undefined}>
           {stamp.top} <strong>{stamp.main}</strong> <TimeLeft {...stamp} />
         </p>
       </div>
