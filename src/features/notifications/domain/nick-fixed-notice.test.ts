@@ -12,7 +12,7 @@ it('says the new nick, the one of the notice before, and where the order is', ()
       {
         description:
           'Envie para o nick **Rafa2**. O aviso anterior dizia Rafa.\n\n' +
-          '[Abrir o pedido 1187](https://loja.example/pedido/1187)',
+          '[Abrir o pedido 1187](https://loja.example/painel/pedido/1187)',
       },
     ],
     allowed_mentions: { parse: [] },

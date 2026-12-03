@@ -115,14 +115,14 @@ describe('seedDemo on an empty database', () => {
     expect(neru).toEqual({ seller: 'Neru', email: 'neru@lojinha.test', role: 'seller' })
 
     const accounts = await db
-      .select({ email: users.email, role: users.role })
+      .select({ email: users.email, role: users.role, verified: users.emailVerified })
       .from(users)
       .where(notInArray(users.email, reviewerEmails))
       .orderBy(users.email)
     expect(accounts).toEqual([
-      { email: 'comprador@lojinha.test', role: 'buyer' },
-      { email: 'dona@lojinha.test', role: 'owner' },
-      { email: 'neru@lojinha.test', role: 'seller' },
+      { email: 'comprador@lojinha.test', role: 'buyer', verified: true },
+      { email: 'dona@lojinha.test', role: 'owner', verified: true },
+      { email: 'neru@lojinha.test', role: 'seller', verified: true },
     ])
   })
 

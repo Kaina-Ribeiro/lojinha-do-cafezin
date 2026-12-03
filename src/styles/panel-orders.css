@@ -537,6 +537,12 @@
   font-weight: 700;
   overflow-wrap: break-word;
 }
+.pn-own dl:last-child {
+  margin-bottom: -8px;
+}
+.pn-own dl:last-child div:last-child {
+  border-bottom: 0;
+}
 .pn-own dl div > * {
   flex: 0 1 auto;
   min-width: auto;
@@ -580,6 +586,12 @@
   align-items: center;
   justify-content: space-between;
   gap: 0 16px;
+}
+.pn-rev-go .pn-txt {
+  margin: 0 -4px;
+}
+.pn-rev:last-child .pn-rev-go {
+  margin-bottom: -8px;
 }
 .pn-rev-go p {
   margin: 0;
@@ -630,6 +642,9 @@
   }
   .pn-stamp .w {
     display: none;
+  }
+  .is-back .pn-stamp p {
+    padding: 0 16px; /* "sem estoque" in two lines, off the circle */
   }
 }
 @media (max-width: 699px) {

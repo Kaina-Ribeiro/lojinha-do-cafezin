@@ -3,6 +3,7 @@
 // closes it. Draw it only while it is open. The focus starts on its first control, or on the one with
 // `data-first`: never on a button that cannot be taken back.
 import { useId, useLayoutEffect, useRef, type ReactNode } from 'react'
+import { createPortal } from 'react-dom'
 
 /** `children` is what is under the title, with its buttons in a `pn-acts`. */
 export function PanelDialog({
@@ -23,7 +24,8 @@ export function PanelDialog({
     // Closed, and not only taken away: that is what gives the focus back.
     return () => dialog.close()
   }, [])
-  return (
+  // At the end of the panel: the styles of the part that asks stay out of the question.
+  return createPortal(
     <dialog
       className="pn-dlg"
       ref={box}
@@ -35,6 +37,7 @@ export function PanelDialog({
     >
       <h2 id={titleId}>{title}</h2>
       {children}
-    </dialog>
+    </dialog>,
+    document.querySelector('.pn')!,
   )
 }

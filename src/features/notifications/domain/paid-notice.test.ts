@@ -19,7 +19,7 @@ describe('paidNotice', () => {
         {
           description:
             'O Pix foi aprovado. Envie no correio do jogo para o nick **Rafa**.\n\n' +
-            '[Abrir o pedido 1187](https://loja.example/pedido/1187)',
+            '[Abrir o pedido 1187](https://loja.example/painel/pedido/1187)',
           thumbnail: { url: 'https://loja.example/imagens/3f8a/thumb.webp' },
         },
       ],

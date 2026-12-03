@@ -7,18 +7,13 @@ import type { PanelOrder } from '../../server/panel'
 const RADIUS = 60
 const AROUND = 2 * Math.PI * RADIUS
 
-/** The third line. A small stamp (CSS `.w`) keeps "18 min" of "faltam 18 min", and only "atrasado". */
+/** Under the time. A small stamp has one line of it (CSS `.w`): "18 min" of "faltam 18 min", or "atrasado". */
 function TimeLeft({ prefix, rest, tone }: Stamp) {
-  if (prefix === '') return rest
-  return tone === 'is-late' ? (
+  const late = tone === 'is-late'
+  return (
     <>
-      {prefix}
-      <span className="w"> {rest}</span>
-    </>
-  ) : (
-    <>
-      <span className="w">{prefix} </span>
-      {rest}
+      {prefix ? <span className={late ? undefined : 'w'}>{prefix}</span> : null}{' '}
+      <span className={late ? 'w' : undefined}>{rest}</span>
     </>
   )
 }
@@ -53,7 +48,7 @@ export function Postmark({ order, now }: { order: PanelOrder; now: string }) {
           ) : null}
         </svg>
         <p>
-          {stamp.top} <strong>{stamp.main}</strong> <span>{TimeLeft(stamp)}</span>
+          {stamp.top} <strong>{stamp.main}</strong> <TimeLeft {...stamp} />
         </p>
       </div>
     </div>
