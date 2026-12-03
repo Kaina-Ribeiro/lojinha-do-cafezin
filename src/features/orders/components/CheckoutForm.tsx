@@ -159,7 +159,8 @@ export function CheckoutForm({
               autoCapitalize="off"
               spellCheck={false}
               aria-invalid={Boolean(errors.nickAgain)}
-              aria-describedby="co-e2 co-ok"
+              // A description is read even while its element is hidden.
+              aria-describedby={nicksEqual ? 'co-ok' : 'co-e2'}
             />
             <FieldError id="co-e2" text={errors.nickAgain} />
             <p className="co-ok" id="co-ok" hidden={!nicksEqual}>
