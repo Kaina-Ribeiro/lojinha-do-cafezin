@@ -633,9 +633,10 @@
   .pn-nick strong {
     font-size: 36px;
   }
+  /* Its size leaves 4 px between the widest words and the circle, also where the letters come out 10% wider. */
   .pn-stamp {
-    width: 116px;
-    height: 116px;
+    width: 128px;
+    height: 128px;
   }
   .pn-stamp strong {
     font-size: 25px;
@@ -667,8 +668,11 @@
     scroll-margin: -36px 0 -84px;
   }
   .pn-mail .pn-stamp {
-    width: 104px;
-    height: 104px;
+    width: 112px;
+    height: 112px;
+  }
+  .pn-mail .pn-stamp p {
+    font-size: 12px;
   }
   .pn-mail .pn-stamp strong {
     font-size: 23px;

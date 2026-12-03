@@ -104,15 +104,12 @@ const stampRoom = (page: Page) =>
     })
 
 /**
- * At each size of the stamp: the small ones on the iPhone, the big one on the computer. Chromium on Linux rounds
- * each letter to a whole pixel, also when it plays an Android, and the words come out wider than on any phone.
+ * At each size of the stamp. Chromium on Linux rounds each letter to a whole pixel, and the words come out about
+ * 10% wider than on a phone: the stamp has room for them too.
  */
 async function expectStampRoom(page: Page) {
   const size = page.viewportSize()!
-  const isPhone = test.info().project.use.isMobile
-  if (isPhone && page.context().browser()!.browserType().name() !== 'webkit') return
-  const widths = isPhone ? [320, 390, 768, 899] : [1440]
-  for (const width of widths) {
+  for (const width of [320, 390, 768, 899, 1440]) {
     await page.setViewportSize({ width, height: size.height })
     expect(await stampRoom(page), `${width} px`).toBeGreaterThanOrEqual(4)
   }
@@ -142,6 +139,7 @@ test('the seller lands on the panel and sends an order, and the buyer sees it', 
   await expect(letter).toContainText('Rafa_DD')
   await expect(letter).toContainText('(10 unidades)')
   await expect(letter.getByText(/^Enviar até/)).toBeVisible()
+  await expectStampRoom(page)
 
   // The question, whole on the screen, and not answered by the same click.
   const mark = letter.getByRole('button', { name: 'Marcar como enviado no correio do jogo' })
