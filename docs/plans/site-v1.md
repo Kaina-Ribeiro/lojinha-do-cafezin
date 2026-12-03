@@ -44,10 +44,10 @@
 | 4 | 4.1 Tabela `messages`, API do chat e mensagens de sistema | ✅ |
 | 4 | 4.2 Tela do Pedido com chat e "Confirmar que recebi"; Minhas compras | ✅ |
 | 4 | 4.5 Print no chat (decisão 54) | ✅ |
-| 4 | 4.3 Painel da vendedora e da dona (um painel só) | ⏳ desenho aprovado em `prototipo/painel/` (decisões 56 a 63); lado do servidor feito (4.3a: pedidos; 4.3b: itens, kits, dados da loja, textos, mais vendidos e pessoas); telas: ✅ parte A (a base do painel e os pedidos), ⏳ parte B (itens e kits), ⏳ parte C (loja, textos, mais vendidos e pessoas) |
+| 4 | 4.3 Painel da vendedora e da dona (um painel só) | ⏳ desenho aprovado em `prototipo/painel/` (decisões 56 a 63); lado do servidor feito (4.3a: pedidos; 4.3b: itens, kits, dados da loja, textos, mais vendidos e pessoas); telas: ✅ parte A (a base do painel e os pedidos), ⏳ parte B (itens e kits), ✅ parte C (loja, textos, mais vendidos e pessoas) |
 | 4 | 4.4 Aviso no Discord da Neru quando o pedido fica pago | ✅ (falta a Café criar o webhook: `docs/DISCORD-NOTICE-SETUP.md`; o primeiro aviso de verdade sai com o Pix da 3.4) |
 | 5 | 5.1 Avaliações: avaliar no pedido, estrelas na página do item | ✅ (com o botão da dona para esconder, na 4.3) |
-| 5 | 5.2 Textos editáveis: termos, reembolso, privacidade, rodapé, prazos | ⏳ parte pública feita (as três páginas e os links) e a gravação no servidor (4.3b); faltam as telas do editor, que vão com a 4.3 |
+| 5 | 5.2 Textos editáveis: termos, reembolso, privacidade, rodapé, prazos | ✅ as três páginas, os links, a gravação (4.3b) e o editor da dona (4.3, parte C). Falta só o texto final da Café (decisão 38) |
 | 6 | 6.1 Deploy no itodev (Cubeship): app, banco, armazenamento, segredos, health | 🟡 parcial: código dentro e tudo criado no Cubeship; falta o Cubeship ter acesso ao repositório (passo a passo do Gabriel em `docs/ITODEV.md`) e o primeiro deploy |
 | 6 | 6.2 E2E de ponta a ponta por papel no itodev e HANDOFF.md | ⏳ |
 | 6 | 6.3 Teste de carga: 500 pessoas ao mesmo tempo no itodev | ⏳ |
@@ -374,8 +374,8 @@ Os nomes que as outras fases usam são estes (em inglês, decisão 28); não mud
   - dados da loja, em `src/features/settings/`: `getStoreSettings(user)` (nulo antes do primeiro "Salvar") · `storeFormOf(settings)` (o formulário como abre) · `submitStore(anterior, formData)` → `{ saved: true }` ou `{ errors, alert }` (`server/panel-actions.ts`; os nomes dos campos estão no comentário). As frases de prazo e horário aparecem por `deliveryTimeText`, `businessHoursText` e `offHoursNotice`;
   - textos, em `src/features/legal/server/panel-actions.ts`: `submitText(anterior, formData)` com `pagina` (`terms`, `refund` ou `privacy`), `versao` (a que a página abriu) e `texto` → `{ saved: { version, updatedAt, changed } }` ou `{ error }`. A prévia usa `parseLegalText()` e o `LegalText` da página; a versão e a data vêm de `getStoreSettings`;
   - mais vendidos: `rankingOf(await getPanelItems(user))` → `{ ranked, others }` (`domain/panel-items.ts`; `others` são os que podem entrar) · `updateRanking(ids)` (`catalog/server/panel-actions.ts`) recebe a lista inteira na ordem, até `MAX_RANKING` (8) → `{ before, after }`. Subir, descer, tirar, adicionar e "Desfazer" (`updateRanking(before)`) são a mesma chamada;
-  - pessoas, em `src/features/auth/`: `getPeople(user, { search, page })` → `{ people, total }`, de `PEOPLE_PER_PAGE` (50) em 50, donas e vendedoras primeiro (`server/people.ts`) · `ROLE_LABELS` (`domain/people.ts`) · `updateRole(id, role)` e `updateDeactivated(id, desativada)` → `{ before, after }` ou `{ error }` (`server/people-actions.ts`). Na linha com `isYou`, deixe os controles desligados;
-  - sem desenho [proposta]: os limites (entrega de 1 a 1.440 minutos, Pix de 5 a 1.440, confirmação de 1 a 30 dias, mínimo de R$ 0 a R$ 10.000,00, texto até 50.000 letras); os links só de WhatsApp e Discord; os itens de quem deixou de vender continuam na loja; "Essa conta foi desativada pela loja."; "Você não pode mudar a sua própria conta. Peça para outra dona."; "Esse texto mudou enquanto você escrevia. Copie o seu, atualize a página e salve de novo."; "Salve primeiro os dados da loja."; e as frases de erro de `settings/domain/store-form.ts` e `legal/domain/publish.ts`;
+  - pessoas, em `src/features/auth/`: `getPeople(user, { search, pages })` → `{ people, total }`, as primeiras `pages` páginas de `PEOPLE_PER_PAGE` (50), donas e vendedoras primeiro (`server/people.ts`) · `ROLE_LABELS` (`domain/people.ts`) · `updateRole(id, role)` e `updateDeactivated(id, desativada)` → `{ before, after }` ou `{ error }` (`server/people-actions.ts`). Na linha com `isYou`, deixe os controles desligados;
+  - sem desenho [proposta]: os limites (entrega de 1 a 1.440 minutos, Pix de 5 a 1.440, confirmação de 1 a 30 dias, mínimo de R$ 0 a R$ 10.000,00, texto até 50.000 letras); os links só de WhatsApp e Discord; os itens de quem deixou de vender continuam na loja; "Essa conta foi desativada pela loja."; "Você não pode mudar a sua própria conta. Peça para outra dona."; "Esse texto mudou enquanto você escrevia. Copie o seu, atualize a página e publique de novo."; "Salve primeiro os dados da loja."; e as frases de erro de `settings/domain/store-form.ts` e `legal/domain/publish.ts`;
   - ⚠️ falta para a produção: a primeira dona. Toda conta nova é de comprador, e só uma dona dá o papel de dona. Entra com a preparação da produção;
   - ⚠️ só o texto atual é guardado. O pedido diz qual versão dos termos foi aceita, mas as palavras de uma versão antiga não ficam no banco.
 - **Feito na 4.3, parte A (a base do painel e os pedidos).** As regras estão em `docs/ARCHITECTURE.md`, "The panel":
@@ -395,6 +395,18 @@ Os nomes que as outras fases usam são estes (em inglês, decisão 28); não mud
     - pedido cancelado com o Pix ainda por devolver: "O pedido foi cancelado e o Pix ainda não voltou.", "Já devolvi", "Você já devolveu R$ 45,00 para Rafa_DD?", "O comprador recebe o aviso no chat.", "Ainda não" e "Pix do pedido 1366 devolvido.";
     - o e-mail do comprador só aparece quando a conta tem o e-mail confirmado;
     - o texto de exemplo do chat ("Escreva para o comprador") ainda termina em reticências em 320 px; no iPhone SE (375 px) aparece inteiro.
+- **Feito na 4.3, parte C (a "Loja", só da dona).** As regras estão em `docs/ARCHITECTURE.md`, "The store's screens":
+  - telas: `/painel/loja` (Dados da loja), `/painel/loja/textos`, `/painel/loja/mais-vendidos` e `/painel/loja/pessoas`, com o menu delas ao lado (no celular, em cima). A vendedora não tem a entrada "Loja" e recebe 404 nos quatro endereços;
+  - peças que as outras telas podem usar: `PanelSearch` (a busca que vai no endereço), `MoreLink` ("Mostrar mais…", com o foco no primeiro que entrou), `StoreSaveBar` e `panel-save.css` (a barra de salvar, o papel e o botão redondo com ícone);
+  - "Desativar a conta" abre com o foco em "Cancelar" (item da lista do desenho);
+  - sem desenho [proposta]:
+    - mais vendidos: um item escondido aparece como "Pérolas, escondido", ao lado do "esgotado" do desenho; os itens para adicionar estão em ordem alfabética;
+    - dados da loja, numa loja que nunca fecha: "Toque num número para mudar. O comprador lê “…a qualquer hora.” na página do item, na hora de comprar e no pedido.";
+    - antes do primeiro "Salvar", o formulário abre com 30 minutos, das 9h às 23h, R$ 5,00, 15 minutos e 3 dias, os números do desenho;
+    - pessoas: "conta de teste" na linha do e-mail, e só "Pelo Discord" em quem não tem e-mail;
+    - textos: "Escreva o texto antes de publicar." e "…atualize a página e publique de novo.", porque o botão é "Publicar". "Negrito" de novo tira o negrito;
+    - no computador, "Título", "Negrito" e "Lista" ficam presos embaixo do cabeçalho: os textos de verdade são mais compridos que a tela;
+  - ⚠️ o rascunho de um texto vive só na tela: sair de "Textos" sem publicar perde o que foi digitado, como no desenho.
 
 **4.4 Aviso no Discord** (decisão 24):
 - quando o pedido vai para `paid`, `notifySeller` manda uma mensagem no canal da Neru pelo webhook `DISCORD_WEBHOOK_PEDIDOS`, com o número do pedido, o item, a quantidade e o link do painel. O texto é [proposta];
@@ -437,8 +449,7 @@ Os nomes que as outras fases usam são estes (em inglês, decisão 28); não mud
 - o rodapé mostra os dados legais só quando preenchidos, sem colchetes na tela.
 - **Teste:** mudar o texto no painel aparece no site sem novo deploy.
 - **Feito (parte pública):** as três páginas leem o Markdown de `settings`, e o rodapé e o checkout apontam para elas (no checkout, em outra aba, para não perder o que foi digitado). Com o texto mudado no banco, a página muda sem novo build (teste `e2e/legal.spec.ts`). Como o texto vira página: `docs/ARCHITECTURE.md`, "Legal texts".
-- **Falta, junto com a 4.3:**
-  - a tela do editor no painel com a pré-visualização, que deve usar o mesmo `parseLegalText()` e o `LegalText` da página, e a tela dos dados da loja (rodapé, prazos, horário). A parte do servidor está feita na 4.3b: data, versão e o aceite de novo no checkout.
+- **Feito (o editor):** "Textos" e "Dados da loja", em `/painel/loja` (4.3, parte C). A prévia é desenhada pelo mesmo `parseLegalText()` e pelo `LegalText` da página. Mudar um texto, o prazo ou os mais vendidos no painel aparece no site na visita seguinte (teste em `e2e/panel.spec.ts`).
 - **Propostas a confirmar com o Gabriel:** página sem texto mostra "Este texto ainda não foi publicado."; a data da versão vem do dia em que o texto foi salvo (nos de exemplo, 3 de dezembro de 2026); HTML digitado aparece como texto; Enter quebra a linha; o visual de listas, subtítulos e avisos dentro do texto, que o protótipo não desenha.
 - **Frases provisórias do protótipo que não batem com o dia 0** (mantidas; a Café decide no texto final, decisão 38):
   - Termos, "Entrega": "Prazo: [a confirmar]", mas o prazo já foi decidido (decisão 48);
