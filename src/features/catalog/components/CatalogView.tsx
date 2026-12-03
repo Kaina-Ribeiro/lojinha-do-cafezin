@@ -1,5 +1,4 @@
 // The catalog page (Catalogo.dc.html from 600 px, CatalogoCelular.dc.html below; catalog.css).
-import { CrumbArrow } from '@/lib/ui/icons'
 import Link from 'next/link'
 import { CrumbArrow } from '@/lib/ui/icons'
 import { LeatherFrame } from '@/lib/ui/LeatherFrame'
