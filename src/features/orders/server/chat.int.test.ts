@@ -105,6 +105,7 @@ describe('who reads and writes', () => {
 
   it('a visitor gets 401', async () => {
     expect((await get(null)).status).toBe(401)
+    expect((await get(null, 'abc')).status).toBe(401)
     expect((await post(null, { text: 'Oi' })).status).toBe(401)
   })
 
@@ -156,6 +157,13 @@ describe('what is written', () => {
     ['a body that is not JSON', 'text=oi'],
   ])('400 for %s', async (_name, body) => {
     expect((await post(people.buyer, body)).status).toBe(400)
+    expect(await stored()).toEqual([])
+  })
+
+  it('413 for a body no message needs, before reading it', async () => {
+    const body = JSON.stringify({ text: 'oi', more: 'a'.repeat(20_000) })
+    const headers = { 'content-length': String(body.length) }
+    expect((await post(people.buyer, body, { headers })).status).toBe(413)
     expect(await stored()).toEqual([])
   })
 

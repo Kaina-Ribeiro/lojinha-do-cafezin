@@ -17,6 +17,9 @@ const afterId = z
   .transform(Number)
   .pipe(z.number().max(2 ** 31 - 1))
 
+/** More than the longest message takes, even with every character escaped. */
+const MAX_BODY_BYTES = 16_384
+
 const json = (body: object, status: number) =>
   Response.json(body, { status, headers: { 'Cache-Control': 'no-store' } })
 const refuse = (status: number) =>
@@ -39,9 +42,11 @@ async function answerFor(
 /** GET: `{ messages }`, the ones after `?after=<id>`, oldest first. */
 export function readChat(request: Request, number: string): Promise<Response> {
   return answerFor(number, async (order) => {
+    const user = await getCurrentUser()
+    if (!user) return refuse(401)
     const after = afterId.safeParse(new URL(request.url).searchParams.get('after') ?? '0')
     if (!after.success) return refuse(400)
-    return json({ messages: await getMessages(await getCurrentUser(), order, after.data) }, 200)
+    return json({ messages: await getMessages(user, order, after.data) }, 200)
   })
 }
 
@@ -53,6 +58,7 @@ export function writeChat(request: Request, number: string): Promise<Response> {
     const user = await getCurrentUser()
     // Before the body is read: nobody without a login makes the server read one.
     if (!user) return refuse(401)
+    if (Number(request.headers.get('content-length')) > MAX_BODY_BYTES) return refuse(413)
     const body: unknown = await request.json().catch(() => null)
     const text = cleanMessage((body as { text?: unknown } | null)?.text)
     if (text === null) return refuse(400)
