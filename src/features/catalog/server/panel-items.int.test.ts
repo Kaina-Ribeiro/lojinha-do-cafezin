@@ -1,8 +1,8 @@
 // Integration tests of what the panel reads of the items, against the real Postgres: whose items each
 // person sees, and what the list and the edit page say of them.
 import { eq } from 'drizzle-orm'
-import { beforeEach, describe, expect, it } from 'vitest'
-import { db } from '@/db/client'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { db, pool } from '@/db/client'
 import { gameServers, items, users } from '@/db/schema'
 import { createGameServer, createItem, createKit } from '@/test/catalog'
 import { createShop, statusOf, type Shop } from '@/test/panel'
@@ -44,7 +44,17 @@ describe('the list', () => {
   })
 
   it('says what each line shows; a kit has what its pieces allow', async () => {
-    const hat = await createItem(shop.base, { name: 'Chapéu', stock: 2, level: 4, saleUnit: 'par' })
+    const attributes = [
+      { label: 'Tipo', value: 'Chapéu' },
+      { label: 'Defesa', value: '+12' },
+    ]
+    const hat = await createItem(shop.base, {
+      name: 'Chapéu',
+      stock: 2,
+      level: 4,
+      saleUnit: 'par',
+      attributes,
+    })
     const outfit = await createItem(shop.base, { name: 'Roupa', stock: 7 })
     const pieces = [
       { id: outfit.id, role: 'outfit' as const },
@@ -67,8 +77,61 @@ describe('the list', () => {
       active: true,
       rankingPosition: null,
       image: null,
+      attributes,
+      pieces: [],
     })
     expect(kit).toMatchObject({ kind: 'kit', name: 'Kit', priceCents: 1500, availableStock: 2 })
+  })
+
+  /** A kit of three pieces with these stocks. */
+  async function createFullKit(name: string, ...stocks: [number, number, number]) {
+    const roles = ['outfit', 'hat', 'weapon'] as const
+    const pieces = []
+    for (const [index, stock] of stocks.entries()) {
+      const { id } = await createItem(shop.base, { name: `${name}, ${roles[index]}`, stock })
+      pieces.push({ id, role: roles[index]! })
+    }
+    const { id } = await createKit(shop.base, pieces, { name })
+    return { id, pieces }
+  }
+
+  it('has the pieces of each kit in their order, with the stock of each one', async () => {
+    const bakufu = await createFullKit('Bakufu', 3, 0, 1)
+    const anjo = await createFullKit('Anjo', 5, 6, 7)
+    const [outfit, hat, weapon] = bakufu.pieces
+    await db.update(items).set({ active: false }).where(eq(items.id, hat!.id))
+    for (const person of [shop.neru, shop.cafe]) {
+      const list = await getPanelItems(person)
+      const piecesOf = (id: number) => list.find((item) => item.id === id)!.pieces
+      const common = { quality: 'common', priceCents: 1000, image: null }
+      expect(piecesOf(bakufu.id)).toEqual([
+        { ...common, ...outfit, name: 'Bakufu, outfit', stock: 3, active: true },
+        { ...common, ...hat, name: 'Bakufu, hat', stock: 0, active: false },
+        { ...common, ...weapon, name: 'Bakufu, weapon', stock: 1, active: true },
+      ])
+      expect(piecesOf(anjo.id).map((piece) => piece.stock)).toEqual([5, 6, 7])
+      // The list and the edit page say the same.
+      expect(piecesOf(bakufu.id)).toEqual((await getPanelItem(person, bakufu.id)).pieces)
+    }
+    expect(await getPanelItems(shop.lia)).toEqual([])
+  })
+
+  it('reads the pieces of all kits at once', async () => {
+    const queriesOfList = async () => {
+      const query = vi.spyOn(pool, 'query')
+      try {
+        await getPanelItems(shop.neru)
+        return query.mock.calls.length
+      } finally {
+        query.mockRestore()
+      }
+    }
+    await createFullKit('Um', 1, 1, 1)
+    const withOne = await queriesOfList()
+    expect(withOne).toBeGreaterThan(0)
+    await createFullKit('Dois', 1, 1, 1)
+    await createFullKit('Três', 1, 1, 1)
+    expect(await queriesOfList()).toBe(withOne)
   })
 })
 
