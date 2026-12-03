@@ -3,7 +3,8 @@
 // checks it at a phone width (375 px) and a desktop width (1440 px). A second server of the same
 // build and database runs in demo mode, for the demo login (e2e/login.spec.ts). The order pages
 // (e2e/order.spec.ts) and the purchases (e2e/checkout.spec.ts) write orders and stock, so they run last,
-// one width after the other.
+// one width after the other. `iphone` and `android` are real phones (touch, size, and WebKit for the
+// iPhone): they repeat only the focus rings (e2e/focus.spec.ts) and the way to the Pix (e2e/phone.spec.ts).
 import { defineConfig, devices } from '@playwright/test'
 
 const port = 3100
@@ -31,9 +32,13 @@ const serverEnv = (serverPort: number) => ({
 
 const phone = { ...devices['Desktop Chrome'], viewport: { width: 375, height: 812 } }
 const desktop = { ...devices['Desktop Chrome'], viewport: { width: 1440, height: 900 } }
+const iphone = devices['iPhone 14']
+const android = devices['Pixel 7']
+const focusRings = /focus\.spec\.ts/
+const onPhones = /phone\.spec\.ts/
 const orderPages = /order\.spec\.ts/
 const purchases = /checkout\.spec\.ts/
-const inTurn = [orderPages, purchases]
+const inTurn = [orderPages, purchases, onPhones]
 
 export default defineConfig({
   testDir: 'e2e',
@@ -46,10 +51,12 @@ export default defineConfig({
   projects: [
     { name: 'mobile', testIgnore: inTurn, use: phone },
     { name: 'desktop', testIgnore: inTurn, use: desktop },
+    { name: 'iphone', testMatch: focusRings, use: iphone },
+    { name: 'android', testMatch: focusRings, use: android },
     {
       name: 'order-mobile',
       testMatch: orderPages,
-      dependencies: ['mobile', 'desktop'],
+      dependencies: ['mobile', 'desktop', 'iphone', 'android'],
       use: phone,
     },
     {
@@ -69,6 +76,18 @@ export default defineConfig({
       testMatch: purchases,
       dependencies: ['checkout-mobile'],
       use: desktop,
+    },
+    {
+      name: 'phone-iphone',
+      testMatch: onPhones,
+      dependencies: ['checkout-desktop'],
+      use: iphone,
+    },
+    {
+      name: 'phone-android',
+      testMatch: onPhones,
+      dependencies: ['phone-iphone'],
+      use: android,
     },
   ],
   // Started one after the other: the second one uses the first one's build and migrated database.

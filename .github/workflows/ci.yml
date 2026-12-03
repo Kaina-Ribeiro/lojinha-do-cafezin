@@ -58,8 +58,8 @@ jobs:
       - run: pnpm format:check
       - name: Unit and integration tests
         run: pnpm test
-      - run: pnpm exec playwright install --with-deps chromium
-      - name: End-to-end smoke (build, boot on an empty database, 375 and 1440 px)
+      - run: pnpm exec playwright install --with-deps chromium webkit
+      - name: End-to-end smoke (build, boot on an empty database, 375 and 1440 px, iPhone and Android)
         run: pnpm e2e
 
   docker:

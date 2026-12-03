@@ -247,7 +247,7 @@
   box-shadow: var(--shadow-search);
 }
 /* The input has no outline of its own; the whole pill shows the focus. */
-.hm-search:focus-within {
+.hm-search:has(input:focus-visible) {
   box-shadow:
     var(--shadow-search),
     0 0 0 3px var(--focus);
