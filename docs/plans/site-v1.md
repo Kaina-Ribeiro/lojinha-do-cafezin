@@ -33,21 +33,22 @@
 | 1 | 1.3 Seed: Neru, 10 categorias, os 24 itens do protótipo (23 itens e o Kit Bakufu), uma conta por papel | ✅ |
 | 1 | 1.4 Tokens, tema claro/escuro, cabeçalho e rodapé | ✅ |
 | 1 | 1.5 Home (desktop responsiva + celular), páginas 404 e de erro | ✅ |
-| 1 | 1.6 Página do item, página do Kit, catálogo com filtros | ⏳ |
-| 2 | 2.1 Checklist do Gabriel: app do Discord e cliente OAuth do Google (dev e itodev) | ⏳ |
-| 2 | 2.2 Login Discord e Google (Better Auth), sessão, tela Entrar, cabeçalho logado, login de teste por e-mail e senha das contas do seed (`DEMO_MODE=1`) | ⏳ |
-| 2 | 2.3 Papéis e acesso (`requireRole`, `features/auth/domain/access.ts`), testes da matriz "Quem vê o quê" | ⏳ |
+| 1 | 1.6 Página do item, página do Kit, catálogo com filtros | ✅ |
+| 2 | 2.1 Checklist do Gabriel: app do Discord e cliente OAuth do Google (dev e itodev) | ⏳ checklist pronto em `docs/LOGIN-SETUP.md`; espera o Gabriel criar os apps e as chaves |
+| 2 | 2.2 Login Discord e Google (Better Auth), sessão, tela Entrar, cabeçalho logado, login de teste por e-mail e senha das contas do seed (`DEMO_MODE=1`) | ✅ (falta testar Discord e Google com as chaves reais da 2.1) |
+| 2 | 2.3 Papéis e acesso (`requireRole`, `features/auth/domain/access.ts`), testes da matriz "Quem vê o quê" | ✅ |
 | 3 | 3.1 Checklist do Gabriel: termos do Mercado Pago lidos e conta sandbox | ⏳ |
-| 3 | 3.2 Tabela `orders`, estados e `transitionOrder` | ⏳ |
-| 3 | 3.3 Checkout (nick 2×, nível 20, termos, quantidade) e reserva de estoque | ⏳ |
-| 3 | 3.4 Pix do Mercado Pago, tela do Pix, webhook idempotente, expiração | ⏳ |
-| 4 | 4.1 Tabela `messages`, API do chat e mensagens de sistema | ⏳ |
-| 4 | 4.2 Tela do Pedido com chat e "Confirmar que recebi"; Minhas compras | ⏳ |
+| 3 | 3.2 Tabela `orders`, estados e `transitionOrder` | ✅ |
+| 3 | 3.3 Checkout (nick 2×, nível 20, termos, quantidade), reserva de estoque e expiração que devolve o estoque | ✅ |
+| 3 | 3.4 Pix do Mercado Pago, resto da tela do Pix, webhook idempotente, `/api/cron` | ⏳ fica por último: o Gabriel adiou em 2026-12-03 ("deixa o mercado pago por ultimo"). Até lá não há provedor de teste: os pedidos pagos vêm do seed da demo e dos testes |
+| 4 | 4.1 Tabela `messages`, API do chat e mensagens de sistema | ✅ |
+| 4 | 4.2 Tela do Pedido com chat e "Confirmar que recebi"; Minhas compras | ✅ |
+| 4 | 4.5 Print no chat (decisão 54) | ✅ |
 | 4 | 4.3 Painel da vendedora e da dona (um painel só) | ⏳ |
 | 4 | 4.4 Aviso no Discord da Neru quando o pedido fica pago | ⏳ |
 | 5 | 5.1 Avaliações: avaliar no pedido, estrelas na página do item | ⏳ |
-| 5 | 5.2 Textos editáveis: termos, reembolso, privacidade, rodapé, prazos | ⏳ |
-| 6 | 6.1 Deploy no itodev (Cubeship): app, banco, armazenamento, segredos, health | 🟡 parcial: tudo criado; falta o Cubeship ter acesso ao repo privado e o deploy do site |
+| 5 | 5.2 Textos editáveis: termos, reembolso, privacidade, rodapé, prazos | ⏳ parte pública feita (as três páginas e os links); falta o editor com pré-visualização, que vai com a 4.3 |
+| 6 | 6.1 Deploy no itodev (Cubeship): app, banco, armazenamento, segredos, health | 🟡 parcial: código dentro e tudo criado no Cubeship; falta o Cubeship ter acesso ao repositório (token do Gabriel) e o primeiro deploy |
 | 6 | 6.2 E2E de ponta a ponta por papel no itodev e HANDOFF.md | ⏳ |
 | 6 | 6.3 Teste de carga: 500 pessoas ao mesmo tempo no itodev | ⏳ |
 
@@ -126,14 +127,19 @@ Os nomes que as outras fases usam são estes (em inglês, decisão 28); não mud
 | `src/lib/rate-limit.ts` | `hit(limit: RateLimit, who: string): Promise<boolean>` · `clientIp()` | limite de requisições guardado no Postgres; cada recurso declara os próprios limites |
 | `src/features/settings/server/queries.ts` | `getSettings(): Promise<Settings \| null>` | lê a linha única da tabela `settings` (`null` enquanto a linha não existe, como num banco novo); memorizada por requisição; sem cache entre requisições (decidido na 1.5: ainda não há escrita que invalide um cache) |
 | `src/features/game-servers/server/queries.ts` | `getCurrentGameServer(): Promise<GameServer \| null>` | o servidor do jogo em uso; na v1 devolve o único ativo (`null` num banco sem servidor ativo, antes do seed). É o único ponto que muda quando existir a tela de troca |
-| `src/features/auth/server/session.ts` | `getCurrentUser(): Promise<User \| null>` · `requireRole(user: User \| null, roles: Role[]): User` (lança 401/403) | sessão do comprador, da vendedora e da dona (Better Auth por baixo) |
-| `src/features/auth/domain/access.ts` | `isOwner(user)`, `isSellerOfItem(user, item)`, `isSellerOfOrder(user, order)`, `isBuyerOfOrder(user, order)` | funções puras de acesso, usadas por toda rota e ação do servidor |
+| `src/features/auth/server/session.ts` | `getCurrentUser(): Promise<User \| null>` · `requireRole(user: User \| null, roles: readonly Role[]): User` (lança `AccessError` 401/403) · `answerAccessError(error, path): never` (a resposta de uma página ou ação: 401 vai para o login e volta, 403 vira a página 404) | sessão do comprador, da vendedora e da dona (Better Auth por baixo) |
+| `src/features/auth/domain/access.ts` | `isOwner(user)`, `isSellerOfItem(user, item)`, `isSellerOfOrder(user, order)`, `isBuyerOfOrder(user, order)`, `canSeeOrder`, `canSeeBuyerEmail`, `canEditItem`, `canEditNick`, `canMarkShipped`, `canMarkDelivered`, `canReviewOrder` e as listas `rolesThat` | funções puras de acesso, usadas por toda rota e ação do servidor |
 | `src/features/media/server/images.ts` | `saveImage(file): Promise<{ key, width, height }>` · `imageUrl(key, size)` | envia para o armazenamento S3 e gera as miniaturas com sharp |
-| `src/features/orders/domain/order-status.ts` · `src/features/orders/server/transition.ts` | `type OrderStatus = 'awaiting_payment' \| 'paid' \| 'paid_out_of_stock' \| 'shipped' \| 'delivered' \| 'expired' \| 'cancelled'` · `transitionOrder(orderId: number, from: OrderStatus, to: OrderStatus, extra?: Partial<Order>): Promise<boolean>` (UPDATE condicional; `true` se mudou; cria a mensagem de sistema) | base de `order-moves.ts` da Checkpoint Geek |
-| `src/features/catalog/server/stock.ts` | `reserveStock(itemId: number, qty: number): Promise<boolean>` · `releaseStock(itemId: number, qty: number): Promise<void>` | UPDATE `stock = stock - qty WHERE stock >= qty`; base de `stock.ts` |
+| `src/features/orders/domain/order-status.ts` · `src/features/orders/server/transition.ts` | `type OrderStatus = 'awaiting_payment' \| 'paid' \| 'paid_out_of_stock' \| 'shipped' \| 'delivered' \| 'expired' \| 'cancelled'` · `transitionOrder(orderId: number, from: OrderStatus, to: OrderStatus, extra?: OrderChanges, tx?: Transaction, stepText?: string): Promise<boolean>` (UPDATE condicional; `true` se mudou; `extra` são só as colunas do pagamento e as datas; grava a data do passo e, na mesma transação, a linha do passo no chat; `stepText` troca o texto dessa linha) | base de `order-moves.ts` da Checkpoint Geek |
+| `src/features/catalog/server/stock.ts` | `reserveStock(tx: Transaction, itemIds: readonly number[], quantity: number): Promise<boolean>` · `releaseStock(tx, itemIds, quantity): Promise<void>` | UPDATE `stock = stock - quantity WHERE stock >= quantity`, tudo ou nada na lista (`orders.stockItemIds`), com as linhas travadas na ordem do id; sempre dentro da transação de quem chama |
 | `src/features/payments/server/index.ts` | `createPixCharge(order): Promise<{ provider, providerPaymentId, qrCode, copyPasteCode, expiresAt }>` · `fetchPayment(providerPaymentId)` | a peça trocável do Pix (decisão 23). A única implementação na v1 é `features/payments/server/mercadopago.ts`, portada da Checkpoint Geek |
 | `src/features/notifications/server/notify-seller.ts` | `notifySeller(order): Promise<void>` | manda a mensagem no Discord da Neru (`DISCORD_WEBHOOK_PEDIDOS`); uma falha aqui nunca desfaz o pagamento |
-| `src/app/api/orders/[number]/messages/route.ts` | `GET ?after=<ISO>` → mensagens novas · `POST { text }` | o chat consulta a cada 4 s com a página aberta |
+| `src/app/api/orders/[number]/messages/route.ts` | `GET ?after=<id>` → `{ messages: ChatMessage[], now }` (`now` é a hora do servidor), as que vieram depois daquele id, da mais antiga para a mais nova · `POST { text, requestKey }` → 201 `{ message }` (400 texto ou chave inválidos, 401 sem login, 403 quem não é do pedido ou outro site, 415 se não for JSON, 429 passou de 20 por minuto) | o chat consulta a cada 4 s com a página aberta. **O cursor é o id, não a hora** (mudou na 4.1): duas mensagens podem ter a mesma hora, ou aparecer fora da ordem da hora. Só o GET move o cursor, nunca a resposta do POST. **`requestKey`** é um uuid que a página inventa por mensagem: a mesma chave, da mesma pessoa e no mesmo pedido, é uma mensagem só, e a segunda resposta devolve a primeira (entrou na 4.2) |
+| `src/app/api/orders/[number]/photos/` | `POST` de um formulário com `photo` e `text`, e a `requestKey` no cabeçalho `Idempotency-Key` → 201 `{ message }` (400, 401, 403, 429 como no texto; 413 grande demais, 415 não é JPEG, PNG nem WebP, 422 não abre) · `GET /<id da mensagem>/<thumb ou full>` → a foto em WebP, só para quem vê o pedido | uma foto por mensagem, em `ChatMessage.photo` (`{ thumb, full, width, height }`, com os endereços prontos) |
+| `src/features/orders/server/messages.ts` | `appendMessage(tx, orderId, { author, authorId?, text })` · `getMessages(user, number, after?)` · `sendMessage(user, number, { text, requestKey })` | o único lugar que grava em `messages`. `appendMessage` trava o pedido antes: assim os ids de um pedido saem na ordem em que as mensagens aparecem, e nenhuma se perde |
+| `src/features/orders/server/order-page.ts` | `getOrderPage(user, number): Promise<OrderPage>` · `getPurchases(user): Promise<{ purchases, now }>` (as compras da pessoa) | `OrderPage` já traz `viewer` (`buyer`, `seller` ou `owner`): o painel (4.3) pode abrir o mesmo `/pedido/<numero>` |
+| `src/features/orders/server/deliver.ts` · `routine.ts` | `deliverOrder(user, number)` · `deliverShippedOrders()` · `startOrderRoutine()` | "Confirmar que recebi", a entrega automática e a rotina de 60 s que também expira (no lugar de `startOrderExpiry`) |
+| `src/features/orders/domain/order-page.ts` | `orderHref(number, status)` · `statusChip(status)` · `progressOf(...)` · `isWithinHours(now, hours)` | o endereço, a etiqueta e o andamento de um pedido |
 | `src/app/api/cron/route.ts` | `POST` com `Authorization: Bearer <CRON_SECRET>` | expira Pix vencidos e marca como entregue o pedido enviado há 3 dias (decisão 50); também roda por uma rotina interna a cada 60 s (`src/instrumentation.ts`), segura em mais de uma cópia do app |
 | `src/app/api/health/route.ts` | `GET` → 200 `{ ok, db }` (503 sem banco) | "no ar e saudável" |
 ---
@@ -182,6 +188,7 @@ Os nomes que as outras fases usam são estes (em inglês, decisão 28); não mud
 **1.5 Home:**
 - a seção `Main.dc.html` com as regras responsivas aprovadas (até 1199, até 999, até 767) e a `HomeCelular.dc.html` para até 430;
 - os dados vêm do banco: a vitrine e o ranking de verdade (decisão 40), com "vendas na semana" e "subiu ou desceu" contados pelos pedidos pagos dos últimos 7 dias contra os 7 anteriores. Na fase 1 ainda não existe `orders`: o ranking lê de uma função em `features/catalog/server` que devolve a ordem do seed, e passa a contar pedidos na tarefa 3.2. Sem vendas, o ranking mostra os itens com `rankingPosition` (decisão 52); o que a linha mostra no lugar de "vendas na semana" está em A confirmar no dia 0;
+- **Números de exemplo no modo demo (decisão do Gabriel, 2026-12-02):** com `DEMO_MODE=1` (local e itodev, nunca em produção) o ranking aparece como no protótipo, com os números inventados dele: vendas na semana, notas, "subiu ou desceu" e os textos em volta. As mesmas notas aparecem nos cards e na linha de nota das páginas de item e Kit, e as mesmas "vendas na semana" aparecem na caixa de números dessas páginas (item sem esse número mostra só "disponíveis"). Avaliações escritas e nomes de quem avaliou continuam escondidos até a fase 5. Com `DEMO_MODE=0` nada disso aparece. Os números saem de um lugar só (`features/catalog/server/numbers.ts`), que as tarefas 3.2 (pedidos) e 5.1 (avaliações) trocam pelos de verdade;
 - a animação do Kit é copiada igual.
 - **Teste:** e2e com Playwright em 375 e 1440 (sem rolagem lateral; "Pérolas" filtra a vitrine).
 
@@ -218,6 +225,13 @@ Os nomes que as outras fases usam são estes (em inglês, decisão 28); não mud
 - `seller` e `owner` são dados pelo seed até a fase 4; depois, pela dona no painel;
 - regras de acesso em `src/features/auth/domain/access.ts`, chamadas em toda rota e ação do servidor (não há API automática).
 - **Teste:** uma linha de "Quem vê o quê" por teste (visitante não cria pedido; comprador não lê pedido de outro; vendedora não vê `settings`).
+- **Feito na 2.3:** as regras e o teste de cada linha (`src/features/auth/server/access-matrix.test.ts`). O que ainda não existe é testado só como regra; quem liga cada regra à tela ou à ação:
+  - `rolesThat.createOrders`: 3.3 (checkout);
+  - `canSeeOrder`: 3.3 (tela do Pix), 4.1 (ler e escrever no chat) e 4.2 (tela do pedido, Minhas compras);
+  - `canEditNick`: a primeira tela que deixar corrigir o nick (como a loja corrige está em "A confirmar" no dia 0);
+  - `canMarkDelivered`: 4.2 ("Confirmar que recebi") e 4.3 (a dona, como suporte);
+  - `rolesThat.usePanel`, `rolesThat.manageStore`, `canEditItem`, `canMarkShipped`, `canSeeBuyerEmail` e `isOwner` (cancelar, reembolsar, desativar usuário): 4.3 (painel). ⚠️ `users` ainda não tem uma coluna de "desativado": a 4.3 cria e `getCurrentUser()` passa a recusar a conta desativada;
+  - `canReviewOrder`, `isBuyerOfOrder` na avaliação e `isOwner` para escondê-la: 5.1.
 
 ## Fase 3 · Checkout e Pix
 **Pronto quando:**
@@ -234,20 +248,33 @@ Os nomes que as outras fases usam são estes (em inglês, decisão 28); não mud
 - tabela `orders` (campos do dia 0, com a cópia do nome, preço e imagem do item, o `gameServerId` copiado do item, e `provider` + `providerPaymentId` no pagamento) e número sequencial a partir de 1001;
 - `features/orders/domain/order-status.ts` com o diagrama do dia 0, mais `paid_out_of_stock`.
 - **Teste:** cada transição válida muda; cada transição inválida devolve `false` sem mudar.
+- **Feito na 3.2**, o que as próximas tarefas precisam saber:
+  - `orders.stockItemIds` guarda de quais itens o pedido tirou estoque (o próprio item, ou as peças do kit naquele dia). A 3.3 preenche e reserva por essa lista, e copia a vendedora, o servidor do jogo, o nome, o preço e a imagem da linha do item lida na mesma transação (o banco não confere essas cópias); a 3.4 devolve por ela, nunca por `kit_pieces`;
+  - ⚠️ estoque e estado mudam juntos: `transitionOrder` roda na mesma transação de `reserveStock` / `releaseStock` (o parâmetro `tx` entrou na 3.3);
+  - `paid_out_of_stock` → `cancelled` não está no diagrama do dia 0 e foi incluída [proposta]: é como a dona fecha o pedido depois de reembolsar;
+  - as vendas da semana e o ranking de verdade (decisões 40 e 52) não entraram: precisam de pedidos pagos (3.4) e das regras que estão em "A confirmar" no dia 0.
 
 **3.3 Checkout** (pranchetas `Checkout` e `CheckoutCelular`, rota `/comprar/[slug]`, exige login):
 - valida o valor mínimo pela configuração, os dois nicks, a caixa do nível 20 e os termos (guarda a versão);
 - reserva o estoque e cria o pedido `awaiting_payment` na mesma transação; num kit, a reserva baixa o estoque de cada peça e a devolução repõe cada uma (decisão 45);
 - guarda o último nick do comprador naquele servidor do jogo (`last_nicks`) e preenche o campo com ele na próxima compra no mesmo servidor.
 - **Testes:** `nicks`, `reserva concorrente` (2 pedidos paralelos para estoque 1: um sucesso, um "Esse item acabou de esgotar"), `reserva de kit` (um kit e uma peça solta dele em paralelo, com estoque 1: só um passa) e `valor mínimo`.
+- **Veio da 3.4:** a expiração. `expireOrders()` (`features/orders/server/expire.ts`) roda ao subir o servidor e a cada 60 s, e devolve o estoque uma vez só, mesmo com várias cópias do app. Teste `expira e devolve estoque uma vez`.
+- **Feito na 3.3**, o que a 3.4 precisa saber:
+  - a tela `/pedido/[numero]/pix` já existe com o que não depende da cobrança: passos, "Aguardando pagamento", valor, contagem, resumo e "O prazo para pagar acabou". Faltam o QR Code, o "Copiar código", a lista "como pagar", a consulta a cada 4 s, "Pix aprovado" e "Gerar novo Pix". Um pedido em outro estado responde 404 nessa rota até lá;
+  - a cobrança é criada depois que `createOrder()` devolve o número, fora da transação do estoque;
+  - pagamento tardio (`expired` → `paid`): na mesma transação, `transitionOrder(id, 'expired', 'paid', pagamento, tx)` e, se devolveu `true`, `reserveStock(tx, order.stockItemIds, order.quantity)`; sem estoque, desfaz e grava `paid_out_of_stock`;
+  - `/api/cron` só precisa chamar `expireOrders()`;
+  - ⚠️ "Gerar novo Pix" de um pedido vencido não tem seta no diagrama (`expired` → `awaiting_payment`): decidir se é um pedido novo.
+- **Propostas da 3.3 a confirmar com o Gabriel:** no máximo 3 pedidos aguardando o Pix por conta; 15 tentativas de compra a cada 10 minutos por conta; as frases que não estavam no protótipo ("Não há mais essa quantidade em estoque.", "O pedido mínimo é R$ 5,00.", "Você já tem 3 pedidos aguardando o Pix. Pague um deles ou espere o prazo acabar.", "A loja ainda não está recebendo pedidos.", "Não deu para enviar. Confira a internet e tente de novo."); a conta da vendedora vê o botão de comprar, mas o checkout responde 404 para ela.
 
 **3.4 Pix** (pranchetas `Pix` e `PixCelular`, rota `/pedido/[numero]/pix`):
 - QR Code e copia e cola com "Copiar código";
 - contagem até `expiresAt` (15 minutos, decisão 33), com a página consultando o status a cada 4 s. ⚠️ O Mercado Pago só aceita vencimento de 30 minutos ou mais: a cobrança é criada com 30 e o pedido expira no site em 15. Decidir com o Gabriel se a expiração também cancela a cobrança no provedor;
 - `features/payments/server/index.ts` com `createPixCharge` e `fetchPayment`, e `features/payments/server/mercadopago.ts` como única implementação (portada da Checkpoint Geek). Nenhum outro arquivo fala com o Mercado Pago, fora a rota do webhook;
 - webhook `/api/webhooks/mercadopago` com assinatura conferida, que busca o pagamento pelo `fetchPayment` (nunca confia só no corpo) e chama `transitionOrder`;
-- expiração pela rotina interna (60 s, em `instrumentation.ts`) e por `/api/cron`.
-- **Testes:** `webhook idempotente`, `pagamento tardio` e `expira e devolve estoque uma vez`.
+- `/api/cron`, que chama a mesma expiração da rotina interna (feita na 3.3).
+- **Testes:** `webhook idempotente` e `pagamento tardio`.
 
 ## Fase 4 · Pedido com chat e painel
 **Pronto quando:**
@@ -264,12 +291,44 @@ Os nomes que as outras fases usam são estes (em inglês, decisão 28); não mud
 - o texto tem de 1 a 1.000 caracteres;
 - limite de 20 mensagens por minuto por usuário (`rate-limit.ts`).
 - **Teste:** quem não é do pedido recebe 403 no GET e no POST.
+- **Feito na 4.1**, o que as próximas tarefas precisam saber:
+  - cada mensagem guarda como quem foi escrita (`author`: `buyer`, `seller`, `owner` ou `system`), porque o papel da conta pode mudar; quem comprou escreve sempre como `buyer`, mesmo sendo a dona;
+  - o limite de 20 por minuto é por pessoa, somando todos os pedidos;
+  - `lidaPeloOutroEm` (dia 0) não virou coluna: nenhuma tela mostra "lida". Se o painel (4.3) mostrar mensagens não lidas, ela nasce lá;
+  - o POST só aceita JSON vindo de uma página deste site (`src/lib/same-origin.ts`): toda rota nova que grava confere isso também;
+  - textos dos passos que não estão nas pranchetas [proposta]: "O Pix chegou depois do prazo e o item já tinha esgotado" (`paid_out_of_stock`) e "Pedido cancelado" (`cancelled`). "O prazo para pagar acabou" é da prancheta do Pix.
 
 **4.2 Telas** (pranchetas `Pedido`, `PedidoCelular`, `Compras`, `ComprasCelular`):
 - rotas `/pedido/[numero]` e `/minhas-compras`;
 - "Confirmar que recebi" leva de `shipped` para `delivered`; sem o clique, a rotina interna faz o mesmo 3 dias depois do envio (decisão 50), com uma mensagem de sistema no chat. **Teste:** `entrega automática` (enviado há 3 dias vira entregue uma vez só; enviado há 2 dias não muda);
 - o estado vazio de Minhas compras.
 - **Teste:** e2e do comprador mandando uma mensagem e vendo a resposta da vendedora.
+- **Feito na 4.2**, o que as próximas tarefas precisam saber:
+  - `/pedido/<numero>` serve aos três: comprador, vendedora e dona. Só o comprador vê "Confirmar que recebi". A vendedora ainda não tem de onde clicar: a lista de pedidos dela é do painel (4.3), e o link do aviso no Discord (4.4) pode ir direto para o pedido;
+  - "Marcar como enviado" (4.3) é `transitionOrder(id, 'paid', 'shipped')`: o chat e a tela do comprador mudam sozinhos, em até 4 s;
+  - pedido esperando o Pix ou vencido continua em `/pedido/<numero>/pix`, e um endereço leva ao outro conforme o estado. O "Pix aprovado" da prancheta do Pix é da 3.4: até lá, um pedido pago vai direto para a própria página;
+  - "Avaliar o item" (5.1) entra ao lado de "Item entregue no correio", na `pd-done-row`;
+  - envio confiável (pedido do Gabriel, 2026-12-03): a mensagem aparece na hora e, se não for, fica na tela com "Tentar de novo" e "Descartar", mesmo depois de recarregar a página (`components/outbox.ts`). Tentar de novo usa a mesma chave, então nunca repete;
+  - o chat junta as mensagens seguidas da mesma pessoa, separa os dias ("Hoje", "Ontem" ou a data), não puxa para o fim quem está lendo acima e deixa o campo acima do teclado do celular (`domain/chat-view.ts`, `components/use-chat-scroll.ts`). O painel (4.3) usa o mesmo `OrderChat`, sem outro chat;
+  - ninguém edita, apaga, reage ou cita (decisão 55);
+  - `settings` ganhou `opensAtHour` e `closesAtHour` (9 e 23): o texto do horário não servia para o código decidir. A dona edita os três juntos (4.3);
+  - `pnpm seed` cria quatro pedidos do comprador de teste (enviado, pago e dois entregues) e os devolve ao estado inicial quando roda de novo;
+  - sem prancheta [proposta]: "Entregue automaticamente, 3 dias depois do envio" no chat, a data por extenso em pedido de outro dia, o lugar do aviso fora do horário, o lado da vendedora, as etiquetas "Aguardando pagamento", "Prazo vencido", "Item esgotado" e "Pedido cancelado", e tudo o que fala de envio: "Enviando…", "Não deu para enviar. Confira a internet e tente de novo.", "Muitas mensagens seguidas. Espere um minuto e tente de novo.", "Tentar de novo" e "Descartar".
+
+**4.5 Print no chat** (decisão 54; pode vir logo depois da 4.2):
+- só foto: JPEG, PNG ou WebP. Sem PDF e sem vídeo;
+- no computador, cola com Ctrl+V; no celular, escolhe da galeria ou tira na hora;
+- privada: abre só para o comprador do pedido, a vendedora dele e a dona (`canSeeOrder`), por uma rota própria que confere o acesso a cada pedido. Nunca pelo endereço público `/imagens`;
+- o servidor confere o tipo pelos bytes do arquivo, não pelo nome nem pelo que o navegador diz;
+- segue as regras do chat: uma chave por envio (`requestKey`), "Tentar de novo" sem repetir, e nada se edita ou apaga (decisão 55).
+- **Teste:** quem não é do pedido recebe 403 na foto; um arquivo que só tem o nome de imagem é recusado.
+- **Feito na 4.5**, o que as próximas tarefas precisam saber:
+  - o painel (4.3) ganha a foto de graça: ela faz parte do `OrderChat`;
+  - até 12 MB e 50 megapixels por foto, 20 fotos a cada 10 minutos por pessoa, uma por mensagem. A foto é regravada em WebP, sem a localização do celular;
+  - a foto que falhou sobrevive a recarregar a página, como o texto;
+  - **o balde do armazenamento não pode ser público** (itodev e produção): as fotos do chat ficam nele, em `chat/`. `ensureBucket`, que o `pnpm seed` chama, libera só `images/`;
+  - **conferir num celular de verdade:** se "Anexar foto" oferece a câmera no Android e se o iPhone manda a foto em JPEG;
+  - sem prancheta [proposta]: o botão "Anexar foto"; a prévia "Foto pronta para enviar. Só quem está neste pedido vê." e "Remover a foto"; a foto na bolha e aberta em tela cheia ("Fechar", tocar para ver no tamanho real); e os avisos "Esse arquivo não dá para enviar. Mande uma foto em JPEG, PNG ou WebP.", "Essa foto é muito grande. O limite é 12 MB.", "Essa foto não abriu. Escolha outra.", "Essa foto não abriu. Descarte e mande outra, em JPEG, PNG ou WebP.", "Muitas fotos seguidas. Espere alguns minutos e tente de novo.", "Essa foto não está mais neste aparelho. Descarte e mande de novo." e "Não deu para abrir a foto. Confira a internet e tente de novo.".
 
 **4.3 Painel** (rota `/painel`; **o único painel**, feito à mão; o `(painel)` da Checkpoint Geek serve de referência de tom e de organização; escrito para quem "não entende de tecnologia"):
 - a vendedora vê os próprios itens e kits (cria, edita, desativa, envia a foto por `features/media/server/images.ts`) e os pedidos com o chat;
@@ -301,6 +360,20 @@ Os nomes que as outras fases usam são estes (em inglês, decisão 28); não mud
 - conteúdo em Markdown (um campo de texto no painel, com pré-visualização), guardado em `settings`, com versão e data. Sem o Payload não há editor de texto rico [proposta];
 - o rodapé mostra os dados legais só quando preenchidos, sem colchetes na tela.
 - **Teste:** mudar o texto no painel aparece no site sem novo deploy.
+- **Feito (parte pública):** as três páginas leem o Markdown de `settings`, e o rodapé e o checkout apontam para elas (no checkout, em outra aba, para não perder o que foi digitado). Com o texto mudado no banco, a página muda sem novo build (teste `e2e/legal.spec.ts`). Como o texto vira página: `docs/ARCHITECTURE.md`, "Legal texts".
+- **Falta, junto com a 4.3:**
+  - o editor no painel com a pré-visualização, que deve usar o mesmo `parseLegalText()` e o `LegalText` da página;
+  - ao salvar, gravar a data e subir a versão. Subir `termsVersion` desmarca o aceite de quem está no checkout;
+  - os outros textos da loja (rodapé, prazos, horário).
+- **Propostas a confirmar com o Gabriel:** página sem texto mostra "Este texto ainda não foi publicado."; a data da versão vem do dia em que o texto foi salvo (nos de exemplo, 3 de dezembro de 2026); HTML digitado aparece como texto; Enter quebra a linha; o visual de listas, subtítulos e avisos dentro do texto, que o protótipo não desenha.
+- **Frases provisórias do protótipo que não batem com o dia 0** (mantidas; a Café decide no texto final, decisão 38):
+  - Termos, "Entrega": "Prazo: [a confirmar]", mas o prazo já foi decidido (decisão 48);
+  - Reembolso, "Pix não pago": "Prazo do Pix: [a confirmar]", mas são 15 minutos (decisão 33); e "Você pode gerar um novo Pix" ainda não existe no site (3.4);
+  - Termos e Reembolso, nick errado: "avise no chat antes da entrega", mas a regra é antes do envio (decisão 34). O checkout usa a mesma frase;
+  - Reembolso, "Item que não chegou": o vendedor "entrega ou devolve o valor", mas só a dona cancela e reembolsa;
+  - Privacidade, "Dados que guardamos" e "Senha": "só o nick", mas o login guarda também id, e-mail, nome e avatar do Discord ou Google;
+  - Privacidade, "Contato": "[e-mail de contato]", mas o e-mail já existe (decisão 37); WhatsApp e Discord da loja ainda não têm link;
+  - nenhum texto diz que o pedido vira "entregue" sozinho 3 dias depois do envio (decisão 50), nem fala da regra do DDTank sobre venda por dinheiro (decisão 47).
 
 ## Fase 6 · Demo no itodev
 **Pronto quando:**
@@ -321,9 +394,8 @@ Os nomes que as outras fases usam são estes (em inglês, decisão 28); não mud
   - o seed roda quando o servidor sobe (`SEED_ON_BOOT=1`), cria o bucket e é recusado em produção. Rodar o seed de novo = fazer o deploy de novo;
   - ⚠️ cada restart re-semeia: estoque, preços e configurações do itodev voltam aos do seed. A 6.2 precisa contar com isso (ou desligar `SEED_ON_BOOT`).
 - **Falta na 6.1:**
-  - o Cubeship ter acesso ao repositório privado (sim do Gabriel), o primeiro deploy do `web` e os prints de `.screenshots/6.1/`;
-  - a rotina interna de expiração (quando o checkout existir, fase 3);
-  - o smoke de checkout no itodev (quando o checkout existir);
+  - o Cubeship ter acesso ao repositório privado (o token de leitura, com o Gabriel), `BETTER_AUTH_SECRET` e `DEMO_PASSWORD` no app `web`, o primeiro deploy e os prints de `.screenshots/6.1/`;
+  - conferir no itodev que a rotina interna de expiração (3.3) roda, e o smoke de checkout;
   - o deploy pelo release-kit, com o sim do Gabriel (chave de API do Cubeship, variáveis e segredo do repositório):
     1. `install.sh --deploy` do release-kit neste repositório;
     2. variável `DEPLOY_URL` = endereço do Cubeship;

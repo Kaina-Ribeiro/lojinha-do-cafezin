@@ -17,6 +17,8 @@ export type KitPiece = {
   slug: string
   role: KitPieceRole
   quality: (typeof items.quality.enumValues)[number]
+  level: number | null
+  attributes: (typeof items.$inferSelect)['attributes']
   priceCents: number
   stock: number
   imageKey: string | null
@@ -78,6 +80,8 @@ export async function kitPiecesOf(kitId: number): Promise<KitPiece[]> {
       slug: items.slug,
       role: kitPieces.role,
       quality: items.quality,
+      level: items.level,
+      attributes: items.attributes,
       priceCents: items.priceCents,
       stock: items.stock,
       imageKey: items.imageKey,

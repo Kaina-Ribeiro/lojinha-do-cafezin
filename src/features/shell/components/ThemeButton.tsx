@@ -3,7 +3,11 @@
 // the inline boot script (domain/theme.ts) applies it again on the next visit before the first
 // paint. Both icons are drawn and shell.css shows the one for the current theme, so the icon is
 // right even before React hydrates; the label follows once React reads the attribute.
-import { useSyncExternalStore } from 'react'
+//
+// A page that fails or calls notFound() arrives as an empty document that React draws in the
+// browser, <html> included, and a script drawn by React does not run: there the button applies
+// the saved theme itself, before the paint.
+import { useLayoutEffect, useSyncExternalStore } from 'react'
 import { THEME_STORAGE_KEY, otherTheme, parseTheme, themeLabel, type Theme } from '../domain/theme'
 import { MoonIcon, SunIcon } from './icons'
 
@@ -27,6 +31,15 @@ function serverTheme(): Theme {
 export function ThemeButton() {
   const theme = useSyncExternalStore(subscribe, currentTheme, serverTheme)
   const label = themeLabel(theme)
+
+  useLayoutEffect(() => {
+    try {
+      const saved = parseTheme(localStorage.getItem(THEME_STORAGE_KEY))
+      document.documentElement.setAttribute('data-theme', saved)
+    } catch {
+      // Storage blocked: the page stays in the theme it opened with.
+    }
+  }, [])
 
   function toggle() {
     const next = otherTheme(theme)

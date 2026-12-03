@@ -4,12 +4,14 @@ import { describe, expect, it } from 'vitest'
 import { demoKit, demoShowcaseItems } from '@/features/demo/domain/demo-data'
 import {
   cardTag,
+  perUnit,
   priceNote,
   qualityClass,
   qualityLabel,
   stockLine,
   tooltipLines,
   type CardFacts,
+  countLabel,
 } from './card'
 
 const demo = (slug: string): CardFacts => {
@@ -98,4 +100,19 @@ describe('priceNote', () => {
     ['unidade', 'por unidade, à vista no Pix'],
     [null, 'à vista no Pix'],
   ])('%s', (saleUnit, note) => expect(priceNote(saleUnit)).toBe(note))
+})
+
+describe('perUnit', () => {
+  it('is the price note without the Pix', () => {
+    expect(perUnit('pacote com 1.000')).toBe('por pacote')
+    expect(perUnit(null)).toBeNull()
+  })
+})
+
+describe('countLabel', () => {
+  it.each([
+    [24, '24 itens à venda'],
+    [1, '1 item à venda'],
+    [0, '0 itens à venda'],
+  ])('%i → %s', (count, label) => expect(countLabel(count)).toBe(label))
 })

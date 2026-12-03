@@ -1,29 +1,43 @@
 import 'server-only'
 
 // Writes the demo data of ../domain/demo-data.ts (`pnpm seed`). Every row is an upsert on its
-// natural key, so running it again restores the demo values and never adds a row. Images go
-// through saveImage(), and only for rows that have none yet: a second run uploads nothing.
+// natural key, so running it again restores the demo values and never adds a row; the demo buyer's
+// orders are found by their key (./demo-orders.ts). Images go through saveImage(), and only for rows
+// that have none yet: a second run uploads nothing.
 // Refuses to run in production. Runs from `pnpm seed` and, on itodev, when the server boots with
 // SEED_ON_BOOT=1 (src/instrumentation-node.ts).
 import { readFile } from 'node:fs/promises'
 import path from 'node:path'
 import { and, eq, notInArray, sql } from 'drizzle-orm'
 import { db } from '@/db/client'
-import { categories, gameServers, items, kitPieces, sellers, settings, users } from '@/db/schema'
+import {
+  categories,
+  gameServers,
+  items,
+  kitPieces,
+  orders,
+  sellers,
+  settings,
+  users,
+} from '@/db/schema'
 import { ensureImageBucket, saveImage } from '@/features/media/server/images'
 import { env } from '@/lib/env'
 import {
   assertCanSeed,
+  demoBuyer,
   demoCategories,
   demoGameServer,
   demoItems,
   demoKit,
+  demoOrders,
   demoSeller,
   demoSettings,
   demoUsers,
   type DemoImage,
   type DemoItem,
 } from '../domain/demo-data'
+import { lockDemoOrders, saveDemoOrders, type SeededItem } from './demo-orders'
+import { saveDemoPasswords } from './demo-passwords'
 
 /**
  * The prototype's item art (`/_blob/<id>` in the artboards). Resolved from the working directory:
@@ -33,7 +47,13 @@ import {
 const imageFolder = path.join(process.cwd(), 'prototipo', 'imagens')
 
 /** What one run wrote, for the command's output. */
-export type SeedSummary = { categories: number; items: number; kits: number; users: number }
+export type SeedSummary = {
+  categories: number
+  items: number
+  kits: number
+  users: number
+  orders: number
+}
 
 /** Uploads each prototype image at most once per run and returns its storage key. */
 function imageUploader() {
@@ -117,7 +137,15 @@ export async function seedDemo(): Promise<SeedSummary> {
         set: { name: sql`excluded.name`, role: sql`excluded.role` },
       })
       .returning({ id: users.id, email: users.email })
-    const sellerUserId = accounts.find((account) => account.email === demoSeller.userEmail)!.id
+    await saveDemoPasswords(
+      tx,
+      accounts.map((account) => account.id),
+      env.auth.demoPassword,
+    )
+    const accountId = (email: string) => accounts.find((account) => account.email === email)!.id
+    const sellerUserId = accountId(demoSeller.userEmail)
+    const buyer = { id: accountId(demoBuyer.email), nick: demoBuyer.nick }
+    const existingOrders = await lockDemoOrders(tx, buyer.id)
 
     const [seller] = await tx
       .insert(sellers)
@@ -174,12 +202,26 @@ export async function seedDemo(): Promise<SeedSummary> {
       attributes: sql`excluded.attributes`,
       saleUnit: sql`excluded.sale_unit`,
       priceCents: sql`excluded.price_cents`,
-      stock: sql`excluded.stock`,
+      // Less what unpaid orders hold: their expiry gives it back.
+      stock: sql`greatest(0, excluded.stock - coalesce((
+        SELECT sum(${orders.quantity})::integer FROM ${orders}
+        WHERE ${orders.status} = 'awaiting_payment' AND ${items.id} = ANY (${orders.stockItemIds})
+      ), 0))`,
       imageKey: keepImage('image_key', 'items'),
       active: sql`excluded.active`,
       rankingPosition: sql`excluded.ranking_position`,
     }
 
+    /** What an order copies of its item. */
+    const seededItem = {
+      id: items.id,
+      slug: items.slug,
+      name: items.name,
+      priceCents: items.priceCents,
+      imageKey: items.imageKey,
+      sellerId: items.sellerId,
+      gameServerId: items.gameServerId,
+    }
     const itemRows = await tx
       .insert(items)
       .values(
@@ -190,14 +232,14 @@ export async function seedDemo(): Promise<SeedSummary> {
         })),
       )
       .onConflictDoUpdate({ target: [items.gameServerId, items.slug], set: updateItem })
-      .returning({ id: items.id, slug: items.slug })
+      .returning(seededItem)
     const itemId = new Map(itemRows.map((item) => [item.slug, item.id]))
 
     const [kit] = await tx
       .insert(items)
       .values({ ...row(demoKit, itemImages.at(-1)!), kind: 'kit', stock: 0 })
       .onConflictDoUpdate({ target: [items.gameServerId, items.slug], set: updateItem })
-      .returning({ id: items.id })
+      .returning(seededItem)
 
     const pieceIds = demoKit.pieces.map((piece) => itemId.get(piece.slug)!)
     await tx
@@ -224,11 +266,26 @@ export async function seedDemo(): Promise<SeedSummary> {
       .values({ id: 1, ...demoSettings })
       .onConflictDoUpdate({ target: settings.id, set: demoSettings })
 
+    await saveDemoOrders(tx, {
+      buyer,
+      sellerUserId,
+      items: new Map<string, SeededItem>([
+        ...itemRows.map((item): [string, SeededItem] => [
+          item.slug,
+          { ...item, stockItemIds: [item.id] },
+        ]),
+        [kit!.slug, { ...kit!, stockItemIds: pieceIds }],
+      ]),
+      termsVersion: demoSettings.termsVersion,
+      existing: existingOrders,
+    })
+
     return {
       categories: categoryRows.length,
       items: itemRows.length,
       kits: 1,
       users: accounts.length,
+      orders: demoOrders.length,
     }
   })
 }

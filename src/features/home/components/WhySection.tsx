@@ -1,7 +1,8 @@
 // "Por que comprar aqui" with "Como funciona" (#como): the order chat, the store card and the 4
 // steps, copied word for word from the artboards (illustrative, not live data). The light that
 // follows the mouse over each card is SpotGrid.
-import { BrandTile, CheckIcon } from './parts'
+import { CheckIcon } from '@/lib/ui/icons'
+import { BrandTile } from './parts'
 import { SpotGrid } from './SpotGrid'
 
 const STEPS = [

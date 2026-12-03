@@ -292,6 +292,8 @@ O que quebra primeiro:
 | 51 | Peças do kit vendidas sozinhas: a Arma aparece em "Armas"; a Roupa e o Chapéu, numa categoria nova, "Roupas" (pergunta 26A). A loja passa a ter 10 categorias | — | Café | 2026-12-01 | `a-modelagem/04-dado-vs-codigo` |
 | 52 | No lançamento, sem vendas, o ranking "Mais vendidos" mostra os itens que a dona escolher, até ter vendas (pergunta 27A) | O ranking de verdade (decisão 40) começa vazio | Café | 2026-12-01 | — |
 | 53 | O apontamento do domínio na HostGator é feito pela Café, com um passo a passo do Gabriel (pergunta 28A). Ninguém passa a senha da HostGator | — | Café | 2026-12-01 | — |
+| 54 | Print no chat do pedido: só foto (JPEG, PNG ou WebP), colada com Ctrl+V ou escolhida no celular. Sem PDF e sem vídeo. A foto é privada: só o comprador do pedido, a vendedora dele e a dona abrem, nunca pelo endereço público `/imagens`. O tipo é conferido pelos bytes do arquivo, não pelo nome | O print do correio do jogo resolve a maior parte das dúvidas de entrega | Gabriel | 2026-12-03 | — |
+| 55 | No chat do pedido ninguém edita, apaga, reage ou responde citando. As mensagens só se acumulam | A conversa é a prova numa disputa | Gabriel | 2026-12-03 | — |
 
 ## A confirmar
 | Suposição | Quem confirma | O que fica bloqueado |

@@ -31,3 +31,9 @@ export async function runBootChecks(): Promise<void> {
     process.exit(1)
   }
 }
+
+/** Starts what the server does by itself while it lives: the routine of the orders. */
+export async function startRoutines(): Promise<void> {
+  const { startOrderRoutine } = await import('@/features/orders/server/routine')
+  startOrderRoutine()
+}

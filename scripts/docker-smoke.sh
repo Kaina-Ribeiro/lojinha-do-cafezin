@@ -3,6 +3,7 @@
 # `docker build -t lojinha:local .`). Fails when the container:
 #   - is not `healthy` within 60 s (boot + migrations + /api/health),
 #   - runs as root,
+#   - cannot open an image (sharp's library has to be in the standalone folder),
 #   - answers without Strict-Transport-Security on itodev (HSTS depends on the runtime
 #     APP_ENV, not on the environment of `docker build`),
 #   - boots with DEMO_MODE=1 and APP_ENV=production (it must refuse to start),
@@ -10,6 +11,7 @@
 # Needs the Postgres of docker-compose.yml (or the CI service) on port 5435.
 # Linux: the default host networking reaches it on 127.0.0.1. Docker Desktop without host
 # networking: DOCKER_NETWORK=bridge DB_HOST=host.docker.internal scripts/docker-smoke.sh
+# The container migrates the database it uses: DB_NAME=another points it away from `lojinha`.
 set -euo pipefail
 
 image="${IMAGE:-lojinha:local}"
@@ -27,7 +29,8 @@ docker run -d --name "$name" --network "$network" -e APP_ENV=itodev \
   -e NEXT_PUBLIC_SITE_URL=https://itodev.example.test \
   -e S3_ENDPOINT=https://s3.example.test -e S3_BUCKET=images -e S3_ACCESS_KEY_ID=x \
   -e S3_SECRET_ACCESS_KEY=x -e S3_PUBLIC_URL=https://images.example.test \
-  -e "DATABASE_URL=postgres://lojinha:lojinha@${db_host}:5435/lojinha" "$image" >/dev/null
+  -e BETTER_AUTH_SECRET=a-made-up-secret-for-the-smoke-test-only \
+  -e "DATABASE_URL=postgres://lojinha:lojinha@${db_host}:5435/${DB_NAME:-lojinha}" "$image" >/dev/null
 
 user="$(docker exec "$name" whoami)"
 echo "container user: $user"
@@ -48,6 +51,11 @@ if [ "$status" != "healthy" ]; then
   docker logs "$name" >&2
   exit 1
 fi
+
+echo "opening an image..."
+docker exec "$name" node -e "
+  require('sharp')({ create: { width: 9, height: 9, channels: 3, background: '#fff' } })
+    .webp().toBuffer().then((image) => console.log('image: ' + image.length + ' bytes'))"
 
 # Read the headers from inside the container: with Docker Desktop the host network is not
 # reachable from the host itself.

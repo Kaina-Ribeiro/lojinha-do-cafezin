@@ -21,6 +21,9 @@ export const pool: Pool =
     max: 10,
     // Fail fast when Postgres is unreachable instead of queueing requests forever.
     connectionTimeoutMillis: 5_000,
+    // Notice a connection whose other end is gone. Without it a query could wait forever, and with
+    // it the routine that expires the orders (features/orders/server/expire.ts).
+    keepAlive: true,
   })
 
 if (!globalForDb.lojinhaPool) {
@@ -33,3 +36,6 @@ if (!globalForDb.lojinhaPool) {
 
 /** Typed Drizzle client: camelCase in TypeScript, snake_case in Postgres. */
 export const db = drizzle(pool, { schema, casing: 'snake_case' })
+
+/** What `db.transaction()` gives: writes through it happen all together or not at all. */
+export type Transaction = Parameters<Parameters<typeof db.transaction>[0]>[0]

@@ -1,10 +1,12 @@
 import 'server-only'
 
-// The S3-compatible storage behind item images. Only this feature talks to it: the rest of the
-// code calls saveImage() and imageUrl() in ./images.ts. Locally it is the RustFS container of
+// The S3-compatible storage behind the item images (`images/`, public) and the photos of the order chat
+// (`chat/`, private). Only this feature talks to it: the rest of the code calls ./images.ts and
+// ./chat-photos.ts. Locally it is the RustFS container of
 // docker-compose.yml; on itodev and production, whatever S3_* points at.
 import {
   CreateBucketCommand,
+  DeleteObjectCommand,
   GetObjectCommand,
   HeadBucketCommand,
   NoSuchKey,
@@ -31,20 +33,27 @@ const client: S3Client =
   })
 globalForStorage.lojinhaStorage = client
 
-/**
- * Writes one object. Objects are never overwritten (every image gets a new key), so browsers
- * and CDNs may cache them forever.
- */
-export async function putObject(key: string, body: Buffer, contentType: string): Promise<void> {
+/** Writes one object. Objects are never overwritten: every image gets a new key. */
+export async function putObject(
+  key: string,
+  body: Buffer,
+  contentType: string,
+  cacheControl: string,
+): Promise<void> {
   await client.send(
     new PutObjectCommand({
       Bucket: env.storage.bucket,
       Key: key,
       Body: body,
       ContentType: contentType,
-      CacheControl: 'public, max-age=31536000, immutable',
+      CacheControl: cacheControl,
     }),
   )
+}
+
+/** Deletes one object; one that is not there is fine. */
+export async function deleteObject(key: string): Promise<void> {
+  await client.send(new DeleteObjectCommand({ Bucket: env.storage.bucket, Key: key }))
 }
 
 /** One stored object, ready to stream to the browser. */
@@ -71,11 +80,11 @@ export async function getObject(key: string): Promise<StoredObject | null> {
 }
 
 /**
- * Creates the bucket when missing and lets anyone read (never list or write) its objects. Since
- * task 1.5 the browser loads images through the site's own route (/imagens/...), so the public
- * read is no longer needed; it stays until S3_PUBLIC_URL is retired. Called by `pnpm db:up`, the
- * integration tests and the demo seed (through ensureImageBucket in ./images.ts), which is how the
- * itodev bucket is made; the storage there has no public address, so the read stays private.
+ * Creates the bucket when missing and lets anyone read (never list or write) the item images, and
+ * nothing else: the photos of the order chat are in the same bucket. Since task 1.5 the browser loads
+ * images through the site's own route (/imagens/...), so the public read is no longer needed; it stays
+ * until S3_PUBLIC_URL is retired. Called by `pnpm db:up`, the integration tests and the demo seed
+ * (through ensureImageBucket in ./images.ts), which is how the itodev bucket is made.
  */
 export async function ensureBucket(): Promise<void> {
   const Bucket = env.storage.bucket
@@ -91,7 +100,7 @@ export async function ensureBucket(): Promise<void> {
         Effect: 'Allow',
         Principal: { AWS: ['*'] },
         Action: ['s3:GetObject'],
-        Resource: [`arn:aws:s3:::${Bucket}/*`],
+        Resource: [`arn:aws:s3:::${Bucket}/images/*`],
       },
     ],
   }

@@ -3,59 +3,35 @@ import 'server-only'
 // The home page reads (task 1.5): the showcase, the category row, the "Mais vendidos" ranking and
 // the kit block. Each takes the game server (from getCurrentGameServer()) and is memoized only
 // inside one request: there is no cache across requests, so a changed price shows on the next
-// visit (docs/ARCHITECTURE.md, "Rendering and cache"). Numbers that have no source yet come back
-// as null and are not shown: ratings (`reviews`, phase 5), weekly sales and the up/down marker
-// (`orders`, phase 3).
-import { and, asc, eq, inArray, isNotNull, sql } from 'drizzle-orm'
+// visit (docs/ARCHITECTURE.md, "Rendering and cache"). Ratings, weekly sales and the up/down
+// marker come from numbers.ts and are null when there is none to show.
+import { and, asc, eq, isNotNull, sql } from 'drizzle-orm'
 import { cache } from 'react'
 import { db } from '@/db/client'
-import { categories, items, kitPieces, sellers } from '@/db/schema'
+import { categories, items } from '@/db/schema'
 import { imageUrl } from '@/features/media/server/images'
-import type { Attribute, PieceRole, Quality } from '../domain/card'
+import type { PieceRole } from '../domain/card'
+import type { Movement } from '../domain/numbers'
+import { readCards, onSale, toImage, type CatalogCard, type CatalogImage } from './cards'
+import { itemNumbers } from './numbers'
 import { availableStockSql, kitPiecesOf, separatePriceCentsSql } from './queries'
-
-/** The two same-site URLs of a stored image. */
-export type HomeImage = { thumb: string; full: string }
-
-/** One card of the showcase (and the base of a ranking row). */
-export type HomeCard = {
-  id: number
-  kind: 'item' | 'kit'
-  slug: string
-  name: string
-  quality: Quality
-  level: number | null
-  saleUnit: string | null
-  attributes: Attribute[]
-  priceCents: number
-  /** Units that can be bought now (a kit: its scarcest piece). Always above 0 here. */
-  availableStock: number
-  /** A kit's pieces bought one by one; null for an item. */
-  separatePriceCents: number | null
-  category: { slug: string; name: string }
-  sellerName: string
-  /** A kit's piece roles in display order; empty for an item. */
-  pieceRoles: PieceRole[]
-  /** Average rating: always null until reviews exist (phase 5). */
-  rating: null
-  image: HomeImage | null
-}
 
 /** A category of the home's row. */
 export type HomeCategory = { slug: string; name: string; icon: string | null }
 
 /** One row of the ranking. */
-export type HomeRankingEntry = HomeCard & {
+export type HomeRankingEntry = CatalogCard & {
   position: number
-  /** Units sold in the last 7 days: null until orders exist (phase 3). */
-  weeklySales: null
-  /** Up or down since last week: null until orders exist (phase 3). */
-  movement: null
+  /** Units sold in the last 7 days; null when there is none to show (numbers.ts). */
+  weeklySales: number | null
+  /** Where it went since last week; null for the first place and without weekly sales. */
+  movement: Movement | null
 }
 
 /**
  * The ranking. `picks`: the owner's order (`items.rankingPosition`, decision 52), shown while
- * there are no sales; `sales` arrives with orders in phase 3.
+ * there are no sales. `sales`: with the numbers of the week, in demo mode only until orders exist
+ * (phase 3); the order is still the owner's.
  */
 export type HomeRanking = { mode: 'picks' | 'sales'; entries: HomeRankingEntry[] }
 
@@ -66,84 +42,13 @@ export type HomeKit = {
   priceCents: number
   separatePriceCents: number
   availableStock: number
-  image: HomeImage | null
-  pieces: { role: PieceRole; name: string; image: HomeImage | null }[]
-}
-
-const toImage = (key: string | null): HomeImage | null =>
-  key ? { thumb: imageUrl(key, 'thumb'), full: imageUrl(key, 'full') } : null
-
-/** Active, of this game server, and with at least one unit to buy now. */
-const onSale = (gameServerId: number) =>
-  and(eq(items.gameServerId, gameServerId), eq(items.active, true), sql`${availableStockSql} > 0`)
-
-const cardColumns = {
-  id: items.id,
-  kind: items.kind,
-  slug: items.slug,
-  name: items.name,
-  quality: items.quality,
-  level: items.level,
-  saleUnit: items.saleUnit,
-  attributes: items.attributes,
-  priceCents: items.priceCents,
-  imageKey: items.imageKey,
-  rankingPosition: items.rankingPosition,
-  availableStock: availableStockSql,
-  separatePriceCents: separatePriceCentsSql,
-  categorySlug: categories.slug,
-  categoryName: categories.name,
-  sellerName: sellers.name,
-}
-
-/** The cards on sale matching `where`, in the order given, with each kit's piece roles. */
-async function cards(where: ReturnType<typeof onSale>, order: 'showcase' | 'ranking') {
-  const rows = await db
-    .select(cardColumns)
-    .from(items)
-    .innerJoin(categories, eq(categories.id, items.categoryId))
-    .innerJoin(sellers, eq(sellers.id, items.sellerId))
-    .where(where)
-    .orderBy(...(order === 'ranking' ? [asc(items.rankingPosition)] : []), asc(items.id))
-
-  const kitIds = rows.filter((row) => row.kind === 'kit').map((row) => row.id)
-  const roles = new Map<number, PieceRole[]>()
-  if (kitIds.length > 0) {
-    const pieces = await db
-      .select({ kitId: kitPieces.kitId, role: kitPieces.role })
-      .from(kitPieces)
-      .where(inArray(kitPieces.kitId, kitIds))
-      .orderBy(asc(kitPieces.sortOrder), asc(kitPieces.pieceId))
-    for (const piece of pieces)
-      roles.set(piece.kitId, [...(roles.get(piece.kitId) ?? []), piece.role])
-  }
-
-  return rows.map((row) => ({
-    card: {
-      id: row.id,
-      kind: row.kind,
-      slug: row.slug,
-      name: row.name,
-      quality: row.quality,
-      level: row.level,
-      saleUnit: row.saleUnit,
-      attributes: row.attributes,
-      priceCents: row.priceCents,
-      availableStock: row.availableStock,
-      separatePriceCents: row.separatePriceCents,
-      category: { slug: row.categorySlug, name: row.categoryName },
-      sellerName: row.sellerName,
-      pieceRoles: roles.get(row.id) ?? [],
-      rating: null,
-      image: toImage(row.imageKey),
-    } satisfies HomeCard,
-    rankingPosition: row.rankingPosition,
-  }))
+  image: CatalogImage | null
+  pieces: { role: PieceRole; name: string; image: CatalogImage | null }[]
 }
 
 /** Everything on sale in the game server, items and kits, in the order they were added. */
-export const getHomeShowcase = cache(async (gameServerId: number): Promise<HomeCard[]> => {
-  return (await cards(onSale(gameServerId), 'showcase')).map((entry) => entry.card)
+export const getHomeShowcase = cache(async (gameServerId: number): Promise<CatalogCard[]> => {
+  return (await readCards(onSale(gameServerId), [asc(items.id)])).map((entry) => entry.card)
 })
 
 /** The categories that have an active item in the game server, in their order. */
@@ -159,18 +64,23 @@ export const getHomeCategories = cache(async (gameServerId: number): Promise<Hom
   return rows.map((row) => ({ ...row, icon: row.icon ? imageUrl(row.icon, 'thumb') : null }))
 })
 
-/** The ranking: in phase 1 always the owner's picks (decision 52), on sale, in her order. */
+/** The ranking: the owner's picks (decision 52), on sale, in her order. */
 export const getHomeRanking = cache(async (gameServerId: number): Promise<HomeRanking> => {
-  const rows = await cards(and(onSale(gameServerId), isNotNull(items.rankingPosition)), 'ranking')
-  return {
-    mode: 'picks',
-    entries: rows.map((row) => ({
+  const rows = await readCards(and(onSale(gameServerId), isNotNull(items.rankingPosition)), [
+    asc(items.rankingPosition),
+    asc(items.id),
+  ])
+  const entries = rows.map((row) => {
+    const { week } = itemNumbers(row.card.slug)
+    return {
       ...row.card,
       position: row.rankingPosition!,
-      weeklySales: null,
-      movement: null,
-    })),
-  }
+      weeklySales: week?.sales ?? null,
+      movement: week?.movement ?? null,
+    }
+  })
+  const hasSales = entries.some((entry) => entry.weeklySales !== null)
+  return { mode: hasSales ? 'sales' : 'picks', entries }
 })
 
 /** The kit block: the first kit on sale in the game server, or null when there is none. */

@@ -1,14 +1,25 @@
-// "Ranking dos mais vendidos" (#mais). The artboards draw it from sales: "41 vendidos na semana",
-// up/down markers, ratings, a "Na semana" column. None of that has a source in phase 1 (orders
-// arrive in phase 3, reviews in phase 5), so in `picks` mode, the owner's order (decision 52), the
-// section shows only what is true: title, the level note, positions and medals, items, prices,
-// stock, seller and the buttons. In `sales` mode it will add the weekly numbers back.
-//
-// Item pages and the catalog arrive in task 1.6: rows and buttons are <a> without href until then.
+// "Ranking dos mais vendidos" (#mais), in the two modes of getHomeRanking(). `picks`, the owner's
+// order (decision 52), shows only what is true without sales: title, the level note, positions and
+// medals, items, prices, stock, seller and the buttons. `sales` adds what the artboards draw from
+// the numbers of the week: subtitle, "41 vendidos na semana", the "Na semana" column, the up/down
+// markers and "Atualizado toda segunda-feira…". A number an item does not have is left out.
+import Link from 'next/link'
+import { priceNote, stockLine } from '@/features/catalog/domain/card'
+import { itemHref } from '@/features/catalog/domain/item-page'
+import {
+  movementMark,
+  ratingAverage,
+  reviewsLabel,
+  salesLabel,
+  soldLabel,
+} from '@/features/catalog/domain/numbers'
 import type { HomeRanking, HomeRankingEntry } from '@/features/catalog/server/home'
-import { priceNote } from '@/features/catalog/domain/card'
 import { formatBRL } from '@/lib/money'
-import { Price, RowArrow, Slot, Stock } from './parts'
+import { Price } from '@/lib/ui/Price'
+import { Slot } from '@/lib/ui/Slot'
+import { Star } from '@/lib/ui/Star'
+import { Stock } from '@/lib/ui/Stock'
+import { RowArrow } from './parts'
 
 const ROW_TONE: Record<number, 'ms' | 'mb'> = { 2: 'ms', 3: 'mb' }
 
@@ -34,22 +45,29 @@ function LevelNote() {
 }
 
 /** The first place: the big card on the left (on top on phones). */
-function TopCard({ entry, sales }: { entry: HomeRankingEntry; sales: boolean }) {
+function TopCard({ entry }: { entry: HomeRankingEntry }) {
+  const { weeklySales, rating } = entry
   return (
     <article className="card hm-top">
       <div className="hm-top-art">
         <span className="hm-top-badges">
           <span className="medal g hm-medal">{entry.position}º</span>
-          {sales ? <span className="hm-top-tag">Mais vendido da semana</span> : null}
+          {weeklySales !== null ? <span className="hm-top-tag">Mais vendido da semana</span> : null}
         </span>
-        <Slot size="top" tone="mg" src={entry.image?.full} alt={entry.name} />
+        <Slot size="hm-s-top" tone="mg" src={entry.image?.full} alt={entry.name} />
       </div>
       <div className="hm-top-body">
         <span className="hm-top-cat">
           <strong>{entry.category.name}</strong>
+          {weeklySales !== null ? ` · ${soldLabel(weeklySales)}` : null}
         </span>
         <h3>{entry.name}</h3>
         <span className="hm-top-meta">
+          {rating ? (
+            <span>
+              <Star /> {ratingAverage(rating.average)} ({reviewsLabel(rating.count)})
+            </span>
+          ) : null}
           <span>
             Vendido por <strong>{entry.sellerName}</strong>
           </span>
@@ -62,34 +80,79 @@ function TopCard({ entry, sales }: { entry: HomeRankingEntry; sales: boolean }) 
             <Price cents={entry.priceCents} className="hm-pr-38" />
             <span className="hm-top-note">{priceNote(entry.saleUnit)}</span>
           </span>
-          <a className="btn btn-cta hm-buy">Comprar agora</a>
+          <Link href={itemHref(entry)} className="btn btn-cta hm-buy">
+            Comprar agora
+          </Link>
         </span>
       </div>
     </article>
   )
 }
 
-/** One row of places 2 and below. */
-function Row({ entry }: { entry: HomeRankingEntry }) {
+/**
+ * One row of places 2 and below. With `sales`, the week is a column on wide screens (`wk`) and a
+ * line under the name on phones (`hm-row-w`); the CSS shows one of them.
+ */
+function Row({ entry, sales }: { entry: HomeRankingEntry; sales: boolean }) {
+  const { weeklySales, rating } = entry
+  const mark = entry.movement ? movementMark(entry.movement) : null
   return (
-    <a className="trow hm-row">
+    <Link href={itemHref(entry)} className="trow hm-row">
       <span className="rk">
         <strong>{entry.position}º</strong>
+        {mark ? (
+          <span
+            className={`mv ${mark.className}`}
+            role="img"
+            title={mark.label}
+            aria-label={mark.label}
+          >
+            {mark.text}
+          </span>
+        ) : null}
       </span>
-      <Slot size="row" tone={ROW_TONE[entry.position]} src={entry.image?.thumb} alt={entry.name} />
+      <Slot
+        size="hm-s-row"
+        tone={ROW_TONE[entry.position]}
+        src={entry.image?.thumb}
+        alt={entry.name}
+      />
       <span className="hm-row-m">
         <strong className="ell hm-row-n">{entry.name}</strong>
-        <span className="meta">{entry.category.name}</span>
+        <span className="meta">
+          {entry.category.name}
+          {rating ? (
+            <>
+              {' · '}
+              <Star /> {ratingAverage(rating.average)} ({rating.count})
+            </>
+          ) : null}
+        </span>
+        {weeklySales !== null ? (
+          <span className="hm-row-w">
+            <strong>{weeklySales}</strong> {salesLabel(weeklySales)} na semana
+          </span>
+        ) : null}
       </span>
+      {sales ? (
+        <span className="wk">
+          {weeklySales !== null ? (
+            <>
+              <strong>{weeklySales}</strong>
+              <span>{salesLabel(weeklySales)}</span>
+            </>
+          ) : null}
+        </span>
+      ) : null}
       <span className="pc">
         {entry.separatePriceCents !== null ? (
           <span className="old">{formatBRL(entry.separatePriceCents)}</span>
         ) : null}
         <Price cents={entry.priceCents} className="hm-pr-row" />
-        <Stock units={entry.availableStock} />
+        <Stock line={stockLine(entry.availableStock)} />
       </span>
       <RowArrow />
-    </a>
+    </Link>
   )
 }
 
@@ -104,26 +167,37 @@ export function RankingSection({ ranking }: { ranking: HomeRanking }) {
         <div className="rs-rkh">
           <div>
             <h2 className="hm-h2">Ranking dos mais vendidos</h2>
+            {sales ? (
+              <p className="hm-rsub">
+                Os itens que mais saíram nos últimos 7 dias, com preço à vista no Pix.
+              </p>
+            ) : null}
           </div>
           <LevelNote />
         </div>
         <div className="rs-rk">
-          <TopCard entry={top} sales={sales} />
-          <div className="hm-rlist">
+          <TopCard entry={top} />
+          <div className={sales ? 'hm-rlist hm-sales' : 'hm-rlist'}>
             {rows.length > 0 ? (
               <div className="thead hm-thead">
                 <span>Posição</span>
                 <span />
                 <span>Item</span>
-                <span>Preço</span>
-                <span />
+                {sales ? <span className="hm-th-wk">Na semana</span> : null}
+                <span className="hm-th-pc">Preço</span>
+                <span className="hm-th-go" />
               </div>
             ) : null}
             {rows.map((entry) => (
-              <Row key={entry.slug} entry={entry} />
+              <Row key={entry.slug} entry={entry} sales={sales} />
             ))}
             <div className="hm-rfoot">
-              <a className="lnk">Ver todos os itens</a>
+              {sales ? (
+                <span>Atualizado toda segunda-feira, pelas vendas dos últimos 7 dias</span>
+              ) : null}
+              <Link href="/itens" className="lnk">
+                Ver todos os itens
+              </Link>
             </div>
           </div>
         </div>

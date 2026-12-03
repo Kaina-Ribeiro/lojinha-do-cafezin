@@ -1,0 +1,29 @@
+// One kit (task 1.6): Kit.dc.html from 600 px, KitCelular.dc.html below. An unknown or inactive
+// slug, or a single item's, answers 404 with the site's not-found page.
+import type { Metadata } from 'next'
+import { notFound } from 'next/navigation'
+import { KitDetail } from '@/features/catalog/components/KitDetail'
+import { itemSummary } from '@/features/catalog/domain/item-page'
+import { getItemPage, getMoreItems } from '@/features/catalog/server/item-page'
+import { getCurrentGameServer } from '@/features/game-servers/server/queries'
+import { getSettings } from '@/features/settings/server/queries'
+
+/** Title and description from the kit's own data. */
+export async function generateMetadata({ params }: PageProps<'/kit/[slug]'>): Promise<Metadata> {
+  const [{ slug }, gameServer] = await Promise.all([params, getCurrentGameServer()])
+  const kit = gameServer && (await getItemPage(gameServer.id, 'kit', slug))
+  return kit ? { title: kit.name, description: itemSummary(kit) } : {}
+}
+
+/** The kit page. */
+export default async function KitRoute({ params }: PageProps<'/kit/[slug]'>) {
+  const [{ slug }, gameServer, settings] = await Promise.all([
+    params,
+    getCurrentGameServer(),
+    getSettings(),
+  ])
+  const kit = gameServer && (await getItemPage(gameServer.id, 'kit', slug))
+  if (!kit) notFound()
+  const more = await getMoreItems(gameServer.id, kit)
+  return <KitDetail kit={kit} more={more} deliveryTimeText={settings?.deliveryTimeText ?? ''} />
+}

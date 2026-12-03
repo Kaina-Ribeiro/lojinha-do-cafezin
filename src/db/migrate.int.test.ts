@@ -38,15 +38,21 @@ function committedMigrations(): number {
   return (JSON.parse(fs.readFileSync(journal, 'utf8')) as { entries: unknown[] }).entries.length
 }
 
+/**
+ * Creating and dropping a database makes Postgres write every changed file to disk first, also those
+ * of the other tests, which empty their tables before each case: over 10 s on a slow disk.
+ */
+const DATABASE_TIMEOUT_MS = 60_000
+
 describe('runMigrations', () => {
   beforeAll(async () => {
     await admin(`DROP DATABASE IF EXISTS ${name} WITH (FORCE)`)
     await admin(`CREATE DATABASE ${name}`)
-  })
+  }, DATABASE_TIMEOUT_MS)
 
   afterAll(async () => {
     await admin(`DROP DATABASE IF EXISTS ${name} WITH (FORCE)`)
-  })
+  }, DATABASE_TIMEOUT_MS)
 
   it('applies each migration exactly once when two copies run at the same time', async () => {
     await expect(Promise.all([runMigrations(url), runMigrations(url)])).resolves.toBeDefined()

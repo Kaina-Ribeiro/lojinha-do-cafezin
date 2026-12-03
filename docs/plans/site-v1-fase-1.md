@@ -688,3 +688,93 @@ the showcase read from the database of the current game server.
 - E2E (`e2e/home.spec.ts`, 375 and 1440, seeded): no horizontal scroll; the sections are present;
   "Pérolas" filters the showcase to the pearls and the pill clears it; the theme button still
   works on the home.
+
+---
+
+# Phase 1 · Part 6: Item, kit and catalog (task 1.6)
+
+**Goal:** `/item/[slug]`, `/kit/[slug]` and `/itens` matching `Item.dc.html`, `Kit.dc.html`,
+`Catalogo.dc.html` and their phone versions in both themes, read from the database, and the
+placeholder links of the home that point at them turned into real ones. Closes phase 1.
+
+**Decided (brief of 2026-12-02):**
+
+- Filters live in the address: `/itens?categoria=perolas&qualidade=epico&q=&ordem=menor-preco`.
+  `parseFilters` (`features/catalog/domain/filters.ts`) reads it and ignores any unknown value;
+  `catalogHref` writes it, leaving out what is at its default. Filter, search and order run in SQL
+  (`server/catalog.ts`), scoped by game server, active items only. Every control is a real link or
+  form; with JavaScript the list changes without a reload and back/forward restore it. One history
+  entry per search, not one per letter.
+- The search ignores accents and capitals, looks for every word in the name and the category, and
+  takes `%` and `_` as plain characters.
+- The catalog lists what can be bought (stock above zero), like the home. A sold-out item keeps its
+  own page, with "Esgotado" in place of the buy button. A kit has the stock of its scarcest piece.
+- Unknown slug, inactive item, or an item on the kit's route (and the other way round): 404 with
+  the existing page.
+- Not rendered, because they have no source yet or left v1: "Avaliações" (phase 5), "Perguntas"
+  (decision 17), attributes marked "[a confirmar]". Ratings and "vendas na semana" show only in demo
+  mode (below). The last step of "Como você recebe" shows `settings.deliveryTimeText`.
+- The kit's scene is one component (`KitScene`) for the home and the kit page; the approved
+  animation did not change. Pieces the home and the catalog both draw (price, slot, stock, frame,
+  kit stage) moved to `src/lib/ui/`; a feature still never imports another one's `components/`, so
+  `app/page.tsx` passes the cards and the scene to the home as nodes.
+- **Theme on 404 and error pages (bug found here):** a page that throws or calls `notFound()` is
+  drawn by React in the browser, where the inline theme script does not run, so a dark visitor saw
+  it light. `ThemeButton` now applies the saved theme in those documents; e2e covers both.
+- **Demo numbers (Gabriel, 2026-12-02; added after the pages):** with `DEMO_MODE=1` the home ranking
+  matches the artboard (subtitle, "Mais vendido da semana", weekly sales, ratings, up/down/"Novo"
+  markers, "Atualizado toda segunda-feira…"), and the same ratings show on every card and as the
+  rating line of the item and kit pages. Their numbers box shows the same "vendas na semana" next to
+  the units left. With `0`, and so always in production, everything stays hidden. Written reviews and reviewer names stay hidden in both until phase 5.
+  - The numbers are typed data by item slug (`features/demo/domain/demo-numbers.ts`), read only by
+    `itemNumbers()` (`features/catalog/server/numbers.ts`). No table, no column.
+  - An item the prototype gives no number to (a kit's outfit and hat) shows none. Only the 8 ranked
+    ones have weekly sales: the others keep the single box of units left.
+  - The rating line is plain text until "Avaliações" exists to link to.
+
+## Status
+
+| Step                                                                                                 | Status |
+| ---------------------------------------------------------------------------------------------------- | ------ |
+| 1 Filters and page texts (unit tests first)                                                          | ✅     |
+| 2 `getCatalog`, `getItemPage`, `getMoreItems` (integration tests first, real Postgres)               | ✅     |
+| 3 Shared pieces in `src/lib/ui/`, catalog components, the three routes with title and description    | ✅     |
+| 4 Real links on the home: search, "Mais buscados", ranking, showcase, kit                            | ✅     |
+| 5 Visual check against the artboards (375, 768, 1024, 1440, both themes); the home compared with 1.5 | ✅     |
+| 6 Theme on 404 and error pages: reproduced on the production build, fixed, e2e                       | ✅     |
+| 7 `pnpm check`, `pnpm e2e`, Docker smoke, docs and PR                                                | ✅     |
+| 8 Demo numbers: data, the one gated read, ranking, cards, rating lines; both modes checked           | ✅     |
+
+## Tests (written first)
+
+- Unit (`domain/filters.test.ts`, `domain/item-page.test.ts`): each address value and its inverse,
+  unknown and repeated values, control characters and long searches; the rows of "Atributos", the
+  quality line, the row titles, the description.
+- Integration (`server/catalog.int.test.ts`): filters combined, the three orders, search with and
+  without accents, `%` and `_`, other game servers, inactive and sold-out items left out.
+- Integration (`server/item-page.int.test.ts`): item and kit with their pieces, the wrong kind,
+  unknown and inactive slugs, sold out, the row of other items.
+- E2E (`e2e/catalog.spec.ts`, 375 and 1440): home → search → item → category; filters combined,
+  back and forward; shared address; typing; empty list; quantity up to the stock; sold out; kit;
+  404 addresses; the error page; no horizontal scroll in both themes. `e2e/seed-database.ts` adds
+  three items without stock for the states the demo data does not have.
+- Demo numbers: unit (`catalog/domain/numbers.test.ts`, `demo/domain/demo-numbers.test.ts`,
+  `home/components/RankingSection.test.ts`, `catalog/components/detail-parts.test.ts`: the words on
+  screen in both modes), integration
+  (`home.int.test.ts`, `item-page.int.test.ts`: demo mode on and off), and e2e for the mode its
+  server runs in (`DEMO_MODE=0`: no rating or weekly sale on any of the four pages).
+
+## Notes for later tasks
+
+- **Phase 2 and 3:** the buy buttons of the item and kit pages are `<a>` without `href`
+  (`features/catalog/components/detail-parts.tsx`). The quantity lives in `QuantityProvider`
+  (client); the checkout link must carry it.
+- **3.2:** `bestSellersFirst` (`server/catalog.ts`) is the one place that orders by
+  `rankingPosition` and starts counting paid orders. The week's sales (ranking, item and kit pages)
+  and the marker of the ranking come from `itemNumbers()` (`server/numbers.ts`): replace its `week`.
+  It answers one slug at a time; the real one should read all of them in one
+  query.
+- **3.3:** the minimum order (`settings.minOrderCents`) is not applied on the pages yet, and some
+  items cost R$ 0,02: the checkout has to say what happens below the minimum.
+- **5.1:** replace the `rating` of `itemNumbers()`, build the "Avaliações" section and make the
+  rating line (`RatingLine`) link to it.

@@ -1,18 +1,23 @@
 // Integration tests for the home page reads, on the real Postgres with the demo data of the
 // prototype (`pnpm seed`): the showcase, the category row, the ranking and the kit, each scoped
-// to one game server. Numbers with no source yet (ratings: phase 5; weekly sales and the up/down
-// marker: phase 3) come back as null instead of being invented.
+// to one game server. Ratings, weekly sales and the up/down marker have no source yet: they are the
+// prototype's numbers in demo mode, and null outside it.
 import { eq } from 'drizzle-orm'
-import { beforeAll, describe, expect, it } from 'vitest'
+import { beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { db } from '@/db/client'
 import { categories, gameServers, items } from '@/db/schema'
 import { seedDemo } from '@/features/demo/server/seed'
 import { demoGameServer, demoShowcaseItems } from '@/features/demo/domain/demo-data'
+import { env } from '@/lib/env'
 import { createGameServer, createItem, createSeller, resetCatalog } from '@/test/catalog'
 import { ensureTestBucket } from '@/test/storage'
 import { getHomeCategories, getHomeKit, getHomeRanking, getHomeShowcase } from './home'
 
 let gameServerId: number
+
+beforeEach(() => {
+  env.demoMode = false
+})
 
 beforeAll(async () => {
   await ensureTestBucket()
@@ -72,6 +77,18 @@ describe('getHomeShowcase', () => {
     })
   })
 
+  it('carries the rating of every card in demo mode, and none outside it', async () => {
+    const off = await getHomeShowcase(gameServerId)
+    expect(off.every((entry) => entry.rating === null)).toBe(true)
+    env.demoMode = true
+    const on = await getHomeShowcase(gameServerId)
+    expect(on.every((entry) => entry.rating !== null)).toBe(true)
+    expect(on.find((entry) => entry.slug === 'super-cesto-de-frutas-de-newton')!.rating).toEqual({
+      average: 4.7,
+      count: 5,
+    })
+  })
+
   it('shows a changed price on the next read (no cache across requests)', async () => {
     await db.update(items).set({ priceCents: 1234 }).where(eq(items.slug, 'dom-de-anjo'))
     const showcase = await getHomeShowcase(gameServerId)
@@ -124,6 +141,34 @@ describe('getHomeRanking', () => {
       expect(entry.movement).toBeNull()
       expect(entry.rating).toBeNull()
     }
+  })
+
+  it("shows the prototype's numbers in demo mode, in the same order", async () => {
+    env.demoMode = true
+    const { mode, entries } = await getHomeRanking(gameServerId)
+    expect(mode).toBe('sales')
+    expect(
+      entries.map((entry) => [entry.position, entry.weeklySales, entry.movement, entry.rating]),
+    ).toEqual([
+      [1, 41, null, { average: 4.9, count: 37 }],
+      [2, 23, { kind: 'up', places: 1 }, { average: 5, count: 21 }],
+      [3, 19, { kind: 'up', places: 3 }, { average: 4.8, count: 14 }],
+      [4, 15, { kind: 'down', places: 1 }, { average: 4.9, count: 9 }],
+      [5, 12, { kind: 'new' }, { average: 4.9, count: 11 }],
+      [6, 11, { kind: 'down', places: 2 }, { average: 4.9, count: 52 }],
+      [7, 9, { kind: 'same' }, { average: 5, count: 8 }],
+      [8, 6, { kind: 'up', places: 2 }, { average: 5, count: 6 }],
+    ])
+  })
+
+  it("stays the owner's picks in demo mode when no picked item has a number", async () => {
+    env.demoMode = true
+    const [other] = await db.select().from(gameServers).where(eq(gameServers.slug, 'outro'))
+    const ranking = await getHomeRanking(other!.id)
+    expect(ranking.mode).toBe('picks')
+    expect(ranking.entries).toMatchObject([
+      { slug: 'perola-do-outro-servidor', weeklySales: null, movement: null, rating: null },
+    ])
   })
 })
 

@@ -10,25 +10,40 @@ behind this page are in [specs/2026-12-01-foundation-design.md](specs/2026-12-01
 src/
 ├─ app/                 ROUTES ONLY: thin pages, layouts and route handlers
 │  ├─ api/health/       GET /api/health (Docker healthcheck, deploy check)
+│  ├─ api/auth/[...all]/  GET /api/auth/callback/discord|google; everything else there is 404
+│  ├─ entrar/           the login page (task 2.2)
 │  ├─ imagens/[id]/[file]/  GET /imagens/<id>/<size>.webp: storage images, served by this site
 │  ├─ page.tsx          the home (task 1.5)
+│  ├─ itens/, item/[slug]/, kit/[slug]/  the catalog, an item and a kit (task 1.6)
+│  ├─ comprar/[slug]/, pedido/[numero]/pix/  the checkout and the order's Pix page (task 3.3)
 │  └─ not-found.tsx, error.tsx  the 404 and error pages, inside the site's header and footer
 ├─ features/<feature>/  ONE FOLDER PER SUBJECT (created by the phase that needs it)
 │  ├─ components/       React components (+ CSS Modules when needed)
 │  ├─ domain/           pure rules and types: no database, no Next.js
 │  └─ server/           server-only: queries.ts (reads), actions.ts (writes)
-│  (today: catalog → items, kits and the home queries (server/home.ts);
+│  (today: catalog → items and kits: the home (server/home.ts), the catalog (server/catalog.ts)
+│   and the item page (server/item-page.ts) queries, the address filters (domain/filters.ts), and
+│   the card, catalog, item and kit components, and the only writes of the stock by a sale
+│   (server/stock.ts);
 │   game-servers → getCurrentGameServer() (null before `pnpm seed`);
-│   home → the home's sections, category filter, kit animation and FAQ;
-│   media → saveImage / imageUrl / readImage, storage.ts private;
+│   home → the home's sections, category filter and FAQ;
+│   media → saveImage / imageUrl / readImage (public), saveChatPhoto / readChatPhoto (private to an
+│   order, called only by orders), storage.ts private;
 │   demo → the prototype's demo data and seedDemo(), run by `pnpm seed`;
+│   auth → the login: getCurrentUser() and requireRole() (server/session.ts), the access rules
+│   (domain/access.ts), the login and logout actions, the return path (domain/return-path.ts) and
+│   the login page;
+│   orders → the order states and transitionOrder(), createOrder(), the routine that expires and
+│   delivers (server/routine.ts), the chat (server/messages.ts, server/chat.ts, components/use-chat.ts),
+│   the checkout, the order's Pix page, the order's page and "Minhas compras";
 │   settings → getSettings(); shell → site header, footer, theme button, theme script and the
 │   body of the 404 and error pages)
 ├─ db/                  Drizzle client (client.ts), schema/ (one file per table), migrations/
-├─ lib/                 SHARED AND SMALL: env, money, rate-limit, health, security-headers
+├─ lib/                 SHARED AND SMALL: env, money, dates, rate-limit, same-origin, health, security-headers
+│  └─ ui/               presentational pieces two features draw: price, slot, stock, quantity, steps, icons
 ├─ styles/              GLOBAL CSS: tokens.css (generated), then one file per prototype component
 ├─ test/                test helpers (vitest setup, throwaway database URLs)
-├─ instrumentation.ts   server start hook → instrumentation-node.ts (boot checks)
+├─ instrumentation.ts   server start hook → instrumentation-node.ts (boot checks, routines)
 ├─ proxy.ts             runs before every request: adds HSTS from the runtime APP_ENV
 e2e/                    Playwright tests
 scripts/                migrate, seed, storage setup, design tokens, standalone assets, Docker smoke test
@@ -71,6 +86,216 @@ page (src/app) → feature server function (features/x/server) → access check 
 The page only calls the function and renders the result. The server function checks who is
 asking, validates the input, runs the query and returns only the columns the page needs.
 
+## Login and session
+
+Better Auth 1.7 with the Drizzle adapter (`src/features/auth/server/auth.ts`, the only file that
+configures it). Only `features/auth/server/` imports it; everyone else calls `getCurrentUser()`.
+
+```
+"Entrar com Discord" → server action → Discord → GET /api/auth/callback/discord → back to ?voltar=
+```
+
+- **Start and end are server actions** (`server/actions.ts`), so they work without JavaScript. Over
+  HTTP only the callback is open (`server/handler.ts`): Better Auth's own sign-up, update and session
+  routes answer 404.
+- **Account:** the existing `users` table, plus `accounts` (one row per Discord or Google login),
+  `sessions` and `verifications` (a login on its way, with its `state`). `role` cannot come from the
+  client or from the provider: a new account is always `buyer`.
+- **Linking by e-mail** only when the e-mail is verified on both sides. A Discord or Google account
+  without a verified e-mail becomes an account of its own, with a made-up `…@sem-email.invalid`
+  address that cannot receive mail (`domain/profile.ts`): whoever sends notices must skip it.
+- **Session:** a row in `sessions` for 30 days and an httpOnly, SameSite=Lax cookie (Secure outside
+  local). Logging out deletes the row. The user, with the role, is read on every request.
+- **Not stored:** provider tokens, IP address and browser of the session.
+- **Return path:** always through `safeReturnPath()` and `loginHref()` (`domain/return-path.ts`),
+  which accept only paths of this site.
+- **Demo login:** e-mail and password of the three seed accounts, only with `DEMO_MODE=1`. With `0`
+  the form is not rendered and the action and the library refuse it. `pnpm seed` stores the hash of
+  `DEMO_PASSWORD` (`features/demo/server/demo-passwords.ts`); nobody can sign up with a password.
+- **Keys:** `docs/LOGIN-SETUP.md`. A provider without keys is not offered; production needs both.
+
+## Roles and access
+
+The matrix "Quem vê o quê" of dia 0 is code: pure functions in `src/features/auth/domain/access.ts`,
+tested line by line in `server/access-matrix.test.ts`. Two kinds of check, both before any read or
+write:
+
+- **By role, no record yet:** `requireRole(await getCurrentUser(), rolesThat.usePanel)`. It returns
+  the person or throws an `AccessError`: 401 without a login, 403 with another role.
+- **By record:** `canSeeOrder`, `canEditItem`, `canMarkShipped`… with the few fields they ask for
+  (`buyerId`; `sellerUserId`, which is `sellers.userId`; `status`). When one says no, the server
+  function throws `new AccessError(user ? 403 : 401)`.
+
+A refusal never reaches the screen as an error. Next.js's `unauthorized()` and `forbidden()` are
+still experimental, so only `redirect` and `notFound` are used:
+
+| Who answers         | 401 (no login)                                             | 403 (this account may not)                                 |
+| ------------------- | ---------------------------------------------------------- | ---------------------------------------------------------- |
+| Page, server action | goes to the login and comes back to the page (`loginHref`) | the 404 page, the same as for a record that does not exist |
+| Route handler       | `new Response(null, { status: error.status })`             | the same: the plan asks the chat API for a 403             |
+
+Pages and actions get both with `.catch((error) => answerAccessError(error, '/minhas-compras'))` on
+the server function's promise; any other error goes on to the error page. An action that forgets it
+still refuses: the error is thrown before the write.
+
+- **The seller is matched by account and role:** an account that goes back to `buyer` loses the items
+  and orders at once, even if `sellers.userId` still points to it.
+- **The buyer's e-mail** is selected only after `canSeeBuyerEmail(user)` (decision 44).
+
+## Orders
+
+Table `orders` (`src/db/schema/orders.ts`), states and arrows in
+`src/features/orders/domain/order-status.ts`, moves in `server/transition.ts`.
+
+- **One way to change state:** `transitionOrder(id, from, to, extra?, tx?, stepText?)` is one
+  `UPDATE … WHERE id = … AND status = from`, plus the step's line in the chat. Two calls at the same time never both get `true`: the
+  second waits for the row and no longer finds it in `from`. `false` means nothing was written: no
+  such arrow, too late, or no such order.
+- **Copies:** name, price, image and game server of the item, so an old order never changes.
+  `stockItemIds` lists the items whose stock the order takes (the item, or the kit's pieces on that
+  day); giving stock back reads this list, never `kit_pieces`.
+- **The database refuses** a total that is not price × quantity, a state without its dates (or dates
+  ahead of the state), a paid order without its payment, a nick with spaces around it, and the same
+  provider payment on two orders.
+- **`number`** (from 1001) is the one people see; `id` stays inside the code. An insert that fails
+  leaves a gap in the numbers.
+- **The payment provider** is only `provider` and `providerPaymentId`; `qrCode` and `copyPasteCode`
+  exist in any Pix.
+
+### Creating an order
+
+`createOrder()` (`server/create-order.ts`) is the only insert, called by the action of the checkout
+(`placeOrder`). The browser says which item, how many and for which character; price, name, seller,
+stock and total are read from the database. In one transaction:
+
+1. **Lock the buyer's `users` row.** One purchase per buyer at a time: a double click waits here.
+2. **Look for the same purchase:** the page makes a new `checkoutKey` each time it is drawn. Same key
+   with the same item, quantity and nick is the same order, so a resent form or a lost answer gets
+   the order that already exists. The unique index `orders_checkout_unique` guards it too.
+3. **Count the unpaid orders:** at most `MAX_UNPAID_ORDERS` (3) per account, or one account could hold
+   the whole shop without paying.
+4. **Take the stock** with `reserveStock(tx, stockItemIds, quantity)`
+   (`features/catalog/server/stock.ts`): every item in the list or none, never below zero. For a kit
+   the list is its pieces.
+5. **Insert the order** with that list in `stockItemIds`, and keep the nick in `last_nicks`, which
+   fills in the next purchase on the same game server.
+
+A refusal (`soldOut`, `notEnough`, `belowMinimum`…) is a value, not an error, and writes nothing.
+Without `settings.termsVersion` nobody can buy: the order has to say which terms were accepted.
+
+**Lock order**, for any new code that touches these rows: the buyer, then the order, then the items in
+id order (`reserveStock` and `releaseStock` already do the last part).
+
+### Chat
+
+Table `messages`, rules in `domain/messages.ts`, reads and writes in `server/messages.ts`, answers of
+`GET` and `POST /api/orders/<number>/messages` and of the photos in `server/chat.ts`. The page asks every few seconds for
+what came after the last message it has; there is no open connection.
+
+- **The cursor is the message's id, not its time.** Two messages can have the same time, and a
+  transaction that began first can end last. An id alone is not enough either: ids are handed out
+  before the commit. So `appendMessage(tx, orderId, …)`, the only insert, locks the order's row first
+  and keeps it until the transaction ends. The messages of one order are written one at a time, their
+  ids grow in the order in which they become visible, and "everything after id N" neither skips nor
+  repeats one. Only `GET` moves the cursor: the answer of a `POST` may come with an id above a message
+  the page has not seen yet.
+- **Steps of the order:** `transitionOrder` writes the step's line (`stepTexts`, author `system`) in the
+  same transaction and only when it moved the order, so each step appears once.
+- **Who writes:** the order's buyer, its seller and the owner (`canSeeOrder`); anybody else gets a 403.
+  The message keeps as whom it was written (`authorOf`), never the person's e-mail or id in the answer.
+- **Text:** 1 to 1,000 characters, trimmed, stored and shown as plain text. 20 messages per minute per
+  person, over all orders.
+- **Sending twice is one message:** the browser makes up a `requestKey` for each message. `sendMessage`
+  locks the order, looks for that key of that person in that order, and only then counts the message
+  against the limit and writes it, so a retry answers the first message even when both arrive together.
+- **Append-only:** nobody edits or deletes (decision 55): the conversation is the evidence in a dispute.
+- **Other sites:** the `POST` accepts only JSON from a page of this site (`src/lib/same-origin.ts`). Next.js
+  checks that for server actions, not for route handlers.
+- **Size:** the bytes of a body are counted while they arrive (`readBody`, `src/lib/read-body.ts`), so one
+  without a `content-length` is refused all the same. `src/proxy.ts` leaves `/api/orders/` out: with a proxy in
+  front, Next.js keeps 10 MB of each body in memory and waits for the rest before the route runs.
+
+### Photos in the chat
+
+One photo per message (decision 54), with or without text: `messages.photo_key`, `photo_width` and
+`photo_height`. Rules in `features/media/domain/chat-photos.ts`, files in `features/media/server/chat-photos.ts`.
+
+- **Private to the order:** `GET /api/orders/<number>/photos/<message id>/<thumb or full>` checks `canSeeOrder` on
+  every request: 401, 403, or 404 when that message of that order has no photo. The answer is `private,
+no-cache` with an `ETag`: the browser keeps it but asks again each time, and nothing in between stores it.
+- **Never by `/imagens`:** the files are under `chat/` and the public route only builds paths under `images/`.
+  The key stays in the server; the browser gets the address above. The bucket must not be public: `ensureBucket`
+  opens only `images/*`.
+- **What is stored** is never the file that came: JPEG, PNG or WebP by its first bytes, up to 12 MB and 50
+  megapixels, becomes two WebPs without EXIF or GPS. They are limited by pixels and not by the longest side (6.5
+  and 0.4 megapixels), so a long screenshot stays readable. One is opened at a time, for the memory.
+- **Sending:** `POST /api/orders/<number>/photos`, a form with `photo` and `text`, and the message's `requestKey` in
+  the `Idempotency-Key` header, so access, a repeated key and the limit (20 photos in 10 minutes per person,
+  also the refused ones) are answered before the photo is received.
+- **One message, one photo:** the files are written before the order is locked. Of two sendings with the same
+  key, the second finds the first one's message and deletes its own files; a message's files are never
+  written again. When the message cannot be written, the files go, unless the database cannot say whether they are in use.
+  Only a server that stops in the middle leaves files without a message.
+
+### The open chat
+
+`useChat` (`components/use-chat.ts`) keeps the page of an order up to date: it asks 4 s after the last
+answer, only while the page is visible, and at once when the person comes back to it.
+
+- **What is on the screen** (`chatDays`, `domain/chat-view.ts`) is what the server drew, what the `GET`s
+  brought and the outbox, each message once: by id, and by `requestKey` while it has none. Only the first
+  two say where the next question starts.
+- **The outbox** (`components/outbox.ts`) has what this tab sent, one at a time and in order. A message that
+  did not go stays with "Tentar de novo" (same key) and "Descartar". It lives outside the page and in
+  `sessionStorage`, so leaving, reloading or logging in again does not lose it. The file of a photo is in
+  IndexedDB (`components/photo-store.ts`) until it is sent or given up, for a day at most.
+- **A photo** is chosen or pasted in `use-photo-draft.ts` and drawn by `ChatPhoto.tsx`. Its room comes from the stored
+  size, so nothing moves when it loads. The conversation loads `thumb`; `full` only when it is opened.
+- **Scrolling** (`use-chat-scroll.ts`): whoever is at the end follows the conversation, whoever scrolled up
+  stays there, and the form goes above the phone's keyboard.
+- **The page follows the order:** a line of the system in a `GET` draws the page again
+  (`router.refresh()`), so the state, the steps and the buttons change on both sides without a reload.
+  `getOrderPage` reads the chat before the order: a step that lands between the two reads comes in the
+  next `GET`, and draws the page again.
+- **Hours of the store** (decision 49): outside `settings.opensAtHour` to `closesAtHour` (São Paulo time,
+  every day) the buyer sees `offHoursNotice` above the field. Messages go all the same.
+
+### The routine
+
+`startOrderRoutine()` (`server/routine.ts`) runs when the server starts and again every 60 s: it expires the
+unpaid orders and delivers the shipped ones.
+
+**Delivery** (decision 50): `delivered` comes from the buyer's "Confirmar que recebi" (`deliverOrder`) or,
+`settings.autoConfirmDays` days after the shipping, from `deliverShippedOrders()`. Both go through
+`transitionOrder`, so an order is delivered once and its chat has one line. The line of the routine says it
+was automatic.
+
+**Expiry:** `expireOrders()` takes each
+unpaid order past `expiresAt` (by the database's clock) and, in a transaction of its own, moves it to
+`expired` and gives back `stockItemIds`. The stock goes back only after `transitionOrder` answers
+`true`, so several copies of the app, or a payment at the same moment, never give it back twice. One
+order that fails is logged and tried again the next minute. The Pix page says the time is over on the
+second, without waiting for the routine.
+
+## Legal texts
+
+`/termos`, `/reembolso` and `/privacidade` show `termsText`, `refundText` and `privacyText` of the
+`settings` row, so a change in the database is on the page at the next visit. The text is Markdown the
+owner types; `parseLegalText()` (`src/features/legal/domain/legal-text.ts`) turns it into the few pieces
+`components/LegalText.tsx` draws, and nothing else reaches the page:
+
+- each `#` or `##` heading is a section: its number, its anchor and its line in "Nesta página" come from
+  it. `###` stays inside the section;
+- a quote (`>`) that opens the text is the notice above it; a line that is only `` `code` `` is the dashed
+  tag ("Texto provisório"). Deleting them from the text takes them off the page;
+- typed HTML shows as the characters typed, never as markup. A link keeps its address only when it is
+  http(s), an e-mail, or a page of this site; otherwise only its words stay;
+- an empty text shows "Este texto ainda não foi publicado.".
+
+`marked` (no dependencies of its own) only reads the Markdown; its HTML output is never used. The date on
+the page is `…UpdatedAt`: who saves a text sets it and raises `…Version`, which for the terms is what an
+order records as accepted. The demo texts are in `src/features/demo/domain/demo-legal-texts.ts`.
+
 ## How to add a feature
 
 1. Create `src/features/<feature>/` with the folders you need: `components/`, `domain/`,
@@ -96,15 +321,17 @@ asking, validates the input, runs the query and returns only the columns the pag
   `[data-theme='dark']`. Never edit it by hand; `tests/design-tokens.test.ts` fails when it drifts
   from the JSON. Use the tokens (`var(--ink)`), not hex values, in new CSS.
 - **Classes:** the prototype's own class names, split by component in `src/styles/` (`base`,
-  `motion`, `buttons`, `item`, `ranking`, `kit`, `showcase`, `home`, `shell`) and imported once through
-  `src/styles/index.css` by the root layout. A rule can be found in the artboard by its name.
+  `motion`, `buttons`, `item`, `ranking`, `kit`, `showcase`, `home`, `item-page`, `kit-page`,
+  `catalog`, `login`, `checkout`, `shell`) and imported once through `src/styles/index.css` by the root layout. A rule can be found in the artboard by its name.
   Page-only rules of an artboard go with the task that builds that page.
 - **Font:** Plus Jakarta Sans through `next/font/google`, downloaded at build time and served from
   this site; `--font-sans` names its CSS variable first.
 - **Theme:** the site opens light (`data-theme="light"` on `<html>`). The sun/moon button
   (`features/shell/components/ThemeButton.tsx`) switches the attribute and stores the choice in
   `localStorage`; an inline script in `<head>` (`themeBootScript`) applies it before the first
-  paint, so there is no flash. Header and footer look the same in both themes.
+  paint, so there is no flash. Header and footer look the same in both themes. A page that throws
+  or calls `notFound()` arrives as an empty document that React draws in the browser, where that
+  script does not run: `ThemeButton` applies the saved theme there.
 - **Header and footer:** in the root layout, through `features/shell`. `data-page` on the page
   wrapper tells `shell.css` whether the home rules (`Main.dc.html`) or the inner rules (the other
   artboards) apply. Links to pages that do not exist yet are `<a>` without `href` (HTML's
@@ -112,9 +339,24 @@ asking, validates the input, runs the query and returns only the columns the pag
 - **Home (task 1.5):** one DOM serves both artboards: `home.css` lays it out as `Main.dc.html`
   from 431 px up (with its breakpoints at 1199, 1099, 999, 767, 651, 566 and 494 px) and as
   `HomeCelular.dc.html` up to 430 px; parts drawn on only one artboard are hidden on the other.
-  Fields without a source yet (ratings, weekly sales, up/down markers) come back `null` and are
-  not rendered. Item images are plain `<img>` tags (`@next/next/no-img-element` is off): they are
+  Item images are plain `<img>` tags (`@next/next/no-img-element` is off): they are
   already resized WebP files served by this site, so `next/image` would only resize them again.
+- **Item, kit and catalog (task 1.6):** each page is one DOM for its two artboards, laid out by
+  `item-page.css` (shared by the three), `kit-page.css` and `catalog.css` with the artboards'
+  breakpoints at 1099, 899, 599 and 369 px. Names and cards take their quality from `q-co`, `q-ra`,
+  `q-ex` or `q-ep`. A component two features need never crosses features: plain pieces go to
+  `src/lib/ui/`, and the page in `src/app/` passes the rest as nodes (the home's cards and kit
+  scene come from `features/catalog/components`).
+- **Checkout and Pix (task 3.3):** `checkout.css` has both, with the artboards' class names (`co-`,
+  `px-` and the shared `fl-`). The form checks itself with the same pure rules the server runs
+  (`features/orders/domain/checkout.ts`). The Pix page has only what needs no charge yet.
+- **Catalog filters:** the address is the only state. `parseFilters` reads it (an unknown value is
+  ignored, never an error), `getCatalog` filters and orders in SQL, `catalogHref` writes every
+  link. The controls are real links and a real form, so they work without JavaScript.
+- **Ratings and weekly sales:** their tables do not exist yet (`reviews`: phase 5, `orders`: phase 3),
+  so `itemNumbers()` (`features/catalog/server/numbers.ts`) is the one place that knows them. It
+  answers `null`, and the pages leave no gap, unless `DEMO_MODE=1`: then it gives the prototype's
+  numbers (`features/demo/domain/demo-numbers.ts`). Nothing is written to the database.
 - **404 and error pages:** `src/app/not-found.tsx` and `src/app/error.tsx` (texts approved by the
   owner on 2026-12-02) render `features/shell/components/StatusMessage.tsx`, centered, with the
   existing `sec-title`, `sec-lead` and `btn-cta` classes; there is no artboard for them. The error
@@ -139,30 +381,30 @@ asking, validates the input, runs the query and returns only the columns the pag
 
 ## Glossary (Portuguese → English)
 
-| Portuguese (dia 0, plan)                                                                      | English (code)                                                                                                                                       | Where                                            |
-| --------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------ |
-| `usuarios` · `papel` (`comprador`/`vendedor`/`dona`)                                          | `users` · `role` (`buyer`/`seller`/`owner`)                                                                                                          | `src/db/schema`                                  |
-| `servidores` (servidor do jogo) · `ultimos_nicks`                                             | `game_servers` · `last_nicks`                                                                                                                        | `src/db/schema`                                  |
-| `getServidorAtual()`                                                                          | `getCurrentGameServer()`                                                                                                                             | `features/game-servers/server/queries.ts`        |
-| `vendedores`, `categorias`, `items` (`tipo`, `servidor`), peças do kit                        | `sellers`, `categories`, `items` (`kind`, `gameServerId`), `kit_pieces`                                                                              | `src/db/schema`                                  |
-| `qualidade`: `comum`, `raro`, `excelente`, `epico`                                            | `quality`: `common`, `rare`, `excellent`, `epic`                                                                                                     | `src/db/schema`                                  |
-| `precoCentavos`, `totalCentavos`, `estoque`, `ativo`, `precoSeparadoCentavos`                 | `priceCents`, `totalCents`, `stock`, `active`, `separatePriceCents`                                                                                  | `src/db/schema`                                  |
-| `configuracoes` · `getConfiguracoes()`                                                        | `settings` · `getSettings()`                                                                                                                         | `features/settings/server/queries.ts`            |
-| `prazoEntregaTexto`, `valorMinimoCentavos`, `prazoPixMinutos`, `confirmacaoAutomaticaDias`    | `deliveryTimeText`, `minOrderCents`, `pixExpiryMinutes`, `autoConfirmDays`                                                                           | `settings`                                       |
-| `horarioAtendimento`, `avisoForaDoHorario`, `dadosLegais`, `termos`/`reembolso`/`privacidade` | `businessHours`, `offHoursNotice`, `legalName`/`legalTaxId`/`legalCity`/`legalEmail`, `terms*`/`refund*`/`privacy*` (`Text`, `Version`, `UpdatedAt`) | `settings`                                       |
-| `nivel`, `atributos`, `unidadeVenda`, `imagem`, `posicaoNoRanking`, `ordem`, `icone`          | `level`, `attributes`, `saleUnit`, `imageKey`, `rankingPosition`, `sortOrder`, `icon`                                                                | `items`, `categories`, `game_servers`            |
-| peça do kit: `papel` (Roupa · Chapéu · Arma)                                                  | `kit_pieces.role` (`outfit`, `hat`, `weapon`)                                                                                                        | `src/db/schema`                                  |
-| `nomeExibicao`, `avatarUrl`                                                                   | `users.name`, `users.image` (Better Auth's field names)                                                                                              | `src/db/schema`                                  |
-| `pedidos`, `mensagens`, `avaliacoes`                                                          | `orders`, `messages`, `reviews`                                                                                                                      | `src/db/schema`                                  |
-| `StatusPedido` (`aguardando_pagamento` … `cancelado`)                                         | `OrderStatus` (`awaiting_payment`, `paid`, `paid_out_of_stock`, `shipped`, `delivered`, `expired`, `cancelled`)                                      | `features/orders/domain/order-status.ts`         |
-| `transicionar(...)`                                                                           | `transitionOrder(...)`                                                                                                                               | `features/orders/server/transition.ts`           |
-| `formatarReais(centavos)`                                                                     | `formatBRL(cents)`                                                                                                                                   | `src/lib/money.ts`                               |
-| `getUsuarioAtual()` · `exigirPapel(u, papeis)`                                                | `getCurrentUser()` · `requireRole(user, roles)`                                                                                                      | `features/auth/server/session.ts`                |
-| `souDona`, `souVendedorDoItem`, `souVendedorDoPedido`, `souCompradorDoPedido`                 | `isOwner`, `isSellerOfItem`, `isSellerOfOrder`, `isBuyerOfOrder`                                                                                     | `features/auth/domain/access.ts`                 |
-| `salvarImagem(arquivo)` · `urlDaImagem(chave, tamanho)`                                       | `saveImage(file)` · `imageUrl(key, size)`                                                                                                            | `features/media/server/images.ts`                |
-| `reservar(itemId, qtd)` · `devolver(itemId, qtd)`                                             | `reserveStock(itemId, qty)` · `releaseStock(itemId, qty)`                                                                                            | `features/catalog/server/stock.ts`               |
-| `criarPix(pedido)` · `buscarPagamento(id)`                                                    | `createPixCharge(order)` · `fetchPayment(id)`                                                                                                        | `features/payments/server/`                      |
-| `avisarVendedor(pedido)`                                                                      | `notifySeller(order)`                                                                                                                                | `features/notifications/server/notify-seller.ts` |
+| Portuguese (dia 0, plan)                                                                      | English (code)                                                                                                                                                                                            | Where                                            |
+| --------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------ |
+| `usuarios` · `papel` (`comprador`/`vendedor`/`dona`)                                          | `users` · `role` (`buyer`/`seller`/`owner`)                                                                                                                                                               | `src/db/schema`                                  |
+| `servidores` (servidor do jogo) · `ultimos_nicks`                                             | `game_servers` · `last_nicks`                                                                                                                                                                             | `src/db/schema`                                  |
+| `getServidorAtual()`                                                                          | `getCurrentGameServer()`                                                                                                                                                                                  | `features/game-servers/server/queries.ts`        |
+| `vendedores`, `categorias`, `items` (`tipo`, `servidor`), peças do kit                        | `sellers`, `categories`, `items` (`kind`, `gameServerId`), `kit_pieces`                                                                                                                                   | `src/db/schema`                                  |
+| `qualidade`: `comum`, `raro`, `excelente`, `epico`                                            | `quality`: `common`, `rare`, `excellent`, `epic`                                                                                                                                                          | `src/db/schema`                                  |
+| `precoCentavos`, `totalCentavos`, `estoque`, `ativo`, `precoSeparadoCentavos`                 | `priceCents`, `totalCents`, `stock`, `active`, `separatePriceCents`                                                                                                                                       | `src/db/schema`                                  |
+| `configuracoes` · `getConfiguracoes()`                                                        | `settings` · `getSettings()`                                                                                                                                                                              | `features/settings/server/queries.ts`            |
+| `prazoEntregaTexto`, `valorMinimoCentavos`, `prazoPixMinutos`, `confirmacaoAutomaticaDias`    | `deliveryTimeText`, `minOrderCents`, `pixExpiryMinutes`, `autoConfirmDays`                                                                                                                                | `settings`                                       |
+| `horarioAtendimento`, `avisoForaDoHorario`, `dadosLegais`, `termos`/`reembolso`/`privacidade` | `businessHours` (with `opensAtHour` and `closesAtHour` for the code), `offHoursNotice`, `legalName`/`legalTaxId`/`legalCity`/`legalEmail`, `terms*`/`refund*`/`privacy*` (`Text`, `Version`, `UpdatedAt`) | `settings`                                       |
+| `nivel`, `atributos`, `unidadeVenda`, `imagem`, `posicaoNoRanking`, `ordem`, `icone`          | `level`, `attributes`, `saleUnit`, `imageKey`, `rankingPosition`, `sortOrder`, `icon`                                                                                                                     | `items`, `categories`, `game_servers`            |
+| peça do kit: `papel` (Roupa · Chapéu · Arma)                                                  | `kit_pieces.role` (`outfit`, `hat`, `weapon`)                                                                                                                                                             | `src/db/schema`                                  |
+| `nomeExibicao`, `avatarUrl`                                                                   | `users.name`, `users.image` (Better Auth's field names)                                                                                                                                                   | `src/db/schema`                                  |
+| `pedidos`, `mensagens`, `avaliacoes`                                                          | `orders`, `messages`, `reviews`                                                                                                                                                                           | `src/db/schema`                                  |
+| `StatusPedido` (`aguardando_pagamento` … `cancelado`)                                         | `OrderStatus` (`awaiting_payment`, `paid`, `paid_out_of_stock`, `shipped`, `delivered`, `expired`, `cancelled`)                                                                                           | `features/orders/domain/order-status.ts`         |
+| `transicionar(...)`                                                                           | `transitionOrder(...)`                                                                                                                                                                                    | `features/orders/server/transition.ts`           |
+| `formatarReais(centavos)`                                                                     | `formatBRL(cents)`                                                                                                                                                                                        | `src/lib/money.ts`                               |
+| `getUsuarioAtual()` · `exigirPapel(u, papeis)`                                                | `getCurrentUser()` · `requireRole(user, roles)`                                                                                                                                                           | `features/auth/server/session.ts`                |
+| `souDona`, `souVendedorDoItem`, `souVendedorDoPedido`, `souCompradorDoPedido`                 | `isOwner`, `isSellerOfItem`, `isSellerOfOrder`, `isBuyerOfOrder`                                                                                                                                          | `features/auth/domain/access.ts`                 |
+| `salvarImagem(arquivo)` · `urlDaImagem(chave, tamanho)`                                       | `saveImage(file)` · `imageUrl(key, size)`                                                                                                                                                                 | `features/media/server/images.ts`                |
+| `reservar(itemId, qtd)` · `devolver(itemId, qtd)`                                             | `reserveStock(tx, itemIds, quantity)` · `releaseStock(tx, itemIds, quantity)`                                                                                                                             | `features/catalog/server/stock.ts`               |
+| `criarPix(pedido)` · `buscarPagamento(id)`                                                    | `createPixCharge(order)` · `fetchPayment(id)`                                                                                                                                                             | `features/payments/server/`                      |
+| `avisarVendedor(pedido)`                                                                      | `notifySeller(order)`                                                                                                                                                                                     | `features/notifications/server/notify-seller.ts` |
 
 ## Checklist for a new server action or route
 
@@ -170,11 +412,14 @@ Server actions and route handlers are public endpoints, whoever the page was mea
 
 1. **Authenticate**: get the current user; refuse if the action needs one and there is none.
 2. **Authorize**: check the user may do this to this record (owner, seller of the item, buyer of
-   the order). A redirect in `proxy.ts` is never the only check.
+   the order) with `requireRole` or a rule of `features/auth/domain/access.ts` (see "Roles and
+   access"). A redirect in `proxy.ts` is never the only check.
 3. **Validate** every input with Zod, including ids from the URL.
-4. **Rate limit** public endpoints: declare a `RateLimit` constant in the feature and call
+4. **Check the origin** in a route handler that writes: `isSameOrigin(request)` (`@/lib/same-origin`).
+   Server actions already do it.
+5. **Rate limit** public endpoints: declare a `RateLimit` constant in the feature and call
    `hit(limit, await clientIp())` from `@/lib/rate-limit`.
-5. **Return only the columns needed**: select explicit columns; never send a whole row that
+6. **Return only the columns needed**: select explicit columns; never send a whole row that
    carries an e-mail or a token.
 
 ## Security baseline
@@ -191,13 +436,17 @@ Server actions and route handlers are public endpoints, whoever the page was mea
   the browser loads them from this site at `/imagens/<id>/<size>.webp`, a route that checks the id
   (a UUID) and size (`thumb` or `full`), streams the object from the storage and answers with a
   one-year immutable cache (the key never changes for one image; a new upload gets a new id). The
-  bucket can therefore stay private. `S3_PUBLIC_URL` is no longer read by any page; retiring it
+  bucket can therefore stay private, and must: it also has the photos of the order chat. `S3_PUBLIC_URL` is no longer read by any page; retiring it
   from every environment is a follow-up.
 - Security headers on every route (`src/lib/security-headers.ts`, wired in `next.config.ts`):
   a static Content Security Policy (no per-request nonce, so pages stay cacheable; the reason is
   written above the policy), `X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy`,
-  no `X-Powered-By`. HSTS (itodev and production only) is added per request by `src/proxy.ts`:
+  no `X-Powered-By`. HSTS (itodev and production only) is added per request by `src/proxy.ts`, except on `/api/orders/`:
   `next.config.ts` headers are frozen at build time, and one image serves both stages.
+- The login (task 2.2) changed one CSP directive: `form-action` names Discord and Google, because the
+  login buttons are forms that redirect there. Profile pictures are not loaded, so `img-src` is
+  unchanged. Starting a login, the callback and the password attempts are rate limited per visitor
+  (`src/features/auth/server/limits.ts`).
 - The rate limiter trusts `X-Real-IP` (set by Cubeship's proxy), then the last
   `X-Forwarded-For` hop; earlier hops can be forged by the client.
 - The Docker image runs as the `node` user, migrates on boot (with an advisory lock, so two
@@ -205,13 +454,13 @@ Server actions and route handlers are public endpoints, whoever the page was mea
 
 ## Tests
 
-| Kind         | Files                        | Runs against                                                                                       | Command          |
-| ------------ | ---------------------------- | -------------------------------------------------------------------------------------------------- | ---------------- |
-| Unit         | `*.test.ts` next to the file | nothing (pure code)                                                                                | `pnpm test:unit` |
-| Integration  | `*.int.test.ts` next to file | real Postgres, database `lojinha_test` (recreated and migrated by `src/test/integration-setup.ts`) | `pnpm test`      |
-| Architecture | `tests/architecture.test.ts` | ESLint API + file system                                                                           | `pnpm test:unit` |
-| End to end   | `e2e/*.spec.ts`              | the production build booted on an empty `lojinha_e2e` database, at 375 and 1440 px                 | `pnpm e2e`       |
-| Image        | `scripts/docker-smoke.sh`    | the Docker image                                                                                   | CI job `docker`  |
+| Kind         | Files                        | Runs against                                                                                                                                                                            | Command          |
+| ------------ | ---------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------- |
+| Unit         | `*.test.ts` next to the file | nothing (pure code)                                                                                                                                                                     | `pnpm test:unit` |
+| Integration  | `*.int.test.ts` next to file | real Postgres, database `lojinha_test` (recreated and migrated by `src/test/integration-setup.ts`)                                                                                      | `pnpm test`      |
+| Architecture | `tests/architecture.test.ts` | ESLint API + file system                                                                                                                                                                | `pnpm test:unit` |
+| End to end   | `e2e/*.spec.ts`              | the production build booted on an empty `lojinha_e2e` database, at 375 and 1440 px; `order.spec.ts` and then `checkout.spec.ts` run last and alone, because they write orders and stock | `pnpm e2e`       |
+| Image        | `scripts/docker-smoke.sh`    | the Docker image                                                                                                                                                                        | CI job `docker`  |
 
 Integration tests that store images use the local storage container (bucket `lojinha-test`, set by
 `src/test/integration-setup.ts`); CI runs the same RustFS image as a service. Catalog test rows
@@ -224,6 +473,9 @@ create their bucket with `ensureTestBucket()` from `src/test/storage.ts`.
 `settings.id`), so a second run restores the demo values and adds nothing; images are uploaded
 only for rows without one. It refuses `APP_ENV=production`. Tests that need the demo rows read
 the same lists.
+
+**Demo orders:** the demo buyer has four orders with their chats (`demoOrders`), found again by a fixed
+`checkoutKey`. `pnpm seed` puts their state, dates and chat back as they were and takes no stock.
 
 Tests are written before the code. Never SQLite, never a mocked database.
 

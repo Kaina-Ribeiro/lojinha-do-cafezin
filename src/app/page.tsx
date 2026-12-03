@@ -2,6 +2,8 @@
 // Every item, price and stock number comes from the database for the current game server; the
 // page renders on each request (the root layout calls connection()), so a changed price shows on
 // the next visit.
+import { ItemCard } from '@/features/catalog/components/ItemCard'
+import { KitScene } from '@/features/catalog/components/KitScene'
 import {
   getHomeCategories,
   getHomeKit,
@@ -39,12 +41,23 @@ export default async function HomePage() {
 
   return (
     <div className="hm-page">
-      <HomeHero gameServerName={gameServer?.name ?? null} />
+      <HomeHero gameServerName={gameServer?.name ?? null} kit={kit} />
       <TrustStrip />
       <RankingSection ranking={ranking} />
       <ShowcaseFilterProvider>
-        <KitWindow kit={kit} categories={categories} />
-        <Showcase cards={showcase} categoryNames={categoryNames} />
+        <KitWindow
+          kit={kit}
+          scene={kit ? <KitScene kit={kit} fit="rs-ks" /> : null}
+          categories={categories}
+        />
+        <Showcase
+          cards={showcase.map((card) => ({
+            slug: card.slug,
+            category: card.category,
+            node: <ItemCard card={card} />,
+          }))}
+          categoryNames={categoryNames}
+        />
       </ShowcaseFilterProvider>
       <WhySection />
       <FaqSection

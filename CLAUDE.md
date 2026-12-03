@@ -8,20 +8,58 @@ Rules for AI coding sessions in this repository. Details: [README.md](README.md)
 
 - Setup: `pnpm install`, `cp .env.example .env`, `pnpm db:up` (Postgres + image storage),
   `pnpm db:migrate`, `pnpm seed` (demo data of the prototype), `pnpm dev`.
+- `DEMO_MODE=1` (local and itodev, never production) shows the prototype's made-up ratings and
+  weekly sales: the home ranking, the cards, and the rating line and numbers box of the item and kit
+  pages. With `0` they are hidden. The numbers live in `src/features/demo/domain/demo-numbers.ts` and are read only
+  by `src/features/catalog/server/numbers.ts`.
+- Login: `getCurrentUser()` (`src/features/auth/server/session.ts`) says who is logged in; only
+  `features/auth/server/` imports Better Auth. A link to the login is `loginHref(path)`. Discord and
+  Google keys: [docs/LOGIN-SETUP.md](docs/LOGIN-SETUP.md); without keys a provider is not offered.
+- Access: every route and server action calls `requireRole(user, rolesThat.…)` or a rule of
+  `src/features/auth/domain/access.ts` before it reads or writes. A refusal is an `AccessError`; a
+  page or action answers it with `.catch((error) => answerAccessError(error, path))`.
+- Demo login, only with `DEMO_MODE=1`: `dona@lojinha.test` (owner), `neru@lojinha.test` (seller) and
+  `comprador@lojinha.test` (buyer), password `DEMO_PASSWORD` (`.env.example`), at `/entrar`. Run
+  `pnpm seed` after changing it.
 - Before every push: `pnpm check` (lint + typecheck + format check + unit and integration tests;
-  needs `pnpm db:up`). End to end: `pnpm e2e` (boots on an empty database, then seeds it).
+  needs `pnpm db:up`). End to end: `pnpm e2e` (boots on an empty database, then seeds it; a second
+  server of the same build runs with `DEMO_MODE=1` for the login and purchase tests).
 - New table: one file in `src/db/schema/`, re-exported by its `index.ts`, then `pnpm db:generate`;
   never hand-edit generated SQL.
+- Orders: `orders.status` is written only by `transitionOrder()`
+  (`src/features/orders/server/transition.ts`). What must happen once (give the stock back, notify)
+  happens only when it returned `true`. It takes a transaction, so stock and state change together. It
+  also writes the step's line in the order's chat.
+- Order pages: `/pedido/<number>` (chat, "Confirmar que recebi") and `/minhas-compras`. A link to an
+  order is `orderHref(number, status)`: while it waits for the Pix, or expired, its page is the Pix page.
+- Chat: `messages` is inserted only by `appendMessage()` (`src/features/orders/server/messages.ts`),
+  which locks the order, so `GET /api/orders/<number>/messages?after=<id>` never loses one. Messages are
+  never edited or deleted, and each `POST` brings a `requestKey`: the same key is the same message. A route
+  handler that writes checks `isSameOrigin(request)` (`src/lib/same-origin.ts`).
+- Buying: only `createOrder()` (`src/features/orders/server/create-order.ts`) inserts an order, and a
+  sale changes `items.stock` only through `reserveStock` / `releaseStock`
+  (`src/features/catalog/server/stock.ts`), given the order's `stockItemIds`. A routine inside the
+  app, every 60 s (`server/routine.ts`), expires unpaid orders and delivers the ones shipped
+  `settings.autoConfirmDays` days ago. Nobody can buy while `settings.terms_version`
+  is empty; `pnpm seed` sets it to 1.
 - Images: only through `saveImage` / `imageUrl` (`src/features/media/server/images.ts`).
   Pages load them from this site (`/imagens/<id>/<size>.webp`), never from a storage URL.
+- Photos of the order chat are private: only `sendPhoto()` (`src/features/orders/server/messages.ts`) stores one, and
+  only `GET /api/orders/<number>/photos/<message id>/<thumb|full>` serves it, after `canSeeOrder`. Never give one
+  to `saveImage` or `imageUrl`, and never make the bucket public (only `images/*` is).
+- A route handler that receives a body reads it with `readBody(request, max)` (`src/lib/read-body.ts`).
 - Styles: global CSS in `src/styles/` with the prototype's class names; `tokens.css` is generated
   by `pnpm tokens` from `prototipo/design-system/tokens.json` (never edit it by hand). Header,
   footer and theme button live in `src/features/shell/`; store values come from `getSettings()`.
 - itodev (Cubeship, `docs/ITODEV.md`): `lojinha-do-cafezin/itodev/web`. Re-seed = redeploy: with
   `SEED_ON_BOOT=1` the server writes the demo seed on every start (refused in production), so
   stock and settings changed there go back to the seed's.
+- Legal pages: Markdown of `settings` (`termsText`, `refundText`, `privacyText`), drawn only through
+  `parseLegalText()` (`src/features/legal/domain/legal-text.ts`), never as HTML. Paths and titles:
+  `legalPages` (`domain/legal-pages.ts`).
 - Demo data: the typed lists in `src/features/demo/domain/demo-data.ts`, written by `pnpm seed`
-  (upserts, safe to run again, refused when `APP_ENV=production`). Tests reuse the same lists.
+  (upserts, safe to run again, refused when `APP_ENV=production`). It also puts the four demo orders of
+  `comprador@lojinha.test` back: state, dates and chat. Tests reuse the same lists.
 
 ## Language
 
