@@ -7,7 +7,16 @@ import 'server-only'
 import { readFile } from 'node:fs/promises'
 import { and, eq, notInArray, sql } from 'drizzle-orm'
 import { db } from '@/db/client'
-import { categories, gameServers, items, kitPieces, sellers, settings, users } from '@/db/schema'
+import {
+  categories,
+  gameServers,
+  items,
+  kitPieces,
+  orders,
+  sellers,
+  settings,
+  users,
+} from '@/db/schema'
 import { saveImage } from '@/features/media/server/images'
 import { env } from '@/lib/env'
 import {
@@ -173,7 +182,11 @@ export async function seedDemo(): Promise<SeedSummary> {
       attributes: sql`excluded.attributes`,
       saleUnit: sql`excluded.sale_unit`,
       priceCents: sql`excluded.price_cents`,
-      stock: sql`excluded.stock`,
+      // Less what unpaid orders hold: their expiry gives it back.
+      stock: sql`greatest(0, excluded.stock - coalesce((
+        SELECT sum(${orders.quantity})::integer FROM ${orders}
+        WHERE ${orders.status} = 'awaiting_payment' AND ${items.id} = ANY (${orders.stockItemIds})
+      ), 0))`,
       imageKey: keepImage('image_key', 'items'),
       active: sql`excluded.active`,
       rankingPosition: sql`excluded.ranking_position`,

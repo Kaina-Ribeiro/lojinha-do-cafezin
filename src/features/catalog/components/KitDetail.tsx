@@ -2,7 +2,7 @@
 // The scene is the home's, with its approved animation (KitScene, kit.css).
 import { Fragment } from 'react'
 import { formatBRL } from '@/lib/money'
-import { MailIcon } from '@/lib/ui/icons'
+import { MailIcon, PlusIcon } from '@/lib/ui/icons'
 import { KitStage } from '@/lib/ui/KitStage'
 import { LeatherFrame } from '@/lib/ui/LeatherFrame'
 import { Price } from '@/lib/ui/Price'
@@ -25,7 +25,6 @@ import {
   SellerCard,
   UnitsLeft,
 } from './detail-parts'
-import { PlusIcon } from './icons'
 import { KitScene, pieceWell } from './KitScene'
 import { QuantityProvider, TotalSaving } from './Quantity'
 
@@ -100,7 +99,7 @@ export function KitDetail({
                 </div>
                 <p className="it-unit">o kit inteiro, à vista no Pix</p>
                 <RatingLine rating={kit.rating} />
-                <BuyActions units={kit.availableStock} action={ACTION} />
+                <BuyActions item={kit} action={ACTION} />
                 <BuyNotes
                   promises={
                     <li>
@@ -165,7 +164,7 @@ export function KitDetail({
         <MoreItems {...more} />
       </div>
       <BuyBar
-        units={kit.availableStock}
+        item={kit}
         action={ACTION}
         note={saving > 0 ? <TotalSaving cents={saving} /> : <span>Total</span>}
       />

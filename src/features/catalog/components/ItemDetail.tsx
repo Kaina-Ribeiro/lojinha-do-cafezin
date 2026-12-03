@@ -75,7 +75,7 @@ export function ItemDetail({
                 </div>
                 <p className="it-unit">{priceNote(item.saleUnit)}</p>
                 <RatingLine rating={item.rating} />
-                <BuyActions units={item.availableStock} action={ACTION} />
+                <BuyActions item={item} action={ACTION} />
                 <BuyNotes
                   promises={
                     <li>
@@ -116,7 +116,7 @@ export function ItemDetail({
         </div>
         <MoreItems {...more} />
       </div>
-      <BuyBar units={item.availableStock} action={ACTION} note={<span>Total</span>} />
+      <BuyBar item={item} action={ACTION} note={<span>Total</span>} />
     </QuantityProvider>
   )
 }

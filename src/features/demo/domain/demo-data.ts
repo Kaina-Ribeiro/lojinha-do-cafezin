@@ -434,7 +434,8 @@ export const demoKit: DemoKit = {
 
 /**
  * The single `settings` row: the defaults agreed with the client (decisions 31 to 37 and 48 to
- * 50). The WhatsApp and Discord links and the legal texts have not arrived: they stay empty.
+ * 50). The WhatsApp and Discord links and the legal texts have not arrived: they stay empty. The terms
+ * have a version, though, so that purchases work in local and itodev: without one nobody can buy.
  */
 export const demoSettings = {
   deliveryTimeText:
@@ -450,6 +451,7 @@ export const demoSettings = {
   legalTaxId: '50.154.862/0001-47',
   legalCity: 'Rio de Janeiro',
   legalEmail: 'equipe@lojinhadocafezin.com.br',
+  termsVersion: 1,
 } as const
 
 /** Throws unless demo data may be written here: never in production. */

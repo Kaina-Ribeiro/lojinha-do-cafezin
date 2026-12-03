@@ -39,8 +39,8 @@
 | 2 | 2.3 Papéis e acesso (`requireRole`, `features/auth/domain/access.ts`), testes da matriz "Quem vê o quê" | ✅ |
 | 3 | 3.1 Checklist do Gabriel: termos do Mercado Pago lidos e conta sandbox | ⏳ |
 | 3 | 3.2 Tabela `orders`, estados e `transitionOrder` | ✅ |
-| 3 | 3.3 Checkout (nick 2×, nível 20, termos, quantidade) e reserva de estoque | ⏳ |
-| 3 | 3.4 Pix do Mercado Pago, tela do Pix, webhook idempotente, expiração | ⏳ |
+| 3 | 3.3 Checkout (nick 2×, nível 20, termos, quantidade), reserva de estoque e expiração que devolve o estoque | ✅ |
+| 3 | 3.4 Pix do Mercado Pago, resto da tela do Pix, webhook idempotente, `/api/cron` | ⏳ |
 | 4 | 4.1 Tabela `messages`, API do chat e mensagens de sistema | ⏳ |
 | 4 | 4.2 Tela do Pedido com chat e "Confirmar que recebi"; Minhas compras | ⏳ |
 | 4 | 4.3 Painel da vendedora e da dona (um painel só) | ⏳ |
@@ -129,8 +129,8 @@ Os nomes que as outras fases usam são estes (em inglês, decisão 28); não mud
 | `src/features/auth/server/session.ts` | `getCurrentUser(): Promise<User \| null>` · `requireRole(user: User \| null, roles: readonly Role[]): User` (lança `AccessError` 401/403) · `answerAccessError(error, path): never` (a resposta de uma página ou ação: 401 vai para o login e volta, 403 vira a página 404) | sessão do comprador, da vendedora e da dona (Better Auth por baixo) |
 | `src/features/auth/domain/access.ts` | `isOwner(user)`, `isSellerOfItem(user, item)`, `isSellerOfOrder(user, order)`, `isBuyerOfOrder(user, order)`, `canSeeOrder`, `canSeeBuyerEmail`, `canEditItem`, `canEditNick`, `canMarkShipped`, `canMarkDelivered`, `canReviewOrder` e as listas `rolesThat` | funções puras de acesso, usadas por toda rota e ação do servidor |
 | `src/features/media/server/images.ts` | `saveImage(file): Promise<{ key, width, height }>` · `imageUrl(key, size)` | envia para o armazenamento S3 e gera as miniaturas com sharp |
-| `src/features/orders/domain/order-status.ts` · `src/features/orders/server/transition.ts` | `type OrderStatus = 'awaiting_payment' \| 'paid' \| 'paid_out_of_stock' \| 'shipped' \| 'delivered' \| 'expired' \| 'cancelled'` · `transitionOrder(orderId: number, from: OrderStatus, to: OrderStatus, extra?: OrderChanges): Promise<boolean>` (UPDATE condicional; `true` se mudou; `extra` são só as colunas do pagamento e as datas; grava a data do passo; a mensagem de sistema entra na 4.1, com a tabela `messages`) | base de `order-moves.ts` da Checkpoint Geek |
-| `src/features/catalog/server/stock.ts` | `reserveStock(itemId: number, qty: number): Promise<boolean>` · `releaseStock(itemId: number, qty: number): Promise<void>` | UPDATE `stock = stock - qty WHERE stock >= qty`; base de `stock.ts` |
+| `src/features/orders/domain/order-status.ts` · `src/features/orders/server/transition.ts` | `type OrderStatus = 'awaiting_payment' \| 'paid' \| 'paid_out_of_stock' \| 'shipped' \| 'delivered' \| 'expired' \| 'cancelled'` · `transitionOrder(orderId: number, from: OrderStatus, to: OrderStatus, extra?: OrderChanges, tx?: Transaction): Promise<boolean>` (UPDATE condicional; `true` se mudou; `extra` são só as colunas do pagamento e as datas; grava a data do passo; a mensagem de sistema entra na 4.1, com a tabela `messages`) | base de `order-moves.ts` da Checkpoint Geek |
+| `src/features/catalog/server/stock.ts` | `reserveStock(tx: Transaction, itemIds: readonly number[], quantity: number): Promise<boolean>` · `releaseStock(tx, itemIds, quantity): Promise<void>` | UPDATE `stock = stock - quantity WHERE stock >= quantity`, tudo ou nada na lista (`orders.stockItemIds`), com as linhas travadas na ordem do id; sempre dentro da transação de quem chama |
 | `src/features/payments/server/index.ts` | `createPixCharge(order): Promise<{ provider, providerPaymentId, qrCode, copyPasteCode, expiresAt }>` · `fetchPayment(providerPaymentId)` | a peça trocável do Pix (decisão 23). A única implementação na v1 é `features/payments/server/mercadopago.ts`, portada da Checkpoint Geek |
 | `src/features/notifications/server/notify-seller.ts` | `notifySeller(order): Promise<void>` | manda a mensagem no Discord da Neru (`DISCORD_WEBHOOK_PEDIDOS`); uma falha aqui nunca desfaz o pagamento |
 | `src/app/api/orders/[number]/messages/route.ts` | `GET ?after=<ISO>` → mensagens novas · `POST { text }` | o chat consulta a cada 4 s com a página aberta |
@@ -221,7 +221,7 @@ Os nomes que as outras fases usam são estes (em inglês, decisão 28); não mud
 - **Teste:** uma linha de "Quem vê o quê" por teste (visitante não cria pedido; comprador não lê pedido de outro; vendedora não vê `settings`).
 - **Feito na 2.3:** as regras e o teste de cada linha (`src/features/auth/server/access-matrix.test.ts`). O que ainda não existe é testado só como regra; quem liga cada regra à tela ou à ação:
   - `rolesThat.createOrders`: 3.3 (checkout);
-  - `canSeeOrder`: 3.4 (tela do Pix), 4.1 (ler e escrever no chat) e 4.2 (tela do pedido, Minhas compras);
+  - `canSeeOrder`: 3.3 (tela do Pix), 4.1 (ler e escrever no chat) e 4.2 (tela do pedido, Minhas compras);
   - `canEditNick`: a primeira tela que deixar corrigir o nick (como a loja corrige está em "A confirmar" no dia 0);
   - `canMarkDelivered`: 4.2 ("Confirmar que recebi") e 4.3 (a dona, como suporte);
   - `rolesThat.usePanel`, `rolesThat.manageStore`, `canEditItem`, `canMarkShipped`, `canSeeBuyerEmail` e `isOwner` (cancelar, reembolsar, desativar usuário): 4.3 (painel). ⚠️ `users` ainda não tem uma coluna de "desativado": a 4.3 cria e `getCurrentUser()` passa a recusar a conta desativada;
@@ -244,7 +244,7 @@ Os nomes que as outras fases usam são estes (em inglês, decisão 28); não mud
 - **Teste:** cada transição válida muda; cada transição inválida devolve `false` sem mudar.
 - **Feito na 3.2**, o que as próximas tarefas precisam saber:
   - `orders.stockItemIds` guarda de quais itens o pedido tirou estoque (o próprio item, ou as peças do kit naquele dia). A 3.3 preenche e reserva por essa lista, e copia a vendedora, o servidor do jogo, o nome, o preço e a imagem da linha do item lida na mesma transação (o banco não confere essas cópias); a 3.4 devolve por ela, nunca por `kit_pieces`;
-  - ⚠️ estoque e estado mudam juntos: na 3.4, `transitionOrder` precisa rodar na mesma transação de `reserveStock` / `releaseStock` (hoje usa a conexão `db`; receber a transação é um parâmetro a mais, que entra com o primeiro uso);
+  - ⚠️ estoque e estado mudam juntos: `transitionOrder` roda na mesma transação de `reserveStock` / `releaseStock` (o parâmetro `tx` entrou na 3.3);
   - `paid_out_of_stock` → `cancelled` não está no diagrama do dia 0 e foi incluída [proposta]: é como a dona fecha o pedido depois de reembolsar;
   - as vendas da semana e o ranking de verdade (decisões 40 e 52) não entraram: precisam de pedidos pagos (3.4) e das regras que estão em "A confirmar" no dia 0.
 
@@ -253,14 +253,22 @@ Os nomes que as outras fases usam são estes (em inglês, decisão 28); não mud
 - reserva o estoque e cria o pedido `awaiting_payment` na mesma transação; num kit, a reserva baixa o estoque de cada peça e a devolução repõe cada uma (decisão 45);
 - guarda o último nick do comprador naquele servidor do jogo (`last_nicks`) e preenche o campo com ele na próxima compra no mesmo servidor.
 - **Testes:** `nicks`, `reserva concorrente` (2 pedidos paralelos para estoque 1: um sucesso, um "Esse item acabou de esgotar"), `reserva de kit` (um kit e uma peça solta dele em paralelo, com estoque 1: só um passa) e `valor mínimo`.
+- **Veio da 3.4:** a expiração. `expireOrders()` (`features/orders/server/expire.ts`) roda ao subir o servidor e a cada 60 s, e devolve o estoque uma vez só, mesmo com várias cópias do app. Teste `expira e devolve estoque uma vez`.
+- **Feito na 3.3**, o que a 3.4 precisa saber:
+  - a tela `/pedido/[numero]/pix` já existe com o que não depende da cobrança: passos, "Aguardando pagamento", valor, contagem, resumo e "O prazo para pagar acabou". Faltam o QR Code, o "Copiar código", a lista "como pagar", a consulta a cada 4 s, "Pix aprovado" e "Gerar novo Pix". Um pedido em outro estado responde 404 nessa rota até lá;
+  - a cobrança é criada depois que `createOrder()` devolve o número, fora da transação do estoque;
+  - pagamento tardio (`expired` → `paid`): na mesma transação, `transitionOrder(id, 'expired', 'paid', pagamento, tx)` e, se devolveu `true`, `reserveStock(tx, order.stockItemIds, order.quantity)`; sem estoque, desfaz e grava `paid_out_of_stock`;
+  - `/api/cron` só precisa chamar `expireOrders()`;
+  - ⚠️ "Gerar novo Pix" de um pedido vencido não tem seta no diagrama (`expired` → `awaiting_payment`): decidir se é um pedido novo.
+- **Propostas da 3.3 a confirmar com o Gabriel:** no máximo 3 pedidos aguardando o Pix por conta; 15 tentativas de compra a cada 10 minutos por conta; as frases que não estavam no protótipo ("Não há mais essa quantidade em estoque.", "O pedido mínimo é R$ 5,00.", "Você já tem 3 pedidos aguardando o Pix. Pague um deles ou espere o prazo acabar.", "A loja ainda não está recebendo pedidos.", "Não deu para enviar. Confira a internet e tente de novo."); a conta da vendedora vê o botão de comprar, mas o checkout responde 404 para ela.
 
 **3.4 Pix** (pranchetas `Pix` e `PixCelular`, rota `/pedido/[numero]/pix`):
 - QR Code e copia e cola com "Copiar código";
 - contagem até `expiresAt` (15 minutos, decisão 33), com a página consultando o status a cada 4 s. ⚠️ O Mercado Pago só aceita vencimento de 30 minutos ou mais: a cobrança é criada com 30 e o pedido expira no site em 15. Decidir com o Gabriel se a expiração também cancela a cobrança no provedor;
 - `features/payments/server/index.ts` com `createPixCharge` e `fetchPayment`, e `features/payments/server/mercadopago.ts` como única implementação (portada da Checkpoint Geek). Nenhum outro arquivo fala com o Mercado Pago, fora a rota do webhook;
 - webhook `/api/webhooks/mercadopago` com assinatura conferida, que busca o pagamento pelo `fetchPayment` (nunca confia só no corpo) e chama `transitionOrder`;
-- expiração pela rotina interna (60 s, em `instrumentation.ts`) e por `/api/cron`.
-- **Testes:** `webhook idempotente`, `pagamento tardio` e `expira e devolve estoque uma vez`.
+- `/api/cron`, que chama a mesma expiração da rotina interna (feita na 3.3).
+- **Testes:** `webhook idempotente` e `pagamento tardio`.
 
 ## Fase 4 · Pedido com chat e painel
 **Pronto quando:**

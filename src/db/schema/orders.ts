@@ -12,6 +12,7 @@ import {
   text,
   timestamp,
   unique,
+  uuid,
 } from 'drizzle-orm/pg-core'
 import { timestamps } from './columns'
 import { gameServers } from './game-servers'
@@ -87,9 +88,21 @@ export const orders = pgTable(
     paidAt: timestamp({ withTimezone: true }),
     shippedAt: timestamp({ withTimezone: true }),
     deliveredAt: timestamp({ withTimezone: true }),
+    /**
+     * Made up by the checkout page each time it is drawn. Together with what was asked for, it tells a
+     * form sent twice (one order) from a second purchase (another order).
+     */
+    checkoutKey: uuid().notNull().defaultRandom(),
     ...timestamps,
   },
   (table) => [
+    unique('orders_checkout_unique').on(
+      table.buyerId,
+      table.checkoutKey,
+      table.itemId,
+      table.quantity,
+      table.nick,
+    ),
     // One payment pays one order. Orders without a charge (both columns empty) never collide.
     unique('orders_provider_payment_unique').on(table.provider, table.providerPaymentId),
     // "Minhas compras" and the seller's panel, newest first.

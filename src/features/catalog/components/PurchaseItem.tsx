@@ -8,7 +8,9 @@ import type { ItemPage } from '../server/item-page'
 export function PurchaseItem({
   item,
 }: {
-  item: Pick<ItemPage, 'name' | 'quality' | 'level' | 'sellerName' | 'image'>
+  item: Pick<ItemPage, 'name' | 'quality' | 'level' | 'sellerName'> & {
+    image: { thumb: string } | null
+  }
 }) {
   return (
     <div className={`fl-item ${qualityClass(item.quality)}`}>

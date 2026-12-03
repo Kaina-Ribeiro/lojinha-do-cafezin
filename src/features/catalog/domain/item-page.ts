@@ -10,10 +10,12 @@ export function itemHref(item: {
   return item.kind === 'kit' ? `/kit/${item.slug}` : `/item/${item.slug}`
 }
 
-/** The item or kit whose page `path` is, or null for any other page. */
-export function itemOfPath(path: string): { kind: 'item' | 'kit'; slug: string } | null {
-  const match = /^\/(item|kit)\/([^/?#]+)(?:[?#]|$)/.exec(path)
-  return match ? { kind: match[1] as 'item' | 'kit', slug: match[2]! } : null
+/** The item or kit whose page or checkout `path` is, or null for any other page. */
+export function itemOfPath(path: string): { kind: 'item' | 'kit' | 'any'; slug: string } | null {
+  const match = /^\/(item|kit|comprar)\/([^/?#]+)(?:[?#]|$)/.exec(path)
+  if (!match) return null
+  const kind = match[1] as 'item' | 'kit' | 'comprar'
+  return { kind: kind === 'comprar' ? 'any' : kind, slug: match[2]! }
 }
 
 /** "1 unidade", "1 pacote com 1.000", "1 kit": what one unit is, in the order summary. */
