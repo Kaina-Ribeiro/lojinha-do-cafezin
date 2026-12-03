@@ -2,6 +2,7 @@
 // phone, the tablets and a small laptop. The site cuts what goes past its side (`overflow: clip`), so
 // "no sideways scroll" does not see it: here the boxes themselves are measured.
 import { expect, test, type Page } from '@playwright/test'
+import { openPanel } from './open-panel'
 
 const WIDTHS = [320, 390, 431, 600, 700, 768, 820, 900, 1000, 1024, 1100, 1199, 1280, 1920]
 
@@ -64,9 +65,45 @@ for (const [path, grid] of [
     })
   })
 
-for (const path of ['/', '/itens', '/kit/kit-bakufu-feminino-completo'])
-  test(`nothing lies over a link or a button of ${path}`, async ({ page }) => {
+test('what the panel says stays inside its box at every width', async ({ page }) => {
+  await openPanel(page)
+  const order = await page.getByRole('link', { name: 'Abrir o chat' }).getAttribute('href')
+  for (const path of ['/painel', '/painel?ver=enviados', '/painel?ver=todos', order!])
     await atEachWidth(page, path, async (width) => {
+      const out = await page
+        .locator('.pn-letter, .pn-next, .pn-own, .pn-tabs, .pn-hd .it-hd-in, .pn-stamp')
+        .filter({ visible: true })
+        .evaluateAll((boxes) =>
+          boxes.flatMap((box) => {
+            const side = box.getBoundingClientRect()
+            return [...box.querySelectorAll('p, strong, b, span, a, button, dd')]
+              .filter((part) => !part.closest('.sr-only, .pn-hd .fl-acc-n, .pn-copy span'))
+              .filter((part) => {
+                const { width, left, right } = part.getBoundingClientRect()
+                return width > 1 && (left < side.left - 1 || right > side.right + 1)
+              })
+              .map((part) => `${box.className}: ${part.textContent.slice(0, 40)}`)
+          }),
+        )
+      expect(out, `${path} at ${width} px`).toEqual([])
+    })
+})
+
+for (const path of [
+  '/',
+  '/itens',
+  '/kit/kit-bakufu-feminino-completo',
+  '/painel',
+  '/painel?ver=todos',
+  '/painel/pedido',
+])
+  test(`nothing lies over a link or a button of ${path}`, async ({ page }) => {
+    if (path.startsWith('/painel')) await openPanel(page)
+    if (path === '/painel/pedido') {
+      await page.getByRole('link', { name: 'Abrir o chat' }).click()
+      await expect(page).toHaveURL(/\/painel\/pedido\/\d+$/)
+    }
+    await atEachWidth(page, path === '/painel/pedido' ? page.url() : path, async (width) => {
       const covered = await page.locator('main :is(a, button):visible').evaluateAll((controls) =>
         controls
           .filter((control) => {

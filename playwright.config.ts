@@ -4,7 +4,8 @@
 // build and database runs in demo mode, for the demo login (e2e/login.spec.ts). The order pages
 // (e2e/order.spec.ts) and the purchases (e2e/checkout.spec.ts) write orders and stock, so they run last,
 // one width after the other. `iphone` and `android` are real phones (touch, size, and WebKit for the
-// iPhone): they repeat only the focus rings (e2e/focus.spec.ts) and the way to the Pix (e2e/phone.spec.ts).
+// iPhone): they repeat only the focus rings (e2e/focus.spec.ts), the way to the Pix (e2e/phone.spec.ts) and
+// the panel (e2e/panel.spec.ts), which its people use on the phone.
 import { defineConfig, devices } from '@playwright/test'
 
 const port = 3100
@@ -38,7 +39,8 @@ const focusRings = /focus\.spec\.ts/
 const onPhones = /phone\.spec\.ts/
 const orderPages = /order\.spec\.ts/
 const purchases = /checkout\.spec\.ts/
-const inTurn = [orderPages, purchases, onPhones]
+const panel = /panel\.spec\.ts/
+const inTurn = [orderPages, purchases, onPhones, panel]
 
 export default defineConfig({
   testDir: 'e2e',
@@ -89,6 +91,9 @@ export default defineConfig({
       dependencies: ['phone-iphone'],
       use: android,
     },
+    { name: 'panel-desktop', testMatch: panel, dependencies: ['phone-android'], use: desktop },
+    { name: 'panel-iphone', testMatch: panel, dependencies: ['panel-desktop'], use: iphone },
+    { name: 'panel-android', testMatch: panel, dependencies: ['panel-iphone'], use: android },
   ],
   // Started one after the other: the second one uses the first one's build and migrated database.
   webServer: [

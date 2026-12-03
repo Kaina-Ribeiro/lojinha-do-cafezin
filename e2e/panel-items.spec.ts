@@ -19,7 +19,7 @@ test('the seller sends a photo of 11 MB, and the shop serves it', async ({ page 
   await page.getByLabel('E-mail').fill('neru@lojinha.test')
   await page.getByLabel('Senha').fill('cafezin-e2e')
   await page.getByRole('button', { name: 'Entrar com a conta de teste' }).click()
-  await expect(page).toHaveURL('/')
+  await expect(page).toHaveURL('/painel')
 
   // Noise does not compress, so the file is as large as a photo straight from a camera.
   const noise = { type: 'gaussian', mean: 128, sigma: 60 } as const
