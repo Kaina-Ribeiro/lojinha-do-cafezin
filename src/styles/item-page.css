@@ -43,7 +43,14 @@
   font-weight: 700;
   display: inline-flex;
   align-items: center;
+  position: relative;
   min-height: 32px;
+}
+/* 44px to the finger */
+.it-crumb a::after {
+  content: '';
+  position: absolute;
+  inset: -6px;
 }
 .it-layout {
   display: grid;
@@ -330,9 +337,11 @@
   position: absolute;
   inset: -12px -8px -11px;
 }
-.it-rline:hover {
-  text-decoration: underline;
-  text-underline-offset: 3px;
+@media (hover: hover) {
+  .it-rline:hover {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
 }
 .it-qrow {
   display: flex;
@@ -382,9 +391,11 @@
     background-color 0.15s ease,
     color 0.15s ease;
 }
-.it-qty button:hover:not(:disabled) {
-  background: var(--violet-tint);
-  color: var(--violet-deep);
+@media (hover: hover) {
+  .it-qty button:hover:not(:disabled) {
+    background: var(--violet-tint);
+    color: var(--violet-deep);
+  }
 }
 .it-qty button:disabled {
   color: var(--ink-3);
@@ -646,9 +657,11 @@
   height: 44px;
   font-size: 15px;
 }
-.it-sgo:hover {
-  border-color: var(--line-hover);
-  background: var(--surface-button-hover);
+@media (hover: hover) {
+  .it-sgo:hover {
+    border-color: var(--line-hover);
+    background: var(--surface-button-hover);
+  }
 }
 .it-trust {
   list-style: none;

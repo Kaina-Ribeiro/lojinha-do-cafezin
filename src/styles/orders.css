@@ -191,11 +191,13 @@
   text-decoration: none;
   white-space: nowrap;
 }
-.pd-btn:hover {
-  background: var(--violet-deep);
-}
-[data-theme='dark'] .pd-btn:hover {
-  background: #dcd3ff;
+@media (hover: hover) {
+  .pd-btn:hover {
+    background: var(--violet-deep);
+  }
+  [data-theme='dark'] .pd-btn:hover {
+    background: #dcd3ff;
+  }
 }
 .pd-okd {
   display: inline-flex;
@@ -470,8 +472,10 @@
   cursor: pointer;
   transition: background-color 0.15s ease;
 }
-.pd-send:hover {
-  background: var(--violet-deep);
+@media (hover: hover) {
+  .pd-send:hover {
+    background: var(--violet-deep);
+  }
 }
 .pd-send:disabled {
   background: var(--violet-tint);
@@ -689,8 +693,10 @@
   color: var(--ink);
   transition: background-color 0.15s ease;
 }
-.mc-row:hover {
-  background: var(--surface-hover);
+@media (hover: hover) {
+  .mc-row:hover {
+    background: var(--surface-hover);
+  }
 }
 .mc-row:focus-visible {
   outline: 3px solid var(--focus);
@@ -719,8 +725,10 @@
   letter-spacing: -0.01em;
   color: var(--ink);
 }
-.mc-row:hover .mc-name {
-  color: var(--violet);
+@media (hover: hover) {
+  .mc-row:hover .mc-name {
+    color: var(--violet);
+  }
 }
 .mc-sub {
   font-size: 14px;
@@ -743,8 +751,10 @@
   display: inline-flex;
   color: var(--ink-3);
 }
-.mc-row:hover .mc-go {
-  color: var(--violet);
+@media (hover: hover) {
+  .mc-row:hover .mc-go {
+    color: var(--violet);
+  }
 }
 .mc-k {
   position: absolute;
@@ -1069,8 +1079,10 @@
   text-underline-offset: 3px;
   cursor: pointer;
 }
-.pd-fail button:hover {
-  background: var(--violet-tint);
+@media (hover: hover) {
+  .pd-fail button:hover {
+    background: var(--violet-tint);
+  }
 }
 .pd-fail button:focus-visible {
   outline: 3px solid var(--focus);
@@ -1171,15 +1183,19 @@
   cursor: pointer;
   transition: background-color 0.15s ease;
 }
-.pd-draft button:hover {
-  background: var(--orange-tint-strong);
+@media (hover: hover) {
+  .pd-draft button:hover {
+    background: var(--orange-tint-strong);
+  }
 }
 .pd-attach {
   margin: 0 -4px 0 -6px;
   color: var(--violet);
 }
-.pd-attach:hover {
-  background: var(--violet-tint);
+@media (hover: hover) {
+  .pd-attach:hover {
+    background: var(--violet-tint);
+  }
 }
 .pd-draft button:focus-visible,
 .pd-attach:focus-visible {
@@ -1269,8 +1285,10 @@ html:has(.pd-view[open]) {
   justify-content: center;
   cursor: pointer;
 }
-.pd-view-hd button:hover {
-  background: var(--night-line);
+@media (hover: hover) {
+  .pd-view-hd button:hover {
+    background: var(--night-line);
+  }
 }
 .pd-view button:focus-visible {
   outline: 3px solid var(--focus);

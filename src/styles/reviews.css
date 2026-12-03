@@ -132,8 +132,10 @@
   color: var(--violet);
   cursor: pointer;
 }
-.it-rmore:hover {
-  color: var(--violet-deep);
+@media (hover: hover) {
+  .it-rmore:hover {
+    color: var(--violet-deep);
+  }
 }
 
 /* the order's page */
@@ -153,8 +155,10 @@
   text-decoration: underline;
   text-underline-offset: 3px;
 }
-.pd-rlink:hover {
-  color: var(--violet-deep);
+@media (hover: hover) {
+  .pd-rlink:hover {
+    color: var(--violet-deep);
+  }
 }
 /* A line of its own inside pd-done-row, whose gap is 8px of the artboard's 14. */
 .pd-rwrap {
@@ -208,7 +212,8 @@
   position: relative;
   display: flex;
   align-items: center;
-  margin-left: -6px;
+  /* The first star, not its empty square, lines up with the text. */
+  margin-left: -10px;
 }
 .pd-star {
   position: relative;
@@ -277,8 +282,10 @@
   color: var(--ink-3);
   opacity: 1;
 }
-.pd-rta:hover {
-  border-color: var(--line-hover);
+@media (hover: hover) {
+  .pd-rta:hover {
+    border-color: var(--line-hover);
+  }
 }
 .pd-rta:focus {
   outline: none;
@@ -331,8 +338,10 @@
   font-weight: 700;
   text-underline-offset: 3px;
 }
-.pd-rthx a:hover {
-  color: var(--violet-deep);
+@media (hover: hover) {
+  .pd-rthx a:hover {
+    color: var(--violet-deep);
+  }
 }
 .pd-rdone .it-rev {
   padding: 12px 0 0;
@@ -361,6 +370,9 @@
   .pd-rate,
   .pd-rdone {
     padding: 14px;
+  }
+  .pd-stars {
+    margin-left: -12px;
   }
   .pd-star {
     width: 44px;

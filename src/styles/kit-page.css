@@ -6,6 +6,10 @@
   border-radius: 32px;
   isolation: isolate;
 }
+/* The home's window has a foot below its scene (kit.css); here the wood fills the whole frame. */
+.kwin.kt-stage {
+  padding-bottom: 0;
+}
 .kt-kitb {
   position: relative;
   height: 460px;

@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Star } from '@/lib/ui/Star'
 import { WarningIcon } from '@/lib/ui/icons'
+import { useAboveKeyboard } from '@/lib/ui/use-above-keyboard'
 import {
   cleanReview,
   isSameReview,
@@ -133,10 +134,12 @@ function ReviewForm({
   const [comment, setComment] = useState(review?.comment ?? '')
   const [problem, setProblem] = useState<string | null>(null)
   const [sending, setSending] = useState(false)
+  const form = useRef<HTMLFormElement>(null)
   const firstStar = useRef<HTMLInputElement>(null)
   const isLong = comment.length >= MAX_COMMENT_LENGTH - NEAR_THE_END
 
   useEffect(() => firstStar.current?.focus(), [])
+  useAboveKeyboard(form)
 
   async function send(text: ReviewText) {
     const response = await fetch(`/api/orders/${order}/review`, {
@@ -176,7 +179,7 @@ function ReviewForm({
 
   const missing = problem === NO_STARS
   return (
-    <form className="pd-rate" aria-labelledby="h-rate" onSubmit={submit} noValidate>
+    <form ref={form} className="pd-rate" aria-labelledby="h-rate" onSubmit={submit} noValidate>
       <p className="pd-rate-h" id="h-rate">
         {review ? 'Editar avaliação' : 'Avaliar o item'}
         <span>{itemName}</span>
