@@ -471,6 +471,11 @@ Two worktrees can run `pnpm test` at the same time on the same containers: the n
 database and bucket ends with `checkoutId` (`src/test/database.ts`), made from the folder of the
 checkout. `pnpm e2e` cannot: its database (`lojinha_e2e`) and its ports (3100 and 3101) are fixed.
 
+Tests empty tables with `emptyTables()` (`src/test/empty-tables.ts`, behind `resetCatalog()` and `resetAuth()`),
+never with `TRUNCATE`: it makes a new file per table and index each time, and the next `DROP DATABASE` on the
+server then waits over a minute for the disk. After it rows may come in any order, so a test that compares
+rows orders them.
+
 A test never ends with its own work still running: the next one empties the same tables and would
 deadlock with it. Races go through `race()` or `whileLocked()` (`src/test/race.ts`), which wait for every
 call also when they fail; nothing else opens a transaction with `pool.connect()` in a test.
