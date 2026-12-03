@@ -53,7 +53,10 @@ it('keeps the name, price, image and pieces of the purchase when the kit changes
   })
   const order = await createOrder(buyer.id, kit, { stockItemIds: [hat.id, weapon.id] })
 
-  await db.update(items).set({ name: 'Kit 2', imageKey: 'new', priceCents: 1 })
+  await db
+    .update(items)
+    .set({ name: 'Kit 2', imageKey: 'new', priceCents: 1 })
+    .where(eq(items.id, kit.id))
   await db.delete(kitPieces).where(eq(kitPieces.pieceId, weapon.id))
 
   const [row] = await db.select().from(orders).where(eq(orders.id, order.id))
@@ -77,6 +80,8 @@ describe('refuses', () => {
     ],
     ['an empty nick', { nick: '' }, 'orders_nick_trimmed'],
     ['a nick with spaces around it', { nick: ' Rafa_DD ' }, 'orders_nick_trimmed'],
+    ['a nick with a line break at the end', { nick: 'Rafa_DD\n' }, 'orders_nick_trimmed'],
+    ['a nick with a tab at the start', { nick: '\tRafa_DD' }, 'orders_nick_trimmed'],
     ['no item to take the stock from', { stockItemIds: [] }, 'orders_stock_item_ids'],
     ['a payment id without its provider', { provider: null }, 'orders_provider_payment_complete'],
     [

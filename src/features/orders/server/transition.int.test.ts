@@ -34,7 +34,7 @@ describe('every pair of states', () => {
     '%s -> %s returns false and changes nothing',
     async (from, to) => {
       const order = await newOrder(from)
-      expect(await transitionOrder(order.id, from, to, { nick: 'Other' })).toBe(false)
+      expect(await transitionOrder(order.id, from, to, { qrCode: 'other' })).toBe(false)
       expect(await read(order.id)).toEqual(order)
     },
   )
@@ -82,9 +82,13 @@ describe('extra columns', () => {
     expect(await read(order.id)).toMatchObject({ status: 'paid', ...extra })
   })
 
-  it('never choose the state', async () => {
+  it('never choose the state, nor what was bought, by whom and for how much', async () => {
     const order = await newOrder('paid')
     const sneaky = { status: 'delivered' } as object
+    // @ts-expect-error The stock to give back is fixed when the order is created.
+    void (() => transitionOrder(order.id, 'paid', 'cancelled', { stockItemIds: [1] }))
+    // @ts-expect-error So are the buyer and the money.
+    void (() => transitionOrder(order.id, 'paid', 'cancelled', { buyerId: 'x', totalCents: 1 }))
     expect(await transitionOrder(order.id, 'paid', 'shipped', sneaky)).toBe(true)
     expect((await read(order.id)).status).toBe('shipped')
   })
@@ -132,14 +136,19 @@ describe('two calls at the same time', () => {
     }
   }
 
-  it('paying and expiring: only one wins, and the order is in its state', async () => {
-    const { id } = await newOrder('awaiting_payment')
-    const [paid, expired] = await race(id, [
-      () => transitionOrder(id, 'awaiting_payment', 'paid'),
-      () => transitionOrder(id, 'awaiting_payment', 'expired'),
+  it.each([
+    ['the payment and the expiry', 'awaiting_payment', 'paid', 'expired'],
+    ['a late payment seen with and without stock', 'expired', 'paid', 'paid_out_of_stock'],
+    ['the shipping and the cancellation', 'paid', 'shipped', 'cancelled'],
+    ['the confirmation and the cancellation', 'shipped', 'delivered', 'cancelled'],
+  ] as const)('%s: only one wins, and the order is in its state', async (_name, from, a, b) => {
+    const { id } = await newOrder(from)
+    const won = await race(id, [
+      () => transitionOrder(id, from, a),
+      () => transitionOrder(id, from, b),
     ])
-    expect([paid, expired].filter(Boolean)).toHaveLength(1)
-    expect((await read(id)).status).toBe(paid ? 'paid' : 'expired')
+    expect(won.filter(Boolean)).toHaveLength(1)
+    expect((await read(id)).status).toBe(won[0] ? a : b)
   })
 
   it('the same step twice: it happens once', async () => {

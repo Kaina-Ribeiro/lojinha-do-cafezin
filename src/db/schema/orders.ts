@@ -105,7 +105,7 @@ export const orders = pgTable(
     check('orders_quantity_positive', sql`quantity > 0`),
     check('orders_item_price_cents_positive', sql`item_price_cents > 0`),
     check('orders_total_cents', sql`total_cents = item_price_cents::bigint * quantity`),
-    check('orders_nick_trimmed', sql`nick <> '' AND nick = btrim(nick)`),
+    check('orders_nick_trimmed', sql`nick <> '' AND nick !~ '^[[:space:]]|[[:space:]]$'`),
     check(
       'orders_stock_item_ids',
       sql`cardinality(stock_item_ids) > 0 AND array_position(stock_item_ids, NULL) IS NULL`,

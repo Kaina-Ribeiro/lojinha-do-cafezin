@@ -32,7 +32,7 @@ CREATE TABLE "orders" (
 	CONSTRAINT "orders_quantity_positive" CHECK (quantity > 0),
 	CONSTRAINT "orders_item_price_cents_positive" CHECK (item_price_cents > 0),
 	CONSTRAINT "orders_total_cents" CHECK (total_cents = item_price_cents::bigint * quantity),
-	CONSTRAINT "orders_nick_trimmed" CHECK (nick <> '' AND nick = btrim(nick)),
+	CONSTRAINT "orders_nick_trimmed" CHECK (nick <> '' AND nick !~ '^[[:space:]]|[[:space:]]$'),
 	CONSTRAINT "orders_stock_item_ids" CHECK (cardinality(stock_item_ids) > 0 AND array_position(stock_item_ids, NULL) IS NULL),
 	CONSTRAINT "orders_provider_payment_complete" CHECK ((provider IS NULL) = (provider_payment_id IS NULL)),
 	CONSTRAINT "orders_paid_at_matches_status" CHECK ((status IN ('awaiting_payment', 'expired')) = (paid_at IS NULL)),

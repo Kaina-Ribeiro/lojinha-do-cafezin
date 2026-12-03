@@ -10,8 +10,22 @@ import { canMove, type OrderStatus } from '../domain/order-status'
 /** A whole row of `orders`. Never send it to the browser: select the columns a page needs. */
 export type Order = typeof orders.$inferSelect
 
-/** What may be written together with a move: anything but the order's identity and its state. */
-export type OrderChanges = Partial<Omit<Order, 'id' | 'number' | 'status'>>
+/**
+ * What may be written together with a move: the payment and the dates. Who bought what, for how much
+ * and from which stock is fixed when the order is created.
+ */
+export type OrderChanges = Partial<
+  Pick<
+    Order,
+    | 'provider'
+    | 'providerPaymentId'
+    | 'qrCode'
+    | 'copyPasteCode'
+    | 'paidAt'
+    | 'shippedAt'
+    | 'deliveredAt'
+  >
+>
 
 /** The date each move writes, unless the caller gives a better one (when the Pix was paid). */
 function stepDates(to: OrderStatus, extra: OrderChanges): OrderChanges {

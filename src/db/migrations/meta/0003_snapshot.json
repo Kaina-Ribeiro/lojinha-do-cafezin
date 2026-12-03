@@ -1,5 +1,5 @@
 {
-  "id": "2a4af7f5-2388-4161-b995-0e24188db6b2",
+  "id": "75974d12-1fbf-4b9e-b104-ae671ec41e0b",
   "prevId": "9d87909a-adef-466e-bafc-1355e9e3a401",
   "version": "7",
   "dialect": "postgresql",
@@ -997,7 +997,7 @@
         },
         "orders_nick_trimmed": {
           "name": "orders_nick_trimmed",
-          "value": "nick <> '' AND nick = btrim(nick)"
+          "value": "nick <> '' AND nick !~ '^[[:space:]]|[[:space:]]$'"
         },
         "orders_stock_item_ids": {
           "name": "orders_stock_item_ids",
