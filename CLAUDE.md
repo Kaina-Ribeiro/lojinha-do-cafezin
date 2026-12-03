@@ -43,6 +43,9 @@ Rules for AI coding sessions in this repository. Details: [README.md](README.md)
 - Styles: global CSS in `src/styles/` with the prototype's class names; `tokens.css` is generated
   by `pnpm tokens` from `prototipo/design-system/tokens.json` (never edit it by hand). Header,
   footer and theme button live in `src/features/shell/`; store values come from `getSettings()`.
+- Legal pages: Markdown of `settings` (`termsText`, `refundText`, `privacyText`), drawn only through
+  `parseLegalText()` (`src/features/legal/domain/legal-text.ts`), never as HTML. Paths and titles:
+  `legalPages` (`domain/legal-pages.ts`).
 - Demo data: the typed lists in `src/features/demo/domain/demo-data.ts`, written by `pnpm seed`
   (upserts, safe to run again, refused when `APP_ENV=production`). Tests reuse the same lists.
 

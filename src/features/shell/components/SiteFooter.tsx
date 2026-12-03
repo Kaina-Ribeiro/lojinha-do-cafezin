@@ -2,9 +2,10 @@
 // Discord links come from the `settings` row (passed in by the root layout): an empty value is
 // not rendered, so the footer never shows a placeholder in brackets.
 //
-// Links whose page does not exist yet (the legal pages, the two "Segurança" lines, which point at
-// "#" in the artboards) are <a> without href: same look, not focusable, no destination yet.
+// The two "Segurança" lines, which point at "#" in the artboards, are <a> without href: same look, not
+// focusable, no destination yet.
 import Link from 'next/link'
+import { legalPages } from '@/features/legal/domain/legal-pages'
 import { copyrightYear, legalLine, safeExternalUrl, type LegalValues } from '../domain/footer'
 import { BrandMark } from './icons'
 
@@ -78,9 +79,11 @@ export function SiteFooter({ settings }: { settings: FooterSettings | null }) {
           {legal ? <span>{legal}</span> : null}
         </div>
         <div className="it-ft-links">
-          <a className="lnk">Termos de compra</a>
-          <a className="lnk">Política de reembolso</a>
-          <a className="lnk">Privacidade</a>
+          {Object.values(legalPages).map(({ path, title }) => (
+            <Link key={path} href={path} className="lnk">
+              {title}
+            </Link>
+          ))}
         </div>
       </div>
     </footer>

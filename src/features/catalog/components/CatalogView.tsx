@@ -1,5 +1,6 @@
 // The catalog page (Catalogo.dc.html from 600 px, CatalogoCelular.dc.html below; catalog.css).
 import Link from 'next/link'
+import { CrumbArrow } from '@/lib/ui/icons'
 import { LeatherFrame } from '@/lib/ui/LeatherFrame'
 import { countLabel } from '../domain/card'
 import type { CatalogFilters } from '../domain/filters'
@@ -13,7 +14,6 @@ import {
   CatalogReset,
   CatalogSearch,
 } from './CatalogControls'
-import { CrumbArrow } from './icons'
 import { ItemCard } from './ItemCard'
 
 /** The catalog with the list the server read for `filters`. */

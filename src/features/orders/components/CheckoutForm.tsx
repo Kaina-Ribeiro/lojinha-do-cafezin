@@ -3,6 +3,7 @@
 // person corrects after the first try (script of Checkout.dc.html); the server checks it all again.
 import { startTransition, useActionState, useState, type FormEvent, type ReactNode } from 'react'
 import { stockLine } from '@/features/catalog/domain/card'
+import { legalPages } from '@/features/legal/domain/legal-pages'
 import { formatBRL } from '@/lib/money'
 import { CheckIcon, InfoIcon } from '@/lib/ui/icons'
 import { Price } from '@/lib/ui/Price'
@@ -213,14 +214,19 @@ export function CheckoutForm({
             <span className="co-box" aria-hidden="true">
               <CheckIcon size={16} width={2.6} />
             </span>
-            {/* The pages of both links arrive in task 5.2. */}
+            {/* In a new tab: leaving the page would lose what was typed. */}
             <span className="co-ct">
               <strong>
-                Li e aceito os <a className="co-lnk">Termos de compra</a>
+                Li e aceito os{' '}
+                <a className="co-lnk" href={legalPages.terms.path} target="_blank">
+                  Termos de compra
+                </a>
               </strong>
               <span>
                 Itens consumíveis não têm reembolso depois de entregues.{' '}
-                <a className="co-lnk">Política de reembolso</a>
+                <a className="co-lnk" href={legalPages.refund.path} target="_blank">
+                  Política de reembolso
+                </a>
               </span>
             </span>
           </label>
