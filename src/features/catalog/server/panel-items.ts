@@ -30,6 +30,8 @@ export type PanelItem = {
   /** The item's stock, or for a kit what its pieces allow. It may be 0 here. */
   availableStock: number
   active: boolean
+  /** Its place in the owner's best sellers (`rankingOf`). */
+  rankingPosition: number | null
   image: CatalogImage | null
 }
 
@@ -70,6 +72,7 @@ const columns = {
   priceCents: items.priceCents,
   availableStock: availableStockSql,
   active: items.active,
+  rankingPosition: items.rankingPosition,
   imageKey: items.imageKey,
 }
 

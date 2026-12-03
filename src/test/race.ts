@@ -64,8 +64,8 @@ export async function whileLocked<T>(
 
 /** Locks the rows of `table` with these ids, and lets the calls race for them. */
 export function race<T>(
-  table: 'orders' | 'items',
-  ids: number[],
+  table: 'orders' | 'items' | 'users' | 'settings' | 'game_servers',
+  ids: readonly (number | string)[],
   calls: (() => Promise<T>)[],
 ): Promise<T[]> {
   return whileLocked(

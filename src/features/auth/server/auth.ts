@@ -4,12 +4,14 @@ import 'server-only'
 // accounts' password. Sessions live in Postgres; the browser gets one signed httpOnly cookie.
 // Only the files of this folder use `auth`: the rest of the code calls ./session.ts and ./actions.ts.
 import { drizzleAdapter } from 'better-auth/adapters/drizzle'
+import { APIError } from 'better-auth/api'
 import { betterAuth } from 'better-auth/minimal'
 import { nextCookies } from 'better-auth/next-js'
 import { db } from '@/db/client'
 import { accounts, sessions, users, verifications } from '@/db/schema'
 import { env, type ProviderKeys } from '@/lib/env'
 import { loginEmail } from '../domain/profile'
+import type { LoginError } from '../domain/return-path'
 
 /** What changes between stages, taken from `env` (and replaced by the tests). */
 export type AuthConfig = {
@@ -46,6 +48,7 @@ export function createAuth(config: AuthConfig) {
         // `input: false`: never read from a request or a provider profile. The database default
         // makes a new account a buyer; only the seed (and later the owner's panel) changes it.
         role: { type: ['buyer', 'seller', 'owner'], required: false, input: false },
+        deactivatedAt: { type: 'date', required: false, input: false },
       },
     },
     session: {
@@ -103,8 +106,17 @@ export function createAuth(config: AuthConfig) {
       },
       session: {
         create: {
-          // The dia 0 lists what the store keeps of a person; IP address and browser are not in it.
-          before: async (session) => ({ data: { ...session, ipAddress: null, userAgent: null } }),
+          before: async (session, endpoint) => {
+            // Every login ends here, whatever the provider. Read through Better Auth, which may be inside a
+            // transaction of its own. The code goes to the login page.
+            const user = await endpoint?.context.internalAdapter.findUserById(session.userId)
+            if (user && 'deactivatedAt' in user && user.deactivatedAt) {
+              const code: LoginError = 'desativada'
+              throw new APIError('FORBIDDEN', { code, message: 'This account was deactivated.' })
+            }
+            // The dia 0 lists what the store keeps of a person; IP address and browser are not in it.
+            return { data: { ...session, ipAddress: null, userAgent: null } }
+          },
         },
       },
     },

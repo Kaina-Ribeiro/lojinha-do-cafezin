@@ -34,3 +34,18 @@ export function filterItems<Item extends Listed>(
     return words.every((word) => text.includes(word))
   })
 }
+
+/** How many places the best sellers of the home have. */
+export const MAX_RANKING = 8
+
+/** The owner's best sellers in their order, and the items on the shop that may join them. */
+export function rankingOf<Item extends { active: boolean; rankingPosition: number | null }>(
+  items: readonly Item[],
+): { ranked: Item[]; others: Item[] } {
+  return {
+    ranked: items
+      .filter((item) => item.rankingPosition !== null)
+      .sort((a, b) => a.rankingPosition! - b.rankingPosition!),
+    others: items.filter((item) => item.active && item.rankingPosition === null),
+  }
+}

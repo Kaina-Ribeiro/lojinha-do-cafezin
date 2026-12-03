@@ -3,7 +3,7 @@
 import type { Metadata, Route } from 'next'
 import { redirect } from 'next/navigation'
 import { LoginPage } from '@/features/auth/components/LoginPage'
-import { parseLoginError, safeReturnPath } from '@/features/auth/domain/return-path'
+import { loginErrorOf, safeReturnPath } from '@/features/auth/domain/return-path'
 import { configuredProviders } from '@/features/auth/server/provider-login'
 import { getCurrentUser } from '@/features/auth/server/session'
 import { PurchaseItem } from '@/features/catalog/components/PurchaseItem'
@@ -47,7 +47,7 @@ export default async function LoginRoute({ searchParams }: PageProps<'/entrar'>)
       providers={configuredProviders(env.auth)}
       demo={env.demoMode}
       returnPath={returnPath}
-      error={parseLoginError(erro ?? error)}
+      error={loginErrorOf({ erro, error })}
     />
   )
 }

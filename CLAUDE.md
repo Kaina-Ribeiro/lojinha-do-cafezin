@@ -55,6 +55,11 @@ Rules for AI coding sessions in this repository. Details: [README.md](README.md)
   screens: `panel-actions.ts`). A stock edit is never a plain value: the screen also sends the stock it was
   showing, and `stockAfter()` puts the difference on the stock of now. An item's `slug` never changes, and
   an item is hidden, never deleted.
+- People: a role, `users.deactivatedAt` and the seller profile of an account change only through
+  `src/features/auth/server/people.ts`, which keeps at least one owner.
+- The `settings` row: `saveStore()` (`src/features/settings/server/edit-settings.ts`) writes the store's data and
+  `publishText()` (`src/features/legal/server/publish-text.ts`) the legal texts, with version and date. The
+  owner's best sellers (`items.rankingPosition`): only `saveRanking()` (`src/features/catalog/server/ranking.ts`).
 - Images: only through `saveImage` / `imageUrl` (`src/features/media/server/images.ts`).
   Pages load them from this site (`/imagens/<id>/<size>.webp`), never from a storage URL.
 - Photos of the order chat are private: only `sendPhoto()` (`src/features/orders/server/messages.ts`) stores one, and

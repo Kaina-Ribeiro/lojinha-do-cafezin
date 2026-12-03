@@ -44,12 +44,19 @@ export function safeReturnPath(value: unknown): string {
 }
 
 /** Why a login did not happen; the login page turns each into a sentence. */
-export type LoginError = 'falhou' | 'limite' | 'senha'
+export type LoginError = 'falhou' | 'limite' | 'senha' | 'desativada'
 
-/** Reads `?erro=` of the login page; an unknown value (Better Auth's own codes) is "falhou". */
-export function parseLoginError(value: unknown): LoginError | null {
+const LOGIN_ERRORS: readonly unknown[] = ['limite', 'senha', 'desativada'] satisfies LoginError[]
+
+/**
+ * The error in the address of the login page: `?erro=` is the site's, `?error=` what Better Auth adds when a
+ * provider login is refused. A deactivated account is the only one of its codes with a sentence; any other
+ * unknown value is "falhou".
+ */
+export function loginErrorOf(query: { erro?: unknown; error?: unknown }): LoginError | null {
+  const value = query.error === 'desativada' ? query.error : (query.erro ?? query.error)
   if (value === undefined || value === '') return null
-  return value === 'limite' || value === 'senha' ? value : 'falhou'
+  return LOGIN_ERRORS.includes(value) ? (value as LoginError) : 'falhou'
 }
 
 /** Address of the login page that returns to `path`, with the error of a login that failed. */
