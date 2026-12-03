@@ -200,7 +200,7 @@ test('the buyer reviews the delivered order and sees it on the page of the item'
   const newest = reviews.getByRole('listitem').first()
   await expect(newest).toContainText('Rafa_DD')
   await expect(newest).toContainText('Chegou <b>certinho</b>.')
-  await expect(newest.getByRole('img', { name: '4 estrelas de 5' })).toBeVisible()
+  await expect(newest.getByRole('img', { name: '4 de 5 estrelas' })).toBeVisible()
   await expect(page.getByRole('link', { name: /22 avaliações/ })).toBeVisible()
   await expect(page.locator('body')).not.toContainText('@lojinha.test')
   await expectToFit(page)
@@ -217,7 +217,7 @@ test('the buyer reviews the delivered order and sees it on the page of the item'
   await page.getByRole('button', { name: 'Salvar avaliação' }).click()
   await page.getByRole('link', { name: 'Avaliações' }).click()
   await expect(newest).toContainText('Chegou certinho e rápido.')
-  await expect(newest.getByRole('img', { name: '5 estrelas de 5' })).toBeVisible()
+  await expect(newest.getByRole('img', { name: '5 de 5 estrelas' })).toBeVisible()
   await expect(page.getByRole('link', { name: /22 avaliações/ })).toBeVisible()
 
   // Out of the demo mode nothing of the demo is a review.
