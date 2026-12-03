@@ -238,7 +238,7 @@ const TRUST = [
     ),
   },
   {
-    title: 'Avise em até 24 h',
+    title: 'Avise em até 24 h',
     text: 'Pelo chat do pedido',
     icon: (
       <path

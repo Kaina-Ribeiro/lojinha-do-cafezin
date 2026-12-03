@@ -262,7 +262,7 @@ export function HowYouReceive({
 
 const STORE_FACTS: { icon: LineIconName; title: string; text: string }[] = [
   { icon: 'bookmark', title: 'Pedidos salvos', text: 'Histórico e chat guardados' },
-  { icon: 'clock', title: 'Avise em até 24 h', text: 'Pelo chat do pedido' },
+  { icon: 'clock', title: 'Avise em até 24 h', text: 'Pelo chat do pedido' },
   { icon: 'support', title: 'Suporte oficial', text: 'WhatsApp e Discord da loja' },
   { icon: 'key', title: 'Nunca pedimos senha', text: 'Só o nick do personagem' },
 ]

@@ -574,6 +574,8 @@
 .k-grid {
   position: absolute;
   inset: 0;
+  /* only drawn: on tablets it lies over the button of the kit */
+  pointer-events: none;
   background-image:
     linear-gradient(rgba(255, 220, 170, 0.04) 1px, transparent 1px),
     linear-gradient(90deg, rgba(255, 220, 170, 0.04) 1px, transparent 1px);
