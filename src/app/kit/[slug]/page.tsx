@@ -6,6 +6,7 @@ import { KitDetail } from '@/features/catalog/components/KitDetail'
 import { itemSummary } from '@/features/catalog/domain/item-page'
 import { getItemPage, getMoreItems } from '@/features/catalog/server/item-page'
 import { getCurrentGameServer } from '@/features/game-servers/server/queries'
+import { deliveryTimeText } from '@/features/settings/domain/store-hours'
 import { getSettings } from '@/features/settings/server/queries'
 
 /** Title and description from the kit's own data. */
@@ -25,5 +26,11 @@ export default async function KitRoute({ params }: PageProps<'/kit/[slug]'>) {
   const kit = gameServer && (await getItemPage(gameServer.id, 'kit', slug))
   if (!kit) notFound()
   const more = await getMoreItems(gameServer.id, kit)
-  return <KitDetail kit={kit} more={more} deliveryTimeText={settings?.deliveryTimeText ?? ''} />
+  return (
+    <KitDetail
+      kit={kit}
+      more={more}
+      deliveryTimeText={settings ? deliveryTimeText(settings) : ''}
+    />
+  )
 }
