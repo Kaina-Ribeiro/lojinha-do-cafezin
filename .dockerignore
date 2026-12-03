@@ -3,7 +3,9 @@
 node_modules
 .next
 .env*
-prototipo
+# The prototype stays out, except its item art: the demo seed reads it on itodev (SEED_ON_BOOT=1).
+prototipo/*
+!prototipo/imagens
 docs
 e2e
 test-results
