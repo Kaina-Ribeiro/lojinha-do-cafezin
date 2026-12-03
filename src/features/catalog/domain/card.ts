@@ -21,6 +21,11 @@ export type CardFacts = {
   pieceRoles: PieceRole[]
 }
 
+/** A name whose last number never stands alone on a line: "Pedra de fortalecimento nível 5". */
+export function unbrokenName(name: string): string {
+  return name.replace(/ (?=\d+$)/, ' ')
+}
+
 const QUALITY_LABEL: Record<Quality, string> = {
   common: 'Comum',
   rare: 'Raro',

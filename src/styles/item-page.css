@@ -43,7 +43,14 @@
   font-weight: 700;
   display: inline-flex;
   align-items: center;
+  position: relative;
   min-height: 32px;
+}
+/* 44px to the finger */
+.it-crumb a::after {
+  content: '';
+  position: absolute;
+  inset: -6px;
 }
 .it-layout {
   display: grid;
@@ -58,9 +65,9 @@
 }
 .it-layout > .it-rail {
   grid-column: 2;
-  /* As many rows as the column has sections: the artboard's 8 counted "Perguntas" and
-     "Avaliações", and each empty row would add a gap. */
-  grid-row: 1 / span 5;
+  /* As many rows as the column has sections: the artboard's 8 counted "Perguntas" too, and each empty
+     row would add a gap. */
+  grid-row: 1 / span 6;
   align-self: stretch;
 }
 .it-buy {
@@ -247,6 +254,8 @@
     0 0 70px var(--qg);
 }
 .it-stats {
+  /* Over the shadow of the frame above. */
+  position: relative;
   list-style: none;
   margin: 0;
   padding: 0;
@@ -313,6 +322,7 @@
   color: var(--ink-3);
 }
 .it-rline {
+  position: relative;
   align-self: flex-start;
   display: inline-flex;
   align-items: center;
@@ -321,6 +331,19 @@
   font-size: 14px;
   font-weight: 600;
   color: var(--ink-2);
+  text-decoration: none;
+}
+/* 44px to the finger, on a line of 21 */
+.it-rline::after {
+  content: '';
+  position: absolute;
+  inset: -12px -8px -11px;
+}
+@media (hover: hover) {
+  .it-rline:hover {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
 }
 .it-qrow {
   display: flex;
@@ -560,6 +583,7 @@
   line-height: 1.3;
 }
 .it-steps li span:not(.it-n) {
+  text-wrap: balance;
   font-size: 14.5px;
   color: var(--ink-2);
 }
@@ -727,6 +751,12 @@
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
+/* Whole rows only: 3 of the 4 cards here, and 2 by 2 below, where 3 do not fit */
+@media (min-width: 768px) and (max-width: 1099px) {
+  .it-more > :nth-child(4) {
+    display: none;
+  }
+}
 @media (max-width: 899px) {
   .it-layout {
     grid-template-columns: minmax(0, 1fr);
@@ -793,6 +823,10 @@
   [data-theme='dark'] .it-bar {
     box-shadow: 0 -10px 30px rgba(0, 0, 0, 0.45);
   }
+  /* What gets the focus stops above the bar, never under it. */
+  html:has(.it-bar) {
+    scroll-padding-bottom: calc(96px + env(safe-area-inset-bottom));
+  }
   .it-bt {
     display: flex;
     flex-direction: column;
@@ -817,6 +851,14 @@
     font-size: 14px;
     color: var(--ink-2);
     line-height: 1.35;
+  }
+}
+@media (min-width: 600px) and (max-width: 767px) {
+  .it-more {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .it-more > :nth-child(3):last-child {
+    display: none;
   }
 }
 @media (max-width: 599px) {
@@ -1066,9 +1108,21 @@
     font-size: 38px;
   }
 }
-/* One number alone (no "vendas na semana" to show) takes the whole row */
+/* One number alone (no "vendas na semana" nor rating to show) is a small pill, not a wide empty box */
 .it-stats li:only-child {
   grid-column: 1 / -1;
+  justify-self: center;
+  flex-direction: row;
+  align-items: baseline;
+  gap: 7px;
+  padding: 8px 18px;
+  border-radius: 999px;
+}
+.it-stats li:only-child strong {
+  font-size: 18px;
+}
+.it-stats li:only-child span {
+  font-size: 14px;
 }
 /* Quality colour of text on the parchment, the same in both themes. The artboards draw excellent
    and epic; common and rare follow them [proposal]: the light theme's text colour, darker. */
@@ -1083,4 +1137,11 @@
 }
 .q-ep {
   --qp: #8a3f06;
+}
+
+/* No word alone on the last line. */
+.it-aviso span,
+.it-steps strong,
+.it-buy li {
+  text-wrap: balance;
 }

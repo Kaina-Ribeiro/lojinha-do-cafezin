@@ -436,6 +436,9 @@ export const demoKit: DemoKit = {
   ],
 }
 
+/** `orders.provider` of the demo orders: nobody paid them. Their reviews show only in demo mode. */
+export const DEMO_PROVIDER = 'demo'
+
 /** An order of the demo buyer. Its price, seller and stock list come from the seeded item. */
 export type DemoOrder = {
   /** `orders.checkoutKey`: how the seed finds the order it wrote before. Never change one. */

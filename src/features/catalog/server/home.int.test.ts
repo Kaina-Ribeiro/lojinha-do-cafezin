@@ -84,7 +84,7 @@ describe('getHomeShowcase', () => {
     const on = await getHomeShowcase(gameServerId)
     expect(on.every((entry) => entry.rating !== null)).toBe(true)
     expect(on.find((entry) => entry.slug === 'super-cesto-de-frutas-de-newton')!.rating).toEqual({
-      average: 4.7,
+      average: 4.8,
       count: 5,
     })
   })
@@ -148,7 +148,12 @@ describe('getHomeRanking', () => {
     const { mode, entries } = await getHomeRanking(gameServerId)
     expect(mode).toBe('sales')
     expect(
-      entries.map((entry) => [entry.position, entry.weeklySales, entry.movement, entry.rating]),
+      entries.map(({ position, weeklySales, movement, rating }) => [
+        position,
+        weeklySales,
+        movement,
+        rating && { average: Number(rating.average.toFixed(1)), count: rating.count },
+      ]),
     ).toEqual([
       [1, 41, null, { average: 4.9, count: 37 }],
       [2, 23, { kind: 'up', places: 1 }, { average: 5, count: 21 }],

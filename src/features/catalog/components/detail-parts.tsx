@@ -1,13 +1,13 @@
 // The parts the item page and the kit page share, with the words of Item.dc.html and Kit.dc.html.
-// Left out, because they have no source yet or were cut from v1: "Avaliações" (reviews, phase 5),
-// "Perguntas" (decision 17).
+// "Avaliações" comes from the page (features/reviews); "Perguntas" left v1 (decision 17).
 import Link from 'next/link'
 import type { ReactNode } from 'react'
+import { formatNumber } from '@/lib/number'
 import { LineIcon, type LineIconName } from '@/lib/ui/LineIcon'
 import { CrumbArrow, InfoIcon, MailIcon } from '@/lib/ui/icons'
 import { Star } from '@/lib/ui/Star'
 import { Stock } from '@/lib/ui/Stock'
-import { qualityLabel, stockLine, type Quality } from '../domain/card'
+import { qualityLabel, stockLine, unbrokenName, type Quality } from '../domain/card'
 import { catalogHref } from '../domain/filters'
 import { availableLabel, moreItemsTitle } from '../domain/item-page'
 import { ratingAverage, reviewsLabel, salesLabel, type Rating } from '../domain/numbers'
@@ -53,7 +53,7 @@ export function DetailHead({
 }) {
   return (
     <header className="it-head">
-      <h1 className="it-name">{name}</h1>
+      <h1 className="it-name">{unbrokenName(name)}</h1>
       <ul className="it-badges" aria-label={listLabel}>
         <li className="b-q">
           <i />
@@ -87,12 +87,12 @@ export function Numbers({
     <ul className="it-stats" aria-label={label}>
       {weeklySales !== null ? (
         <li>
-          <strong>{weeklySales}</strong>
+          <strong>{formatNumber(weeklySales)}</strong>
           <span>{salesLabel(weeklySales)} na semana</span>
         </li>
       ) : null}
       <li>
-        <strong>{units}</strong>
+        <strong>{formatNumber(units)}</strong>
         <span>{availableLabel(units)}</span>
       </li>
     </ul>
@@ -104,16 +104,13 @@ export function UnitsLeft({ units }: { units: number }) {
   return <Stock line={stockLine(units)} />
 }
 
-/**
- * "★ 5,0 · 21 avaliações" under the price; nothing without a rating. The artboard links it to
- * "Avaliações", which arrives in phase 5: plain text until then.
- */
+/** "★ 5,0 · 21 avaliações" under the price, which goes to "Avaliações"; nothing without a rating. */
 export function RatingLine({ rating }: { rating: Rating | null }) {
   if (!rating) return null
   return (
-    <p className="it-rline">
+    <a href="#h-rev" className="it-rline">
       <Star /> {ratingAverage(rating.average)} · {reviewsLabel(rating.count)}
-    </p>
+    </a>
   )
 }
 

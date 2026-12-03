@@ -10,6 +10,7 @@ import {
   qualityLabel,
   stockLine,
   tooltipLines,
+  unbrokenName,
   type CardFacts,
   countLabel,
 } from './card'
@@ -115,4 +116,12 @@ describe('countLabel', () => {
     [1, '1 item à venda'],
     [0, '0 itens à venda'],
   ])('%i → %s', (count, label) => expect(countLabel(count)).toBe(label))
+})
+
+it.each([
+  ['Pedra de fortalecimento nível 5', 'Pedra de fortalecimento nível 5'],
+  ['Cupons, pacote com 1.000', 'Cupons, pacote com 1.000'],
+  ['Kit Bakufu Feminino Completo', 'Kit Bakufu Feminino Completo'],
+])('keeps the last number of "%s" with its word', (name, text) => {
+  expect(unbrokenName(name)).toBe(text)
 })

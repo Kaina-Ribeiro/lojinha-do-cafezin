@@ -1,4 +1,5 @@
 // The item page (Item.dc.html from 600 px, ItemCelular.dc.html below; item-page.css).
+import type { ReactNode } from 'react'
 import { MailIcon } from '@/lib/ui/icons'
 import { LeatherFrame } from '@/lib/ui/LeatherFrame'
 import { Price } from '@/lib/ui/Price'
@@ -25,14 +26,16 @@ import { QuantityProvider } from './Quantity'
 
 const ACTION = 'Comprar agora'
 
-/** The whole page of one item; `more` is the row of other items at the end. */
+/** The whole page of one item; `reviews` is "Avaliações", `more` the row of other items at the end. */
 export function ItemDetail({
   item,
   more,
+  reviews,
   deliveryTimeText,
 }: {
   item: ItemPage
   more: { categoryName: string | null; cards: CatalogCard[] }
+  reviews: ReactNode
   deliveryTimeText: string
 }) {
   const art =
@@ -112,6 +115,7 @@ export function ItemDetail({
               <HowYouReceive deliveryTimeText={deliveryTimeText} />
             </div>
             <SellerCard name={item.sellerName} />
+            {reviews}
           </div>
         </div>
         <MoreItems {...more} />

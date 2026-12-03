@@ -1,9 +1,8 @@
 'use client'
 // "Confirmar que recebi", while the order is in the game's mail.
 import { useState, useTransition } from 'react'
-import { CheckIcon } from '@/lib/ui/icons'
+import { CheckIcon, WarningIcon } from '@/lib/ui/icons'
 import { confirmReceipt } from '../server/actions'
-import { WarningIcon } from './icons'
 
 /** The box with the question and the button. After it, the server draws the order delivered. */
 export function ConfirmReceipt({ order, nick }: { order: number; nick: string }) {

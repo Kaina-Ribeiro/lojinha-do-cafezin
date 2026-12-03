@@ -1,7 +1,7 @@
 // "Minhas compras" (task 4.2): Compras.dc.html from 600 px, ComprasCelular.dc.html below. The artboard
 // draws paid orders; the ones waiting for the Pix, expired or cancelled are lines like them [proposal].
 import Link from 'next/link'
-import { qualityClass } from '@/features/catalog/domain/card'
+import { qualityClass, unbrokenName } from '@/features/catalog/domain/card'
 import { dateText, isSameDay, timeText } from '@/lib/dates'
 import { CrumbArrow } from '@/lib/ui/icons'
 import { LineIcon, type LineIconName } from '@/lib/ui/LineIcon'
@@ -26,7 +26,7 @@ function PurchaseRow({ purchase, now }: { purchase: Purchase; now: string }) {
         <span className={`mc-it ${qualityClass(purchase.quality)}`}>
           <Slot size="fl-slot mc-slot" tone="br" src={purchase.image?.thumb} />
           <span className="mc-itx">
-            <strong className="mc-name">{purchase.name}</strong>
+            <strong className="mc-name">{unbrokenName(purchase.name)}</strong>
             <span className="mc-sub">
               Pedido {purchase.number} · {unitsText(purchase)}
             </span>

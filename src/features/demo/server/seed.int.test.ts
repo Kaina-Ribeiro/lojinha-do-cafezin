@@ -1,7 +1,7 @@
 // Integration tests for `pnpm seed` against the real Postgres and the local image storage: what
 // an empty database holds after the seed, and that a second run changes nothing.
 import { verifyPassword } from 'better-auth/crypto'
-import { eq, inArray, sql } from 'drizzle-orm'
+import { and, eq, inArray, notInArray, sql } from 'drizzle-orm'
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest'
 import { db } from '@/db/client'
 import {
@@ -12,6 +12,7 @@ import {
   kitPieces,
   messages,
   orders,
+  reviews,
   sellers,
   settings,
   users,
@@ -20,11 +21,17 @@ import { findItemBySlug } from '@/features/catalog/server/queries'
 import { expireOrders } from '@/features/orders/server/expire'
 import { cancelOrder } from '@/features/orders/server/manage'
 import { transitionOrder } from '@/features/orders/server/transition'
+import { createReview } from '@/features/reviews/server/reviews'
+import { getItemReviews } from '@/features/reviews/server/queries'
+import { agoText } from '@/lib/dates'
 import { env } from '@/lib/env'
 import { resetCatalog } from '@/test/catalog'
 import { createOrder } from '@/test/orders'
 import { demoGameServer, demoKit, demoOrders, demoSettings } from '../domain/demo-data'
+import { demoReviewers, demoReviews } from '../domain/demo-reviews'
 import { seedDemo } from './seed'
+
+const reviewerEmails = demoReviewers.map((reviewer) => reviewer.email)
 
 /** Row count of every table the seed writes. */
 async function counts() {
@@ -38,6 +45,7 @@ async function counts() {
     users,
     orders,
     messages,
+    reviews,
   }
   const result: Record<string, number> = {}
   for (const [name, table] of Object.entries(tables)) {
@@ -92,9 +100,10 @@ describe('seedDemo on an empty database', () => {
       items: 26,
       kitPieces: 3,
       settings: 1,
-      users: 3,
-      orders: 4,
+      users: 3 + demoReviewers.length,
+      orders: 4 + demoReviews.length,
       messages: 16,
+      reviews: demoReviews.length,
     })
     const [gameServer] = await db.select().from(gameServers)
     expect(gameServer).toMatchObject({ name: 'DD Clássico', active: true })
@@ -108,6 +117,7 @@ describe('seedDemo on an empty database', () => {
     const accounts = await db
       .select({ email: users.email, role: users.role })
       .from(users)
+      .where(notInArray(users.email, reviewerEmails))
       .orderBy(users.email)
     expect(accounts).toEqual([
       { email: 'comprador@lojinha.test', role: 'buyer' },
@@ -221,6 +231,7 @@ describe('the demo orders', () => {
       .select({ order: orders, buyer: users.email })
       .from(orders)
       .innerJoin(users, eq(users.id, orders.buyerId))
+      .where(notInArray(users.email, reviewerEmails))
       .orderBy(orders.id)
   const chat = async (orderId: number) =>
     (
@@ -251,7 +262,9 @@ describe('the demo orders', () => {
     const [pearl] = await db.select().from(items).where(eq(items.slug, 'perola-de-dano-nivel-4'))
     expect(pearl!.stock).toBe(3)
     const numbers = (await list()).map(({ order }) => order.number)
-    expect(numbers).toEqual([1001, 1002, 1003, 1004])
+    // The orders of the demo reviews come first.
+    const first = 1001 + demoReviews.length
+    expect(numbers).toEqual([first, first + 1, first + 2, first + 3])
     const [buyer] = await db.select().from(users).where(eq(users.email, 'comprador@lojinha.test'))
     const before = await createOrder(buyer!.id, pearl!, { status: 'paid' })
     await seedDemo()
@@ -272,7 +285,7 @@ describe('the demo orders', () => {
     expect(again).toMatchObject({ status: 'shipped', deliveredAt: null, number: shipped!.number })
     expect(again!.shippedAt!.getTime()).toBeGreaterThan(Date.now() - 60 * 60_000)
     expect(await chat(shipped!.id)).toEqual(before)
-    expect(await db.$count(orders)).toBe(demoOrders.length)
+    expect(await list()).toHaveLength(demoOrders.length)
   }, 60_000)
 
   it('come back from a cancelled and refunded one', async () => {
@@ -295,6 +308,44 @@ describe('the demo orders', () => {
     const [row] = await db.select().from(orders).where(eq(orders.id, other.id))
     expect(row).toEqual(other)
     await db.delete(orders).where(eq(orders.id, other.id))
+  }, 60_000)
+})
+
+describe('the demo reviews', () => {
+  const pearl = async () => {
+    const [item] = await db.select().from(items).where(eq(items.slug, 'perola-de-dano-nivel-4'))
+    return item!
+  }
+  afterEach(() => {
+    env.demoMode = false
+  })
+
+  it('are the ones of the typed list, and only demo mode shows them', async () => {
+    const { id } = await pearl()
+    expect((await getItemReviews(id)).reviews).toEqual([])
+    env.demoMode = true
+    const { reviews: list, now } = await getItemReviews(id)
+    expect(list).toHaveLength(21)
+    expect(list.slice(0, 3).map((one) => [one.author, agoText(one.createdAt, now)])).toEqual([
+      ['Bia_Lua', 'há 2 dias'],
+      ['Lu.Neves', 'há 5 dias'],
+      ['CaioFenix', 'há 1 semana'],
+    ])
+  })
+
+  it('are put back by another run, with the one of the demo buyer gone', async () => {
+    const [buyer] = await db.select().from(users).where(eq(users.email, 'comprador@lojinha.test'))
+    const [order] = await db
+      .select()
+      .from(orders)
+      .where(and(eq(orders.buyerId, buyer!.id), eq(orders.status, 'delivered')))
+    await createReview(buyer!, order!.number, { stars: 1, comment: null })
+    await db.update(reviews).set({ visible: false })
+    const before = await counts()
+
+    await seedDemo()
+    expect(await counts()).toEqual({ ...before, reviews: demoReviews.length })
+    expect(await db.$count(reviews, eq(reviews.visible, false))).toBe(0)
   }, 60_000)
 })
 

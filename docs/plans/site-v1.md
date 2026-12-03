@@ -46,7 +46,7 @@
 | 4 | 4.5 Print no chat (decisão 54) | ✅ |
 | 4 | 4.3 Painel da vendedora e da dona (um painel só) | ⏳ desenho aprovado em `prototipo/painel/` (decisões 56 a 63); lado do servidor feito (4.3a: pedidos; 4.3b: itens, kits, dados da loja, textos, mais vendidos e pessoas); faltam as telas |
 | 4 | 4.4 Aviso no Discord da Neru quando o pedido fica pago | ✅ (falta a Café criar o webhook: `docs/DISCORD-NOTICE-SETUP.md`; o primeiro aviso de verdade sai com o Pix da 3.4) |
-| 5 | 5.1 Avaliações: avaliar no pedido, estrelas na página do item | ⏳ |
+| 5 | 5.1 Avaliações: avaliar no pedido, estrelas na página do item | ✅ (o botão da dona para esconder vai com a 4.3) |
 | 5 | 5.2 Textos editáveis: termos, reembolso, privacidade, rodapé, prazos | ⏳ parte pública feita (as três páginas e os links) e a gravação no servidor (4.3b); faltam as telas do editor, que vão com a 4.3 |
 | 6 | 6.1 Deploy no itodev (Cubeship): app, banco, armazenamento, segredos, health | 🟡 parcial: código dentro e tudo criado no Cubeship; falta o Cubeship ter acesso ao repositório (passo a passo do Gabriel em `docs/ITODEV.md`) e o primeiro deploy |
 | 6 | 6.2 E2E de ponta a ponta por papel no itodev e HANDOFF.md | ⏳ |
@@ -141,6 +141,8 @@ Os nomes que as outras fases usam são estes (em inglês, decisão 28); não mud
 | `src/features/orders/server/order-page.ts` | `getOrderPage(user, number): Promise<OrderPage>` · `getPurchases(user): Promise<{ purchases, now }>` (as compras da pessoa) | `OrderPage` já traz `viewer` (`buyer`, `seller` ou `owner`): o painel (4.3) pode abrir o mesmo `/pedido/<numero>` |
 | `src/features/orders/server/deliver.ts` · `routine.ts` | `deliverOrder(user, number)` · `deliverShippedOrders()` · `startOrderRoutine()` | "Confirmar que recebi", a entrega automática e a rotina de 60 s que também expira (no lugar de `startOrderExpiry`) |
 | `src/features/orders/domain/order-page.ts` | `orderHref(number, status)` · `statusChip(status)` · `progressOf(...)` · `isWithinHours(now, hours)` | o endereço, a etiqueta e o andamento de um pedido |
+| `src/app/api/orders/[number]/review/route.ts` | `POST { stars, comment }` → 201 `{ review }`; 409 `{ review }` com a que já existe; 400, 401, 403 (não é o comprador, não foi entregue ou não existe), 413, 415, 429 (15 a cada 10 minutos) · `PUT` com o mesmo corpo → 200 `{ review }` (404 se não há avaliação) | o comprador avalia o pedido entregue e muda a própria avaliação |
+| `src/features/reviews/server/reviews.ts` · `queries.ts` | `getReviewBox(user, number)` · `createReview` · `editReview` · `setReviewVisible(user, number, visible): Promise<boolean>` (só a dona) · `getRatings(itemIds)` · `getItemReviews(itemId)` | o único lugar que grava em `reviews`, e as notas e listas que todas as páginas leem |
 | `src/app/api/cron/route.ts` | `POST` com `Authorization: Bearer <CRON_SECRET>` | expira Pix vencidos e marca como entregue o pedido enviado há 3 dias (decisão 50); também roda por uma rotina interna a cada 60 s (`src/instrumentation.ts`), segura em mais de uma cópia do app |
 | `src/app/api/health/route.ts` | `GET` → 200 `{ ok, db }` (503 sem banco) | "no ar e saudável" |
 ---
@@ -189,7 +191,7 @@ Os nomes que as outras fases usam são estes (em inglês, decisão 28); não mud
 **1.5 Home:**
 - a seção `Main.dc.html` com as regras responsivas aprovadas (até 1199, até 999, até 767) e a `HomeCelular.dc.html` para até 430;
 - os dados vêm do banco: a vitrine e o ranking de verdade (decisão 40), com "vendas na semana" e "subiu ou desceu" contados pelos pedidos pagos dos últimos 7 dias contra os 7 anteriores. Na fase 1 ainda não existe `orders`: o ranking lê de uma função em `features/catalog/server` que devolve a ordem do seed, e passa a contar pedidos na tarefa 3.2. Sem vendas, o ranking mostra os itens com `rankingPosition` (decisão 52); o que a linha mostra no lugar de "vendas na semana" está em A confirmar no dia 0;
-- **Números de exemplo no modo demo (decisão do Gabriel, 2026-12-02):** com `DEMO_MODE=1` (local e itodev, nunca em produção) o ranking aparece como no protótipo, com os números inventados dele: vendas na semana, notas, "subiu ou desceu" e os textos em volta. As mesmas notas aparecem nos cards e na linha de nota das páginas de item e Kit, e as mesmas "vendas na semana" aparecem na caixa de números dessas páginas (item sem esse número mostra só "disponíveis"). Avaliações escritas e nomes de quem avaliou continuam escondidos até a fase 5. Com `DEMO_MODE=0` nada disso aparece. Os números saem de um lugar só (`features/catalog/server/numbers.ts`), que as tarefas 3.2 (pedidos) e 5.1 (avaliações) trocam pelos de verdade;
+- **Números de exemplo no modo demo (decisão do Gabriel, 2026-12-02):** com `DEMO_MODE=1` (local e itodev, nunca em produção) o ranking aparece como no protótipo, com os números inventados dele: vendas na semana, notas, "subiu ou desceu" e os textos em volta. As mesmas notas aparecem nos cards e na linha de nota das páginas de item e Kit, e as mesmas "vendas na semana" aparecem na caixa de números dessas páginas (item sem esse número mostra só "disponíveis"). Com `DEMO_MODE=0` nada disso aparece. As vendas da semana saem de um lugar só (`features/catalog/server/numbers.ts`), a trocar pelos pedidos de verdade. Desde a 5.1 as notas são avaliações da tabela `reviews`: as do modo demo são inventadas pelo seed, com nome e comentário;
 - a animação do Kit é copiada igual.
 - **Teste:** e2e com Playwright em 375 e 1440 (sem rolagem lateral; "Pérolas" filtra a vitrine).
 
@@ -399,6 +401,17 @@ Os nomes que as outras fases usam são estes (em inglês, decisão 28); não mud
 - o resumo "★ 5,0 · 21 avaliações" e a lista na página do item e do Kit;
 - a dona pode esconder uma avaliação.
 - **Teste:** só pedido `delivered` avalia; segunda avaliação do mesmo pedido = 409.
+- **Feito na 5.1**, o que as próximas tarefas precisam saber:
+  - o comprador também muda a própria avaliação ("Editar avaliação"). A data não muda;
+  - **para o painel (4.3):** falta só o botão. `setReviewVisible(user, número do pedido, true ou false)` já confere que é a dona e tira a avaliação da página, da contagem e da média. O comprador continua vendo a dele, com o aviso de que a loja escondeu;
+  - **para o painel (4.3):** o seed cria 355 pedidos entregues de compradores inventados, sem chat, só para as avaliações da demo (`provider = 'demo'`). A lista de pedidos precisa de páginas, e esses não são pedidos para atender;
+  - nome em público: o do Discord. Conta com Google mostra o primeiro nome e a inicial ("Maria S."), e nome vazio ou com cara de e-mail vira "Comprador" [proposta];
+  - a avaliação de um kit é do kit, não das peças. A página abre com 3 e mostra até as 100 mais novas;
+  - na demo, o "Super Cesto de Frutas de Newton" passou de 4,7 para 4,8: cinco avaliações não dão média 4,7. As listas prontas usam "Bia_Lua" no lugar de "Rafa_DD", que é o comprador de teste;
+  - "N disponíveis" sozinho (sem vendas da semana) virou uma etiqueta pequena, no lugar da caixa larga;
+  - nas larguras entre as pranchetas: as peças do kit ficam uma por linha até 767 px e de 900 a 1179 px, e "Mais itens à venda" mostra 2 por linha de 600 a 767 px e 3 de 768 a 1099 px. A cena do kit acompanha a largura da moldura;
+  - para um campo não ficar atrás do teclado do celular, use `useAboveKeyboard()` (`src/lib/ui/use-above-keyboard.ts`);
+  - sem prancheta [proposta]: "Ver mais avaliações"; "Este item ainda não tem avaliações. Quem compra avalia depois de receber." (e "Este kit…"); "Editar avaliação", "Salvar avaliação" e "Cancelar"; "464 de 500 caracteres"; "Escolha de 1 a 5 estrelas."; "Não deu para enviar. Confira a internet e tente de novo."; "Muitas tentativas seguidas. Espere alguns minutos e tente de novo."; "Este pedido já tem uma avaliação. Salve para trocar pela nova."; "A loja escondeu esta avaliação. Ela não aparece na página do item."; e o link "Avaliações" no agradecimento.
 
 **5.2 Textos** (pranchetas `Termos`, `Reembolso`, `Privacidade` e as de celular):
 - rotas `/termos`, `/reembolso`, `/privacidade`;

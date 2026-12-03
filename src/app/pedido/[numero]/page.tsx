@@ -8,6 +8,8 @@ import { OrderPage } from '@/features/orders/components/OrderPage'
 import { orderHref } from '@/features/orders/domain/order-page'
 import { parseOrderNumber } from '@/features/orders/domain/order-number'
 import { getOrderPage } from '@/features/orders/server/order-page'
+import { OrderReview } from '@/features/reviews/components/OrderReview'
+import { getReviewBox } from '@/features/reviews/server/reviews'
 
 /** The number comes from the address, so the title says nothing about whose order it is. */
 export async function generateMetadata({
@@ -21,11 +23,19 @@ export async function generateMetadata({
 export default async function OrderRoute({ params }: PageProps<'/pedido/[numero]'>) {
   const number = parseOrderNumber((await params).numero)
   if (number === null) notFound()
-  const order = await getOrderPage(await getCurrentUser(), number).catch((error) =>
+  const user = await getCurrentUser()
+  const order = await getOrderPage(user, number).catch((error) =>
     answerAccessError(error, `/pedido/${number}`),
   )
   // An order that still waits for the Pix, or that expired, is on the Pix page.
   const home = orderHref(number, order.status)
   if (home !== `/pedido/${number}`) redirect(home)
-  return <OrderPage order={order} itemCard={<PurchaseItem item={order} />} />
+  const box = await getReviewBox(user, number)
+  return (
+    <OrderPage
+      order={order}
+      itemCard={<PurchaseItem item={order} />}
+      review={box && <OrderReview order={number} box={box} now={order.now} />}
+    />
+  )
 }

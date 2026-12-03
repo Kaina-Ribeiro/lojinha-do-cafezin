@@ -8,10 +8,10 @@ Rules for AI coding sessions in this repository. Details: [README.md](README.md)
 
 - Setup: `pnpm install`, `cp .env.example .env`, `pnpm db:up` (Postgres + image storage),
   `pnpm db:migrate`, `pnpm seed` (demo data of the prototype), `pnpm dev`.
-- `DEMO_MODE=1` (local and itodev, never production) shows the prototype's made-up ratings and
-  weekly sales: the home ranking, the cards, and the rating line and numbers box of the item and kit
-  pages. With `0` they are hidden. The numbers live in `src/features/demo/domain/demo-numbers.ts` and are read only
-  by `src/features/catalog/server/numbers.ts`.
+- `DEMO_MODE=1` (local and itodev, never production) shows the prototype's made-up weekly sales and the made-up
+  reviews of the demo orders: the home ranking, the cards, and the item and kit pages. With `0` they are
+  hidden, even with the demo data in the database. The weeks live in `src/features/demo/domain/demo-numbers.ts`
+  and are read only by `src/features/catalog/server/numbers.ts`; the reviews, in `demo-reviews.ts`.
 - Login: `getCurrentUser()` (`src/features/auth/server/session.ts`) says who is logged in; only
   `features/auth/server/` imports Better Auth. A link to the login is `loginHref(path)`. Discord and
   Google keys: [docs/LOGIN-SETUP.md](docs/LOGIN-SETUP.md); without keys a provider is not offered.
@@ -47,6 +47,10 @@ Rules for AI coding sessions in this repository. Details: [README.md](README.md)
   buyer's e-mail), buttons in `server/panel-actions.ts`, which answer `'done'` or `'refused'`. An order `cancelled` or
   `paid_out_of_stock` without `refundedAt` is a Pix to give back by hand. `getMessages()` marks the chat as read for
   that person: never call it for a list.
+- Reviews: one per delivered order, written only by `src/features/reviews/server/reviews.ts`. Every rating and
+  list comes from `getRatings()` / `getItemReviews()` (`server/queries.ts`), which leave out the hidden ones and,
+  out of demo mode, those of demo orders. A buyer's name in public is `publicName()`
+  (`domain/review.ts`), never the account's name as it is, never the e-mail.
 - Buying: only `createOrder()` (`src/features/orders/server/create-order.ts`) inserts an order, and a
   sale changes `items.stock` only through `reserveStock` / `releaseStock`
   (`src/features/catalog/server/stock.ts`), given the order's `stockItemIds`. A routine inside the
@@ -87,7 +91,8 @@ Rules for AI coding sessions in this repository. Details: [README.md](README.md)
   `legalPages` (`domain/legal-pages.ts`).
 - Demo data: the typed lists in `src/features/demo/domain/demo-data.ts`, written by `pnpm seed`
   (upserts, safe to run again, refused when `APP_ENV=production`). It also puts the four demo orders of
-  `comprador@lojinha.test` back: state, dates and chat. Tests reuse the same lists.
+  `comprador@lojinha.test` back: state, dates, chat and no review. The reviews of the shop window bring 355
+  delivered orders of made-up buyers, without a chat. Tests reuse the same lists.
 
 ## Language
 

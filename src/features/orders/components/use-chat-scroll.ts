@@ -2,11 +2,10 @@
 // Where the chat is scrolled to: whoever is at the end follows the conversation, whoever scrolled up to
 // read stays there.
 import { useEffect, useLayoutEffect, useRef, type UIEvent } from 'react'
+import { useAboveKeyboard } from '@/lib/ui/use-above-keyboard'
 
 /** This close to the end is at the end. */
 const NEAR_END = 40
-/** A screen that loses this much height at once has a keyboard on it, not only the browser's bars. */
-const KEYBOARD = 120
 
 /** Give `log` and `onScroll` to the list, and `form` to the form with the field under it. */
 export function useChatScroll() {
@@ -29,23 +28,8 @@ export function useChatScroll() {
     return () => observer.disconnect()
   }, [])
 
-  // The phone's keyboard: the browser brings the text field into view, but may leave its frame and the
-  // button behind the keyboard. The whole form goes right above it, with the last message on top.
-  useEffect(() => {
-    const screen = window.visualViewport
-    if (!screen) return
-    let height = screen.height
-    function onResize() {
-      const lost = height - screen!.height
-      height = screen!.height
-      const box = form.current
-      if (lost < KEYBOARD || !box?.contains(document.activeElement)) return
-      const hidden = box.getBoundingClientRect().bottom - (screen!.offsetTop + screen!.height)
-      if (hidden > 0) window.scrollBy(0, hidden)
-    }
-    screen.addEventListener('resize', onResize)
-    return () => screen.removeEventListener('resize', onResize)
-  }, [])
+  // With the last message on top.
+  useAboveKeyboard(form)
 
   return {
     log,

@@ -6,11 +6,12 @@ import { and, eq, ne } from 'drizzle-orm'
 import { cache } from 'react'
 import { db } from '@/db/client'
 import { categories, items, sellers } from '@/db/schema'
+import { getRatings } from '@/features/reviews/server/queries'
 import type { Attribute, PieceRole, Quality } from '../domain/card'
 import type { Rating } from '../domain/numbers'
 import { bestSellersFirst } from './catalog'
 import { onSale, readCards, toImage, type CatalogCard, type CatalogImage } from './cards'
-import { itemNumbers } from './numbers'
+import { weekNumbers } from './numbers'
 import { findItemBySlug } from './queries'
 
 /** One piece on the kit page. */
@@ -41,7 +42,7 @@ export type ItemPage = {
   separatePriceCents: number | null
   category: { slug: string; name: string }
   sellerName: string
-  /** Null when there is none to show (numbers.ts). */
+  /** Null while nobody reviewed it. */
   rating: Rating | null
   /** Units sold in the last 7 days; null when there is none to show (numbers.ts). */
   weeklySales: number | null
@@ -80,7 +81,7 @@ export const getItemPage = cache(
       .innerJoin(sellers, eq(sellers.id, item.sellerId))
       .where(eq(categories.id, item.categoryId))
     if (!names) return null
-    const { rating, week } = itemNumbers(item.slug)
+    const ratings = await getRatings([item.id])
     return {
       id: item.id,
       kind: item.kind,
@@ -95,8 +96,8 @@ export const getItemPage = cache(
       separatePriceCents: item.separatePriceCents,
       category: { slug: names.categorySlug, name: names.categoryName },
       sellerName: names.sellerName,
-      rating,
-      weeklySales: week?.sales ?? null,
+      rating: ratings.get(item.id) ?? null,
+      weeklySales: weekNumbers(item.slug)?.sales ?? null,
       image: toImage(item.imageKey),
       pieces: item.pieces.map((piece) => ({
         id: piece.id,

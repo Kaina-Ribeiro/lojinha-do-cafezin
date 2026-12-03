@@ -162,4 +162,21 @@ test('from the search of the home to the Pix, by touch', async ({ page }) => {
   await expect(page.getByRole('heading', { level: 1 })).toContainText('Pedido')
   await expectToFit(page)
   await expectNoZoomOnFocus(page)
+
+  await page.goto('/minhas-compras')
+  await page
+    .getByRole('link', { name: /Entregue/ })
+    .first()
+    .tap()
+  await page.getByRole('button', { name: 'Avaliar o item' }).tap()
+  await page.locator('.pd-star').nth(3).tap()
+  await expect(page.getByRole('radio', { name: '4 estrelas' })).toBeChecked()
+  await expectToFit(page)
+  await expectNoZoomOnFocus(page)
+  // A word without spaces breaks inside the field, which stays inside its card.
+  await page.getByLabel('Comentário').fill('k'.repeat(60))
+  const right = (selector: string) =>
+    page.locator(selector).evaluate((box) => box.getBoundingClientRect().right)
+  expect(await right('.pd-rta')).toBeLessThan(await right('.pd-track'))
+  await expectToFit(page)
 })

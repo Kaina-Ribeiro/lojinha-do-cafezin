@@ -6,9 +6,9 @@ import { and, asc, eq, inArray, sql, type SQL } from 'drizzle-orm'
 import { db } from '@/db/client'
 import { categories, items, kitPieces, sellers } from '@/db/schema'
 import { imageUrl } from '@/features/media/server/images'
+import { getRatings } from '@/features/reviews/server/queries'
 import type { Attribute, PieceRole, Quality } from '../domain/card'
 import type { Rating } from '../domain/numbers'
-import { itemNumbers } from './numbers'
 import { availableStockSql, separatePriceCentsSql } from './queries'
 
 /** The two same-site URLs of a stored image. */
@@ -33,7 +33,7 @@ export type CatalogCard = {
   sellerName: string
   /** A kit's piece roles in display order; empty for an item. */
   pieceRoles: PieceRole[]
-  /** Null when there is none to show (numbers.ts). */
+  /** Null while nobody reviewed it. */
   rating: Rating | null
   image: CatalogImage | null
 }
@@ -65,7 +65,7 @@ const cardColumns = {
   sellerName: sellers.name,
 }
 
-/** The cards matching `where`, in the order given, with each kit's piece roles. */
+/** The cards matching `where`, in the order given, with each one's rating and each kit's piece roles. */
 export async function readCards(where: SQL | undefined, orderBy: SQL[], limit?: number) {
   const query = db
     .select(cardColumns)
@@ -76,6 +76,7 @@ export async function readCards(where: SQL | undefined, orderBy: SQL[], limit?: 
     .orderBy(...orderBy)
   const rows = await (limit === undefined ? query : query.limit(limit))
 
+  const ratings = await getRatings(rows.map((row) => row.id))
   const kitIds = rows.filter((row) => row.kind === 'kit').map((row) => row.id)
   const roles = new Map<number, PieceRole[]>()
   if (kitIds.length > 0) {
@@ -106,7 +107,7 @@ export async function readCards(where: SQL | undefined, orderBy: SQL[], limit?: 
       category: { slug: row.categorySlug, name: row.categoryName },
       sellerName: row.sellerName,
       pieceRoles: roles.get(row.id) ?? [],
-      rating: itemNumbers(row.slug).rating,
+      rating: ratings.get(row.id) ?? null,
       image: toImage(row.imageKey),
     } satisfies CatalogCard,
     rankingPosition: row.rankingPosition,

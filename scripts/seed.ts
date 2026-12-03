@@ -10,7 +10,7 @@ try {
   console.log(
     `Demo data is in place: ${summary.categories} categories, ${summary.items} items, ` +
       `${summary.kits} kit, ${summary.users} accounts, ` +
-      `${summary.orders} orders.`,
+      `${summary.orders} orders, ${summary.reviews} reviews.`,
   )
 } catch (error) {
   console.error('Seed failed:', error)
