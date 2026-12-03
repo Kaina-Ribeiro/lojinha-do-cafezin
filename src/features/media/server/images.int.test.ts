@@ -9,7 +9,7 @@ import {
   type ImageErrorReason,
   type ImageSize,
 } from '../domain/images'
-import { imagePath, imageUrl, readImage, saveImage } from './images'
+import { imageExists, imagePath, imageUrl, readImage, saveImage } from './images'
 import { ensureBucket } from './storage'
 
 beforeAll(async () => {
@@ -98,7 +98,11 @@ describe('saveImage', () => {
     expect(await refusal(big)).toBe('too_large')
   })
 
-  it('refuses SVG, HTML and empty files', async () => {
+  it('refuses SVG, HTML, GIF and empty files', async () => {
+    const gif = await sharp(await png(10, 10))
+      .gif()
+      .toBuffer()
+    expect(await refusal(gif)).toBe('unsupported_type')
     const svg = '<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>'
     expect(await refusal(new Blob([svg], { type: 'image/png' }))).toBe('unsupported_type')
     expect(await refusal(new Blob(['<!doctype html><p>hi']))).toBe('unsupported_type')
@@ -111,9 +115,9 @@ describe('saveImage', () => {
   })
 
   it('refuses a picture with more pixels than the limit', async () => {
-    // 6000 x 5000 = 30 megapixels, a few KB as PNG.
+    // 8000 x 6500 = 52 megapixels, a few KB as PNG.
     const huge = await sharp({
-      create: { width: 6000, height: 5000, channels: 3, background: '#fff' },
+      create: { width: 8000, height: 6500, channels: 3, background: '#fff' },
     })
       .png({ compressionLevel: 9 })
       .toBuffer()
@@ -156,4 +160,12 @@ describe('imagePath and readImage (the image route)', () => {
     expect(image!.cacheControl).toBe('public, max-age=31536000, immutable')
     expect(await readImage('images/123e4567-e89b-42d3-a456-426614174000', 'full')).toBeNull()
   })
+})
+
+it('imageExists: only for the key of an image that is stored', async () => {
+  const { key } = await saveImage(await png(10, 10))
+  expect(await imageExists(key)).toBe(true)
+  expect(await imageExists('images/123e4567-e89b-42d3-a456-426614174000')).toBe(false)
+  expect(await imageExists('chat/123e4567-e89b-42d3-a456-426614174000')).toBe(false)
+  expect(await imageExists('../x')).toBe(false)
 })
