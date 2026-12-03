@@ -51,6 +51,8 @@ Rules for AI coding sessions in this repository. Details: [README.md](README.md)
 - Styles: global CSS in `src/styles/` with the prototype's class names; `tokens.css` is generated
   by `pnpm tokens` from `prototipo/design-system/tokens.json` (never edit it by hand). Header,
   footer and theme button live in `src/features/shell/`; store values come from `getSettings()`.
+- Delivery time and hours: numbers in `settings` (`deliveryMinutes`, `opensAtHour`, `closesAtHour`). The
+  sentences, "send by" and "late" come only from `src/features/settings/domain/store-hours.ts`.
 - Legal pages: Markdown of `settings` (`termsText`, `refundText`, `privacyText`), drawn only through
   `parseLegalText()` (`src/features/legal/domain/legal-text.ts`), never as HTML. Paths and titles:
   `legalPages` (`domain/legal-pages.ts`).

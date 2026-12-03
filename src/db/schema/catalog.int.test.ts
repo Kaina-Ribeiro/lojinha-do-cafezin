@@ -152,12 +152,9 @@ describe('kit_pieces', () => {
 
 describe('settings', () => {
   const values = {
-    deliveryTimeText: 'Entrega em até 30 minutos, das 9h às 23h.',
     minOrderCents: 500,
     pixExpiryMinutes: 15,
     autoConfirmDays: 3,
-    businessHours: 'todos os dias, das 9h às 23h',
-    offHoursNotice: 'Respondemos a partir das 9h',
   }
 
   it('holds one row only', async () => {
@@ -167,6 +164,11 @@ describe('settings', () => {
     expect(await errorCode(() => db.insert(settings).values({ ...values, id: 2 }))).toBe(
       CHECK_VIOLATION,
     )
+  })
+
+  it.each([0, -1, 1441])('refuses %i minutes to send an order', async (deliveryMinutes) => {
+    const insert = () => db.insert(settings).values({ ...values, deliveryMinutes })
+    expect(await errorCode(insert)).toBe(CHECK_VIOLATION)
   })
 })
 
