@@ -15,6 +15,8 @@ const PATHS = {
   photo: 'M4 6h16v13H4zM4 16l5-5l4 4l3-3l4 4M15.5 9.5h.01',
   plus: 'M6 12h12M12 6v12',
   search: 'M11 4a7 7 0 1 0 0 14a7 7 0 1 0 0-14zM20 20l-4-4',
+  store: 'M4 10v9.5h16V10M3 8l2-4h14l2 4a3 3 0 0 1-6 0a3 3 0 0 1-6 0a3 3 0 0 1-6 0zM10 19.5v-5h4v5',
+  up: 'M6 15l6-6l6 6',
   x: 'M6 6l12 12M18 6L6 18',
 } as const
 

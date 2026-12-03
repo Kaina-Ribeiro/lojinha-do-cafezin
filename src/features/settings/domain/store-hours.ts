@@ -14,7 +14,8 @@ export type DeliveryTime = StoreHours & { deliveryMinutes: number }
 const hoursText = ({ opensAtHour, closesAtHour }: StoreHours) =>
   `das ${opensAtHour}h às ${closesAtHour}h`
 
-const neverCloses = ({ opensAtHour, closesAtHour }: StoreHours) =>
+/** Open from 0 to 24. */
+export const neverCloses = ({ opensAtHour, closesAtHour }: StoreHours) =>
   opensAtHour === 0 && closesAtHour === 24
 
 /** The promise to the buyer (decision 48). "A qualquer hora", of a store that never closes, is a proposal. */
@@ -23,6 +24,26 @@ export function deliveryTimeText(store: DeliveryTime): string {
   const promise = `Entrega em até ${minutes} ${minutes === 1 ? 'minuto' : 'minutos'}`
   if (neverCloses(store)) return `${promise}, a qualquer hora.`
   return `${promise}, ${hoursText(store)}. Fora desse horário, a partir das ${store.opensAtHour}h.`
+}
+
+/** A piece of the promise: its words, or one of its numbers with what is written right after it. */
+export type DeliveryTimePiece = string | { number: keyof DeliveryTime; after: string }
+
+/**
+ * The same promise with its numbers apart, for the screen where the owner changes them. The hours are there
+ * also when the store never closes, as they are what she changes to close it again.
+ */
+export function deliveryTimePieces(store: DeliveryTime): DeliveryTimePiece[] {
+  const pieces: DeliveryTimePiece[] = [
+    'Entrega em até ',
+    { number: 'deliveryMinutes', after: store.deliveryMinutes === 1 ? ' minuto,' : ' minutos,' },
+    ' das ',
+    { number: 'opensAtHour', after: 'h' },
+    ' às ',
+    { number: 'closesAtHour', after: 'h.' },
+  ]
+  if (neverCloses(store)) return pieces
+  return [...pieces, ' Fora desse horário, a partir das ', { number: 'opensAtHour', after: 'h.' }]
 }
 
 /** When the store answers, with weekends and holidays (decision 49). */

@@ -1,8 +1,8 @@
 // "Editar o item" or "Editar o kit" of the panel. Someone else's item, and one that does not exist, are the same
 // 404.
-import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
-import { answerAccessError, getCurrentUser } from '@/features/auth/server/session'
+import { rolesThat } from '@/features/auth/domain/access'
+import { answerAccessError, getCurrentUser, titleFor } from '@/features/auth/server/session'
 import { ItemForm } from '@/features/catalog/components/panel/ItemForm'
 import { KitForm } from '@/features/catalog/components/panel/KitForm'
 import {
@@ -12,7 +12,7 @@ import {
   getShelf,
 } from '@/features/catalog/server/panel-items'
 
-export const metadata: Metadata = { title: 'Editar' }
+export const generateMetadata = () => titleFor(rolesThat.usePanel, 'Editar')
 
 /** The form with what the item has now. */
 export default async function EditItemPage({ params }: PageProps<'/painel/itens/[id]'>) {

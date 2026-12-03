@@ -26,8 +26,8 @@ const logInto = (user: User) =>
   })
 
 describe('the list', () => {
-  const names = async (search = '', page = 1) =>
-    (await getPeople(shop.cafe, { search, page })).people.map((person) => person.name)
+  const names = async (search = '') =>
+    (await getPeople(shop.cafe, { search })).people.map((person) => person.name)
 
   it('is for the owner only', async () => {
     expect(await statusOf(getPeople(null))).toBe(401)
@@ -73,7 +73,7 @@ describe('the list', () => {
     expect(await names('sem-email')).toEqual([])
   })
 
-  it('comes in pages', async () => {
+  it('comes in pages, each one with the ones before it', async () => {
     await db.insert(users).values(
       Array.from({ length: PEOPLE_PER_PAGE }, (_, index) => ({
         name: `Comprador ${index}`,
@@ -81,20 +81,13 @@ describe('the list', () => {
       })),
     )
     const first = await getPeople(shop.cafe)
-    const second = await getPeople(shop.cafe, { page: 2 })
+    const second = await getPeople(shop.cafe, { pages: 2 })
     expect(first.total).toBe(PEOPLE_PER_PAGE + 4)
-    expect([first.people.length, second.people.length]).toEqual([PEOPLE_PER_PAGE, 4])
-    expect(new Set([...first.people, ...second.people].map((person) => person.id)).size).toBe(
+    expect([first.people.length, second.people.length]).toEqual([
+      PEOPLE_PER_PAGE,
       PEOPLE_PER_PAGE + 4,
-    )
-    expect((await getPeople(shop.cafe, { page: 3 })).people).toEqual([])
-    // An address typed by hand: no page that does not exist is an error.
-    for (const page of [0, -1, 1.5, NaN]) {
-      expect((await getPeople(shop.cafe, { page })).people).toEqual(first.people)
-    }
-    for (const page of [1e300, Infinity]) {
-      expect((await getPeople(shop.cafe, { page })).people).toEqual([])
-    }
+    ])
+    expect(second.people.slice(0, PEOPLE_PER_PAGE)).toEqual(first.people)
   })
 })
 

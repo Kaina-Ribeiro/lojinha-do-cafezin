@@ -1,12 +1,13 @@
 // "Pedidos" of the panel (prototipo/painel/, #pedidos and #pedidos-dona). What has no drawing is marked
 // [proposal].
 import Link from 'next/link'
+import { MoreLink } from '@/lib/ui/panel/MoreLink'
+import { PanelSearch } from '@/lib/ui/panel/PanelSearch'
+import { MAX_NICK_LENGTH } from '../../domain/checkout'
 import { panelHref, type PanelAddress } from '../../domain/panel'
 import type { PanelCounts, PanelOrder } from '../../server/panel'
 import { LetterPile } from './LetterPile'
-import { MoreOrders } from './MoreOrders'
 import { OrderRow } from './OrderFace'
-import { OrderSearch } from './OrderSearch'
 import { RefundCard } from './RefundCard'
 
 /** The lists, with the number of the ones where something has to be done. */
@@ -79,7 +80,15 @@ export function OrdersPanel({
           ))}
         </nav>
         {/* After the tabs, so none of them moves from under the finger. */}
-        {view === 'all' ? <OrderSearch search={search} /> : null}
+        {view === 'all' ? (
+          <PanelSearch
+            search={search}
+            path={panelHref({ view: 'all' })}
+            label="Buscar pedido"
+            placeholder="Nick ou número do pedido"
+            maxLength={MAX_NICK_LENGTH}
+          />
+        ) : null}
       </div>
       {view === 'to_send' ? (
         <>
@@ -112,7 +121,13 @@ export function OrdersPanel({
               <p className="sr-only" role="status">
                 {search === '' ? '' : foundText(orders.length, more)}
               </p>
-              <MoreOrders address={address} count={orders.length} more={more} />
+              <MoreLink
+                count={orders.length}
+                href={more ? panelHref({ ...address, pages: address.pages + 1 }) : null}
+                rows=".pn-list .pn-next"
+              >
+                Mostrar mais pedidos
+              </MoreLink>
             </>
           ) : null}
         </>

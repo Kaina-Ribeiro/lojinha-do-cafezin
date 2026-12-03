@@ -27,7 +27,7 @@ describe('readLegalText', () => {
 
   it('refuses an empty text, which would leave the store without terms', () => {
     for (const typed of ['', ' \r\n\t ', '\u0000']) {
-      expect(readLegalText(typed)).toEqual({ error: 'Escreva o texto antes de salvar.' })
+      expect(readLegalText(typed)).toEqual({ error: 'Escreva o texto antes de publicar.' })
     }
   })
 

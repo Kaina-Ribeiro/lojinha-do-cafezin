@@ -2,7 +2,8 @@
 // exist, the same 404. Opening it marks the chat as read: no link to it may ask for the page before a click.
 import type { Metadata } from 'next'
 import { notFound, redirect } from 'next/navigation'
-import { answerAccessError, getCurrentUser } from '@/features/auth/server/session'
+import { rolesThat } from '@/features/auth/domain/access'
+import { answerAccessError, getCurrentUser, titleFor } from '@/features/auth/server/session'
 import { PanelOrderPage } from '@/features/orders/components/panel/PanelOrderPage'
 import { orderHref } from '@/features/orders/domain/order-page'
 import { parseOrderNumber } from '@/features/orders/domain/order-number'
@@ -18,7 +19,7 @@ type Props = PageProps<'/painel/pedido/[numero]'>
 /** The number comes from the address, so the title says nothing about whose order it is. */
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const number = parseOrderNumber((await params).numero)
-  return { title: number === null ? 'Pedido' : `Pedido ${number}` }
+  return titleFor(rolesThat.usePanel, number === null ? 'Pedido' : `Pedido ${number}`)
 }
 
 /** The order with its chat. */

@@ -41,6 +41,10 @@ const stockOfStone = async (): Promise<number> =>
   (await db.query(`SELECT stock FROM items WHERE slug = 'pedra-de-fortalecimento-nivel-5'`)).rows[0]
     .stock
 
+const RANKING = `SELECT name FROM items WHERE ranking_position IS NOT NULL ORDER BY ranking_position`
+
+const OFFLINE = 'Não deu para enviar. Confira a internet e tente de novo.'
+
 const header = (page: Page) => page.getByRole('banner')
 const pile = (page: Page) => page.locator('.pn-pile')
 const toast = (page: Page) => page.locator('.pn-toast.on')
@@ -334,6 +338,154 @@ test('the owner hides a review from the store and shows it again', async ({ page
   await expect(own).toContainText('Aparece na página do item.')
 })
 
+test('what the owner changes in "Loja" is what the site shows', async ({ page, browser }) => {
+  await logIn(page, 'owner')
+  await menu(page).getByRole('link', { name: 'Loja' }).click()
+  const pages = page.getByRole('navigation', { name: 'Loja', exact: true })
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Dados da loja')
+
+  // The delivery time, by the number inside its sentence.
+  const minutes = page.getByLabel('Enviar em até, em minutos')
+  const save = page.getByRole('button', { name: 'Salvar dados da loja' })
+  await minutes.fill('0')
+  await save.click()
+  await expect(minutes).toBeFocused()
+  await expect(minutes).toHaveAccessibleDescription('Escreva os minutos, de 1 a 1.440.')
+  await minutes.fill('45')
+  await expect(page.getByText('Escreva os minutos')).toHaveCount(0)
+  await save.click()
+  await expect(toast(page)).toHaveText('Dados da loja salvos.')
+  // Beside the button, never on it.
+  const [said, button] = [(await toast(page).boundingBox())!, (await save.boundingBox())!]
+  expect(said.y + said.height <= button.y || said.y >= button.y + button.height).toBe(true)
+  await expectToFit(page)
+
+  await pages.getByRole('link', { name: 'Textos' }).click()
+  await page.getByRole('button', { name: 'Reembolso' }).click()
+  const publish = page.getByRole('button', { name: /^Publicar a versão \d+$/ })
+  await expect(publish).toBeDisabled()
+  const text = page.getByRole('textbox', { name: 'Texto' })
+  // Another text each time: one equal to what is on the site is not published again.
+  const before = `## Prazo\n${Date.now()}: devolvemos em`
+  await text.fill(`${before} um dia.`)
+  await text.evaluate((field: HTMLTextAreaElement) =>
+    field.setSelectionRange(field.value.length - 7, field.value.length - 1),
+  )
+  await page.getByRole('button', { name: 'Negrito' }).click()
+  await expect(text).toHaveValue(`${before} **um dia**.`)
+  await expect(text).toBeFocused()
+  await expect(page.locator('.pn-doc strong')).toHaveText('um dia')
+  // What was typed waits while she looks at another text.
+  await page.getByRole('button', { name: 'Termos' }).click()
+  await expect(publish).toBeDisabled()
+  await page.getByRole('button', { name: 'Reembolso' }).click()
+  await publish.click()
+  await expect(toast(page)).toHaveText(/^Política de reembolso: versão\s\d+ publicada\.$/)
+  await expect(publish).toBeDisabled()
+  await expectToFit(page)
+
+  await pages.getByRole('link', { name: 'Mais vendidos' }).click()
+  const names = page.locator('.pn-rank .pn-who strong')
+  await expect(names).toHaveCount(8)
+  const [first, second, third] = await names.allTextContents()
+  // Two steps down, one right after the other: both are kept.
+  const down = page.getByRole('button', { name: `Descer ${first}` })
+  await down.click()
+  await down.click()
+  await expect(names.nth(2)).toHaveText(first!)
+  await page.getByRole('button', { name: `Tirar ${second} da lista` }).click()
+  await expect(names).toHaveCount(7)
+  await toast(page).getByRole('button', { name: 'Desfazer' }).click()
+  await expect(names.first()).toHaveText(second!)
+  await expect(page.getByRole('button', { name: `Tirar ${second} da lista` })).toBeFocused()
+  await expectToFit(page)
+  await expect
+    .poll(async () => (await db.query(RANKING)).rows.slice(0, 3).map(({ name }) => name))
+    .toEqual([second, third, first])
+  // Without a connection the list goes back, and the message says so in place of "saiu da lista".
+  await page.context().setOffline(true)
+  await page.getByRole('button', { name: `Tirar ${third} da lista` }).click()
+  await expect(toast(page)).toHaveText(OFFLINE)
+  await expect(toast(page)).toBeInViewport({ ratio: 1 })
+  await expect(names).toHaveCount(8)
+  await page.context().setOffline(false)
+
+  await page.goto('/item/pedra-de-fortalecimento-nivel-5')
+  await expect(page.getByText(/^Entrega em até 45 minutos, das 9h às 23h\./)).toBeVisible()
+  await page.goto('/reembolso')
+  await expect(page.getByRole('heading', { name: 'Prazo' })).toBeVisible()
+  await expect(page.locator('.lg-doc strong')).toHaveText('um dia')
+  await page.goto('/')
+  await expect(page.locator('#mais h3').first()).toHaveText(second!)
+
+  // Only hers: the seller has no entry to it, and the address does not exist for anybody else.
+  const seller = await openAs(browser, 'seller')
+  await expect(menu(seller).getByRole('link', { name: 'Loja' })).toHaveCount(0)
+  const buyer = await openAs(browser, 'buyer')
+  for (const other of [seller, buyer])
+    for (const path of ['', '/textos', '/mais-vendidos', '/pessoas']) {
+      expect((await other.goto(`/painel/loja${path}`))!.status(), path).toBe(404)
+      await expect(other).toHaveTitle('Lojinha do Cafezin')
+    }
+})
+
+test('the owner gives a role, takes it back and deactivates an account', async ({
+  page,
+  browser,
+}) => {
+  const { email, name } = people.buyer
+  await db.query(`UPDATE users SET role = 'buyer', deactivated_at = NULL WHERE email = $1`, [email])
+  const buyer = await openAs(browser, 'buyer')
+  await logIn(page, 'owner')
+  await page.goto('/painel/loja/pessoas')
+  const team = page.locator('.pn-team li')
+  await expect(team).toHaveCount(2)
+  await expect(team.filter({ hasText: 'Café (você)' }).getByRole('button')).toHaveCount(0)
+  const search = page.getByRole('searchbox', { name: 'Buscar pessoa' })
+  await search.fill('ninguem')
+  await expect(page.getByText(/^Ninguém com esse nome/)).toBeVisible()
+  await search.fill('comprador@')
+  await expect(page).toHaveURL('/painel/loja/pessoas?busca=comprador%40')
+  const role = page.getByLabel(`Papel de ${name}`)
+  await role.selectOption('Vendedora')
+  await expect(toast(page)).toContainText(`${name} agora é Vendedora.`)
+  await expect(team).toHaveCount(1)
+  await toast(page).getByRole('button', { name: 'Desfazer' }).click()
+  await expect(team).toHaveCount(0)
+  await expect(role).toBeFocused()
+  await expect(role).toHaveValue('buyer')
+  // A role that could not be taken back is said where she looks, not at the top of the list.
+  await role.selectOption('Vendedora')
+  await expect(team).toHaveCount(1)
+  await page.context().setOffline(true)
+  await toast(page).getByRole('button', { name: 'Desfazer' }).click()
+  await expect(toast(page)).toHaveText(OFFLINE)
+  await expect(toast(page)).toBeInViewport({ ratio: 1 })
+  await page.context().setOffline(false)
+  await role.selectOption('Comprador')
+  await expect(team).toHaveCount(0)
+  await expect(role).toHaveValue('buyer')
+
+  const off = page.getByRole('button', { name: `Desativar a conta de ${name}` })
+  // The focus is on the button that does nothing: an Enter too many deactivates nobody.
+  await off.press('Enter')
+  await expect(dialog(page).getByRole('button', { name: 'Cancelar' })).toBeFocused()
+  await page.keyboard.press('Enter')
+  await expect(dialog(page)).toHaveCount(0)
+  await expect(off).toBeFocused()
+  await off.click()
+  await dialog(page).getByRole('button', { name: 'Desativar a conta' }).click()
+  await expect(toast(page)).toHaveText(`Conta de ${name} desativada.`)
+  await expect(page.getByText('Conta desativada', { exact: true })).toBeVisible()
+  await expectToFit(page)
+  // Out of the store at once.
+  await buyer.goto('/minhas-compras')
+  await expect(buyer).toHaveURL(/\/entrar/)
+  await page.getByRole('button', { name: `Reativar a conta de ${name}` }).click()
+  await expect(toast(page)).toHaveText(`Conta de ${name} reativada.`)
+  await expect(off).toBeVisible()
+})
+
 test('every order is found by the nick or the number, and the list grows in place', async ({
   page,
 }) => {
@@ -524,6 +676,7 @@ test('the way between the store and the panel, for each one', async ({ page, bro
   for (const path of ['/painel', '/painel/itens', `/painel/pedido/${await numberOf('paid')}`]) {
     expect((await buyer.goto(path))!.status(), path).toBe(404)
     await expect(buyer.getByRole('heading', { level: 1 })).toHaveText('Página não encontrada')
+    await expect(buyer).toHaveTitle('Lojinha do Cafezin')
   }
 })
 
@@ -589,7 +742,7 @@ test('with the keyboard of the phone open, the bar is gone and the field is in s
   await expectBigText()
 
   // The sheet of an item comes up with the keyboard, and the bar of a form gives it its place.
-  const expectInSight = async (field: Locator) => {
+  const expectInSight = async (field: Locator, whileTyping = async () => {}) => {
     await field.tap()
     await keyboard(KEYBOARD)
     await expect(bar).toBeHidden()
@@ -599,6 +752,7 @@ test('with the keyboard of the phone open, the bar is gone and the field is in s
         return box.y > 0 && box.y + box.height <= left - KEYBOARD
       })
       .toBe(true)
+    await whileTyping()
     await expectBigText()
     await keyboard(0)
     await expect(bar).toBeVisible()
@@ -609,4 +763,11 @@ test('with the keyboard of the phone open, the bar is gone and the field is in s
   await parchment(page).getByRole('button', { name: 'Fechar' }).tap()
   await page.getByRole('link', { name: 'Novo item' }).first().tap()
   await expectInSight(page.getByLabel('Vendido por'))
+
+  // In "Loja", the button that saves goes back to its place in the page.
+  await page.goto('/painel/loja')
+  await expect(page.locator('.pn-dock')).toHaveCSS('position', 'sticky')
+  await expectInSight(page.getByLabel('Cidade'), () =>
+    expect(page.locator('.pn-dock')).toHaveCSS('position', 'static'),
+  )
 })

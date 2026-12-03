@@ -9,6 +9,7 @@ type Section = { label: string; icon: PanelIconName; roles: readonly Role[] }
 const sections = {
   '/painel': { label: 'Pedidos', icon: 'mail', roles: rolesThat.usePanel },
   '/painel/itens': { label: 'Itens', icon: 'bag', roles: rolesThat.usePanel },
+  '/painel/loja': { label: 'Loja', icon: 'store', roles: rolesThat.manageStore },
 } as const satisfies Record<string, Section>
 
 /** The address of a section. */
@@ -16,6 +17,14 @@ export type PanelPath = keyof typeof sections
 
 /** A section as the menu draws it. */
 export type MenuSection = { href: PanelPath; label: string; icon: PanelIconName }
+
+/** The pages of "Loja", in the order of its own menu. */
+export const storePages = [
+  { href: '/painel/loja', label: 'Dados da loja' },
+  { href: '/painel/loja/textos', label: 'Textos' },
+  { href: '/painel/loja/mais-vendidos', label: 'Mais vendidos' },
+  { href: '/painel/loja/pessoas', label: 'Pessoas' },
+] as const
 
 /** The sections this role opens. */
 export function sectionsOf(role: Role): MenuSection[] {

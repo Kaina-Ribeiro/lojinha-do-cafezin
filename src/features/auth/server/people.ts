@@ -7,7 +7,7 @@ import { db, type Transaction } from '@/db/client'
 import { accounts, sellers, sessions, users } from '@/db/schema'
 import { AccessError, rolesThat } from '../domain/access'
 import { accountSummary, type Role, type User } from '../domain/account'
-import type { PersonLine, PersonRefusal } from '../domain/people'
+import type { PeopleAddress, PersonLine, PersonRefusal } from '../domain/people'
 import { NO_EMAIL_DOMAIN } from '../domain/profile'
 import { oneLine } from '@/lib/form-fields'
 import { requireRole } from './session'
@@ -21,15 +21,16 @@ export type PersonChange<Value> = { before: Value; after: Value } | { refusal: P
 const plain = (text: SQLWrapper) =>
   sql`regexp_replace(lower(normalize(${text}, NFD)), '[\\u0300-\\u036f]', '', 'g')`
 
-/** The owners, the sellers, and then the buyers, the newest first; with the search, who has it in the name or e-mail. */
+/**
+ * The owners, the sellers, and then the buyers, the newest first; with the search, who has it in the name or
+ * e-mail. The first `pages` pages, so a list that grew never repeats or misses who came in meanwhile.
+ */
 export async function getPeople(
   user: User | null,
-  { search = '', page = 1 }: { search?: string; page?: number } = {},
+  { search = '', pages = 1 }: Partial<PeopleAddress> = {},
 ): Promise<{ people: PersonLine[]; total: number }> {
   const owner = requireRole(user, rolesThat.manageStore)
   const wanted = oneLine(search.replaceAll('\u0000', '')).slice(0, 100)
-  // The page comes from the address: what is not a number is the first, and no store has a million.
-  const skipped = Math.min(Math.max(Math.floor(page) || 1, 1), 1_000_000) - 1
   // strpos, not LIKE: "%" and "_" are just characters of the search.
   const where = wanted
     ? or(
@@ -57,8 +58,7 @@ export async function getPeople(
         desc(users.createdAt),
         asc(users.id),
       )
-      .limit(PEOPLE_PER_PAGE)
-      .offset(skipped * PEOPLE_PER_PAGE),
+      .limit(pages * PEOPLE_PER_PAGE),
     db.$count(users, where),
   ])
   const linked = await db

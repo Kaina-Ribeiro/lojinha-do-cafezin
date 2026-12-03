@@ -1,6 +1,6 @@
 // "Novo kit" of the panel.
-import type { Metadata } from 'next'
-import { answerAccessError, getCurrentUser } from '@/features/auth/server/session'
+import { rolesThat } from '@/features/auth/domain/access'
+import { answerAccessError, getCurrentUser, titleFor } from '@/features/auth/server/session'
 import { KitForm } from '@/features/catalog/components/panel/KitForm'
 import {
   getItemFormOptions,
@@ -8,7 +8,7 @@ import {
   getShelf,
 } from '@/features/catalog/server/panel-items'
 
-export const metadata: Metadata = { title: 'Novo kit' }
+export const generateMetadata = () => titleFor(rolesThat.usePanel, 'Novo kit')
 
 /** The empty form. */
 export default async function NewKitPage() {

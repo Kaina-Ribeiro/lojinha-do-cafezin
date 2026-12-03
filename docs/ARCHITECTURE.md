@@ -370,6 +370,7 @@ panel: the owner has more sections and more buttons.
 
 - **Access:** `app/painel/layout.tsx` is not a guard. Each page calls `requireRole` through its read and answers with
   `answerAccessError`: a visitor goes to the login and comes back, a buyer gets the 404.
+  Its title comes from `titleFor(roles, title)`, so the tab of a 404 does not name the page.
 - **The menu** is `features/shell/domain/panel-sections.ts`: one line per section, with its address, icon and roles.
   A section enters with its screen, so there is never a dead link. The same list draws the links of the header and the
   bar of the phone (`PanelHeader.tsx`), and `ToSend.tsx` is the number on "Pedidos" and on the site's "Painel".
@@ -379,16 +380,19 @@ panel: the owner has more sections and more buttons.
 - **Shared pieces** (`src/lib/ui/panel/`): `useToast()` says what was done, with "Desfazer" when there is one,
   and `useToastPlace()` tells it what it must not cover;
   `PanelDialog` is a question in a modal, drawn in `.pn` so that no box around it styles it, with the first focus on
-  `data-first`; `useSend()` runs an action once (or several together, with `together`), and `SendProblem` says when it did not get there; `KeepFresh` asks for
+  `data-first`; `useSend()` runs an action once (or several together, with `together`), and `SendProblem` says when it did not get there, beside the button. Where there is no room beside it, `lost` says it in the message (`OFFLINE`); `KeepFresh` asks for
   the page again every minute and when the person comes back to the tab; `PhoneKeyboard` puts `is-typing` on `<html>`,
   with the size of what is left of the screen, while the keyboard of the phone is open.
-- **Styles:** `panel.css` (base), `panel-fields.css` (forms) and one file per section (`panel-orders.css`,
-  `panel-items.css`). A new
+- **Styles:** `panel.css` (base), `panel-fields.css` (forms), `panel-save.css` (the paper of a form and
+  the bar that saves) and one file per section (`panel-orders.css`, `panel-items.css`,
+  `panel-store.css`). A new
   section brings its own file, at the end of `index.css`.
 - **"Para enviar"** is a pile of letters with one open. What is on the screen comes from the server each time; the pile
   only keeps which one is open, and which one is leaving, so that it is seen to go.
 - **"Todos"** grows in place: the address has `paginas`, and the page reads them all again, so going back to it or a new
   order never leaves a hole. The search is also in the address (`busca`).
+- **Searches and lists:** `PanelSearch` writes what is typed in the address (`busca`) and the server answers;
+  `MoreLink` asks for one more page and puts the focus on the first line it brought.
 - **Order links** are `panelOrderHref(number)` in the panel and `orderHref()` on the site. Never `prefetch={true}`:
   it would mark the chat as read.
 
@@ -439,7 +443,7 @@ are in `components/panel/`, with their styles in `panel-items.css`.
 
 ## Store data and best sellers
 
-For the owner only. The screens are of task 4.3.
+For the owner only. The screens are in "The store's screens".
 
 - **Store data:** `saveStore` (`features/settings/server/edit-settings.ts`, action `submitStore`) writes the whole
   form "Dados da loja", with the rules and words of `domain/store-form.ts`, and never the legal texts of the same
@@ -450,6 +454,26 @@ For the owner only. The screens are of task 4.3.
   `updateRanking`) replaces the whole list, up to 8 items of the game server, in one transaction with the game
   server's row locked. One call adds, removes or moves, and its `before` undoes it. An item hidden or sold out
   keeps its place in the list, and the home closes the gap.
+
+### The store's screens
+
+`/painel/loja` and its three pages, for the owner. The menu beside them is `StoreNav`, from `storePages`
+(`features/shell/domain/panel-sections.ts`). Each page checks the access by itself.
+
+- **"Dados da loja"** (`settings/components/panel/StoreDataForm.tsx`): the sentence of the delivery time is the one of
+  `deliveryTimeText()`, cut by `deliveryTimePieces()` where its numbers are typed. `checkStoreForm()` runs in the
+  browser on "Salvar" and again on the server. The first wrong field takes the focus, and each sentence goes as soon as
+  its field is right. The dark part at the end is what the foot of every page will say (`legalParts()`).
+- **"Textos"** (`legal/components/panel/TextsEditor.tsx`): a draft for each text, kept only while the screen is open. The
+  version it sends is the one it opened with, so a text somebody else published meanwhile is refused, not lost. The
+  buttons go through `formatText()` (`domain/write.ts`) and `insertText`, so Ctrl+Z takes them back. A link of the
+  preview opens in another tab.
+- **"Mais vendidos"** (`catalog/components/panel/RankingEditor.tsx`): the list changes at once and is saved whole, one
+  save after the other, always the newest list. Without a connection it goes back to what is stored,
+  and the message says so in place of "saiu da lista".
+- **"Pessoas"** (`auth/components/panel/PeopleList.tsx`): the team as badges, the buyers in a list that grows 50 at a
+  time (`paginas`). A role changes at once, with "Desfazer", and the focus follows the person to the other list. An
+  account is deactivated only after a question that opens on "Cancelar".
 
 ## Reviews
 

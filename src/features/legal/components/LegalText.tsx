@@ -4,7 +4,47 @@ import type { Route } from 'next'
 import Link from 'next/link'
 import type { ReactNode } from 'react'
 import { InfoIcon } from '@/lib/ui/icons'
-import type { Block, Inline } from '../domain/legal-text'
+import { NOT_PUBLISHED } from '../domain/legal-pages'
+import {
+  isEmptyLegalText,
+  type Block,
+  type Inline,
+  type LegalText as Text,
+} from '../domain/legal-text'
+
+/**
+ * The text on its paper, without the notices that open it. `anchors` are the addresses of the sections: the
+ * preview of the editor has none, as it is part of another page.
+ */
+export function LegalText({ text, anchors = true }: { text: Text; anchors?: boolean }) {
+  const { intro, sections } = text
+  return (
+    <>
+      {/* No artboard has a page without its text [proposal]. */}
+      {isEmptyLegalText(text) ? (
+        <div className="lg-sec">
+          <p>{NOT_PUBLISHED}</p>
+        </div>
+      ) : null}
+      {intro.length > 0 ? (
+        <div className="lg-sec">
+          <Blocks blocks={intro} />
+        </div>
+      ) : null}
+      {sections.map(({ id, number, title, blocks }) => (
+        <section key={id} className="lg-sec" aria-labelledby={anchors ? id : undefined}>
+          <h2 id={anchors ? id : undefined} tabIndex={anchors ? -1 : undefined}>
+            <span className="lg-n" aria-hidden="true">
+              {number}
+            </span>
+            {title}
+          </h2>
+          <Blocks blocks={blocks} />
+        </section>
+      ))}
+    </>
+  )
+}
 
 /** The box with the "i" of a quote; `className` places it above the text (`lg-note`). */
 export function Notice({ blocks, className }: { blocks: Block[]; className?: string }) {
@@ -19,7 +59,7 @@ export function Notice({ blocks, className }: { blocks: Block[]; className?: str
 }
 
 /** The blocks of a section, in order. */
-export function Blocks({ blocks }: { blocks: Block[] }) {
+function Blocks({ blocks }: { blocks: Block[] }) {
   return blocks.map((block, index) => <BlockView key={index} block={block} />)
 }
 
