@@ -3,10 +3,13 @@ import 'server-only'
 // Who is logged in. Every page, action and route asks here, never Better Auth directly.
 import { eq } from 'drizzle-orm'
 import { headers } from 'next/headers'
+import { notFound, redirect } from 'next/navigation'
 import { cache } from 'react'
 import { db } from '@/db/client'
 import { accounts } from '@/db/schema'
-import { accountSummary, type AccountSummary, type User } from '../domain/account'
+import { AccessError } from '../domain/access'
+import { accountSummary, type AccountSummary, type Role, type User } from '../domain/account'
+import { loginHref } from '../domain/return-path'
 import { auth } from './auth'
 
 /**
@@ -20,6 +23,27 @@ export const getCurrentUser = cache(async (): Promise<User | null> => {
   // The column is never null; Better Auth types an `input: false` field as optional.
   return { id, name, email, role: role ?? 'buyer' }
 })
+
+/**
+ * The person, when the role is in the list (see `rolesThat`). Throws AccessError otherwise: 401
+ * without a login, 403 with another role. A rule about one record is in ../domain/access.ts.
+ */
+export function requireRole(user: User | null, roles: readonly Role[]): User {
+  if (!user) throw new AccessError(401)
+  if (!roles.includes(user.role)) throw new AccessError(403)
+  return user
+}
+
+/**
+ * How a page or a server action answers an AccessError, for a `.catch()`: 401 goes to the login and
+ * comes back to `path`; 403 looks like a page that does not exist, so it tells nothing about the
+ * record. Any other error goes on.
+ */
+export function answerAccessError(error: unknown, path: string): never {
+  if (!(error instanceof AccessError)) throw error
+  if (error.status === 401) redirect(loginHref(path))
+  notFound()
+}
 
 /** What the header shows of the logged-in person, or null. */
 export const getAccountSummary = cache(async (): Promise<AccountSummary | null> => {

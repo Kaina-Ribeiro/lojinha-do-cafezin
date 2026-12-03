@@ -36,7 +36,7 @@
 | 1 | 1.6 Página do item, página do Kit, catálogo com filtros | ✅ |
 | 2 | 2.1 Checklist do Gabriel: app do Discord e cliente OAuth do Google (dev e itodev) | ⏳ checklist pronto em `docs/LOGIN-SETUP.md`; espera o Gabriel criar os apps e as chaves |
 | 2 | 2.2 Login Discord e Google (Better Auth), sessão, tela Entrar, cabeçalho logado, login de teste por e-mail e senha das contas do seed (`DEMO_MODE=1`) | ✅ (falta testar Discord e Google com as chaves reais da 2.1) |
-| 2 | 2.3 Papéis e acesso (`requireRole`, `features/auth/domain/access.ts`), testes da matriz "Quem vê o quê" | ⏳ |
+| 2 | 2.3 Papéis e acesso (`requireRole`, `features/auth/domain/access.ts`), testes da matriz "Quem vê o quê" | ✅ |
 | 3 | 3.1 Checklist do Gabriel: termos do Mercado Pago lidos e conta sandbox | ⏳ |
 | 3 | 3.2 Tabela `orders`, estados e `transitionOrder` | ⏳ |
 | 3 | 3.3 Checkout (nick 2×, nível 20, termos, quantidade) e reserva de estoque | ⏳ |
@@ -126,8 +126,8 @@ Os nomes que as outras fases usam são estes (em inglês, decisão 28); não mud
 | `src/lib/rate-limit.ts` | `hit(limit: RateLimit, who: string): Promise<boolean>` · `clientIp()` | limite de requisições guardado no Postgres; cada recurso declara os próprios limites |
 | `src/features/settings/server/queries.ts` | `getSettings(): Promise<Settings \| null>` | lê a linha única da tabela `settings` (`null` enquanto a linha não existe, como num banco novo); memorizada por requisição; sem cache entre requisições (decidido na 1.5: ainda não há escrita que invalide um cache) |
 | `src/features/game-servers/server/queries.ts` | `getCurrentGameServer(): Promise<GameServer \| null>` | o servidor do jogo em uso; na v1 devolve o único ativo (`null` num banco sem servidor ativo, antes do seed). É o único ponto que muda quando existir a tela de troca |
-| `src/features/auth/server/session.ts` | `getCurrentUser(): Promise<User \| null>` · `requireRole(user: User \| null, roles: Role[]): User` (lança 401/403) | sessão do comprador, da vendedora e da dona (Better Auth por baixo) |
-| `src/features/auth/domain/access.ts` | `isOwner(user)`, `isSellerOfItem(user, item)`, `isSellerOfOrder(user, order)`, `isBuyerOfOrder(user, order)` | funções puras de acesso, usadas por toda rota e ação do servidor |
+| `src/features/auth/server/session.ts` | `getCurrentUser(): Promise<User \| null>` · `requireRole(user: User \| null, roles: readonly Role[]): User` (lança `AccessError` 401/403) · `answerAccessError(error, path): never` (a resposta de uma página ou ação: 401 vai para o login e volta, 403 vira a página 404) | sessão do comprador, da vendedora e da dona (Better Auth por baixo) |
+| `src/features/auth/domain/access.ts` | `isOwner(user)`, `isSellerOfItem(user, item)`, `isSellerOfOrder(user, order)`, `isBuyerOfOrder(user, order)`, `canSeeOrder`, `canSeeBuyerEmail`, `canEditItem`, `canEditNick`, `canMarkShipped`, `canMarkDelivered`, `canReviewOrder` e as listas `rolesThat` | funções puras de acesso, usadas por toda rota e ação do servidor |
 | `src/features/media/server/images.ts` | `saveImage(file): Promise<{ key, width, height }>` · `imageUrl(key, size)` | envia para o armazenamento S3 e gera as miniaturas com sharp |
 | `src/features/orders/domain/order-status.ts` · `src/features/orders/server/transition.ts` | `type OrderStatus = 'awaiting_payment' \| 'paid' \| 'paid_out_of_stock' \| 'shipped' \| 'delivered' \| 'expired' \| 'cancelled'` · `transitionOrder(orderId: number, from: OrderStatus, to: OrderStatus, extra?: Partial<Order>): Promise<boolean>` (UPDATE condicional; `true` se mudou; cria a mensagem de sistema) | base de `order-moves.ts` da Checkpoint Geek |
 | `src/features/catalog/server/stock.ts` | `reserveStock(itemId: number, qty: number): Promise<boolean>` · `releaseStock(itemId: number, qty: number): Promise<void>` | UPDATE `stock = stock - qty WHERE stock >= qty`; base de `stock.ts` |
@@ -219,6 +219,13 @@ Os nomes que as outras fases usam são estes (em inglês, decisão 28); não mud
 - `seller` e `owner` são dados pelo seed até a fase 4; depois, pela dona no painel;
 - regras de acesso em `src/features/auth/domain/access.ts`, chamadas em toda rota e ação do servidor (não há API automática).
 - **Teste:** uma linha de "Quem vê o quê" por teste (visitante não cria pedido; comprador não lê pedido de outro; vendedora não vê `settings`).
+- **Feito na 2.3:** as regras e o teste de cada linha (`src/features/auth/server/access-matrix.test.ts`). O que ainda não existe é testado só como regra; quem liga cada regra à tela ou à ação:
+  - `rolesThat.createOrders`: 3.3 (checkout);
+  - `canSeeOrder`: 3.4 (tela do Pix), 4.1 (ler e escrever no chat) e 4.2 (tela do pedido, Minhas compras);
+  - `canEditNick`: a primeira tela que deixar corrigir o nick (como a loja corrige está em "A confirmar" no dia 0);
+  - `canMarkDelivered`: 4.2 ("Confirmar que recebi") e 4.3 (a dona, como suporte);
+  - `rolesThat.usePanel`, `rolesThat.manageStore`, `canEditItem`, `canMarkShipped`, `canSeeBuyerEmail` e `isOwner` (cancelar, reembolsar, desativar usuário): 4.3 (painel). ⚠️ `users` ainda não tem uma coluna de "desativado": a 4.3 cria e `getCurrentUser()` passa a recusar a conta desativada;
+  - `canReviewOrder`, `isBuyerOfOrder` na avaliação e `isOwner` para escondê-la: 5.1.
 
 ## Fase 3 · Checkout e Pix
 **Pronto quando:**

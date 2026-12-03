@@ -27,8 +27,9 @@ src/
 │   home → the home's sections, category filter and FAQ;
 │   media → saveImage / imageUrl / readImage, storage.ts private;
 │   demo → the prototype's demo data and seedDemo(), run by `pnpm seed`;
-│   auth → the login: getCurrentUser() (server/session.ts), the login and logout actions, the
-│   return path (domain/return-path.ts) and the login page;
+│   auth → the login: getCurrentUser() and requireRole() (server/session.ts), the access rules
+│   (domain/access.ts), the login and logout actions, the return path (domain/return-path.ts) and
+│   the login page;
 │   settings → getSettings(); shell → site header, footer, theme button, theme script and the
 │   body of the 404 and error pages)
 ├─ db/                  Drizzle client (client.ts), schema/ (one file per table), migrations/
@@ -106,6 +107,34 @@ configures it). Only `features/auth/server/` imports it; everyone else calls `ge
   the form is not rendered and the action and the library refuse it. `pnpm seed` stores the hash of
   `DEMO_PASSWORD` (`features/demo/server/demo-passwords.ts`); nobody can sign up with a password.
 - **Keys:** `docs/LOGIN-SETUP.md`. A provider without keys is not offered; production needs both.
+
+## Roles and access
+
+The matrix "Quem vê o quê" of dia 0 is code: pure functions in `src/features/auth/domain/access.ts`,
+tested line by line in `server/access-matrix.test.ts`. Two kinds of check, both before any read or
+write:
+
+- **By role, no record yet:** `requireRole(await getCurrentUser(), rolesThat.usePanel)`. It returns
+  the person or throws an `AccessError`: 401 without a login, 403 with another role.
+- **By record:** `canSeeOrder`, `canEditItem`, `canMarkShipped`… with the few fields they ask for
+  (`buyerId`; `sellerUserId`, which is `sellers.userId`; `status`). When one says no, the server
+  function throws `new AccessError(user ? 403 : 401)`.
+
+A refusal never reaches the screen as an error. Next.js's `unauthorized()` and `forbidden()` are
+still experimental, so only `redirect` and `notFound` are used:
+
+| Who answers         | 401 (no login)                                             | 403 (this account may not)                                 |
+| ------------------- | ---------------------------------------------------------- | ---------------------------------------------------------- |
+| Page, server action | goes to the login and comes back to the page (`loginHref`) | the 404 page, the same as for a record that does not exist |
+| Route handler       | `new Response(null, { status: error.status })`             | the same: the plan asks the chat API for a 403             |
+
+Pages and actions get both with `.catch((error) => answerAccessError(error, '/minhas-compras'))` on
+the server function's promise; any other error goes on to the error page. An action that forgets it
+still refuses: the error is thrown before the write.
+
+- **The seller is matched by account and role:** an account that goes back to `buyer` loses the items
+  and orders at once, even if `sellers.userId` still points to it.
+- **The buyer's e-mail** is selected only after `canSeeBuyerEmail(user)` (decision 44).
 
 ## How to add a feature
 
@@ -220,7 +249,8 @@ Server actions and route handlers are public endpoints, whoever the page was mea
 
 1. **Authenticate**: get the current user; refuse if the action needs one and there is none.
 2. **Authorize**: check the user may do this to this record (owner, seller of the item, buyer of
-   the order). A redirect in `proxy.ts` is never the only check.
+   the order) with `requireRole` or a rule of `features/auth/domain/access.ts` (see "Roles and
+   access"). A redirect in `proxy.ts` is never the only check.
 3. **Validate** every input with Zod, including ids from the URL.
 4. **Rate limit** public endpoints: declare a `RateLimit` constant in the feature and call
    `hit(limit, await clientIp())` from `@/lib/rate-limit`.
