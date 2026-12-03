@@ -2,7 +2,7 @@
 // an empty database holds after the seed, and that a second run changes nothing.
 import { verifyPassword } from 'better-auth/crypto'
 import { eq, inArray, sql } from 'drizzle-orm'
-import { afterEach, beforeAll, describe, expect, it } from 'vitest'
+import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest'
 import { db } from '@/db/client'
 import {
   accounts,
@@ -22,7 +22,6 @@ import { transitionOrder } from '@/features/orders/server/transition'
 import { env } from '@/lib/env'
 import { resetCatalog } from '@/test/catalog'
 import { createOrder } from '@/test/orders'
-import { ensureTestBucket } from '@/test/storage'
 import { demoGameServer, demoKit, demoOrders, demoSettings } from '../domain/demo-data'
 import { seedDemo } from './seed'
 
@@ -69,11 +68,19 @@ async function demoGameServerId(): Promise<number> {
 }
 
 beforeAll(async () => {
-  await ensureTestBucket()
+  // A bucket no other test creates: a fresh itodev has no bucket, so the seed must make it (CI
+  // starts with empty storage, so there this proves it every run).
+  env.storage.bucket = `${env.storage.bucket}-seed`
   await resetCatalog()
   await db.delete(settings)
   await seedDemo()
 }, 60_000)
+
+afterAll(async () => {
+  // Loaded here because it reads the bucket's name, set above.
+  const { deleteTestBucket } = await import('@/test/storage')
+  await deleteTestBucket()
+})
 
 describe('seedDemo on an empty database', () => {
   it('writes the game server, Neru, 10 categories and the accounts', async () => {

@@ -17,7 +17,15 @@ import {
   type ImageSize,
 } from '../domain/images'
 import { inTurn } from './in-turn'
-import { getObject, objectExists, putObject } from './storage'
+import { ensureBucket, getObject, objectExists, putObject } from './storage'
+
+/**
+ * Creates the image bucket when it is missing. Safe to run again. Called by the demo seed, so a
+ * fresh itodev (whose RustFS starts empty) gets its bucket on the first boot.
+ */
+export async function ensureImageBucket(): Promise<void> {
+  await ensureBucket()
+}
 
 /** A stored image: its key (saved in `items.imageKey`) and the size of its `full` version. */
 export type SavedImage = { key: string; width: number; height: number }
