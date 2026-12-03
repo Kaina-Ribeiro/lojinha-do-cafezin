@@ -37,6 +37,8 @@ src/
 │   delivers (server/routine.ts), the chat (server/messages.ts, server/chat.ts, components/use-chat.ts),
 │   the checkout, the order's Pix page, the order's page and "Minhas compras";
 │   notifications → notifySeller(), the Discord message of a paid order;
+│   reviews → the review of a delivered order (server/reviews.ts), the ratings and lists of the items
+│   (server/queries.ts), the name shown in public (domain/review.ts) and both screens;
 │   settings → getSettings(); shell → site header, footer, theme button, theme script and the
 │   body of the 404 and error pages)
 ├─ db/                  Drizzle client (client.ts), schema/ (one file per table), migrations/
@@ -400,6 +402,29 @@ For the owner only. The screens are of task 4.3.
   server's row locked. One call adds, removes or moves, and its `before` undoes it. An item hidden or sold out
   keeps its place in the list, and the home closes the gap.
 
+## Reviews
+
+Table `reviews` (`src/db/schema/reviews.ts`): one per order (unique), 1 to 5 stars, a comment of up to 500
+characters or none, and `visible`. `features/reviews/server/reviews.ts` is the only place that writes it,
+besides the demo seed.
+
+- **Who writes:** the buyer of a `delivered` order (`canReviewOrder`). An order that is not theirs, not
+  delivered or not there answers the same 403.
+- **Writing:** `POST /api/orders/<number>/review` with `{ stars, comment }`. The unique order decides between two at
+  the same time: the second gets 409 and the review that is there. The form takes a 409 with its own words as
+  sent (the first answer was lost); with other words, it offers to change the stored one. `PUT` changes it, and it
+  keeps its date. 15 writes in 10 minutes per person.
+- **Hiding:** `setReviewVisible(user, number, visible)`, only for the owner, takes the review off the item's page,
+  the count and the average. Its buyer still sees it, and is told it is hidden. Changing it does not show
+  it again. The button comes with the panel (task 4.3).
+- **Reading:** `getRatings(itemIds)` gives the average and the count of cards, ranking and pages;
+  `getItemReviews(itemId)` lists the newest 100, and the page opens with 3. The review of a kit is the kit's, not
+  its pieces'.
+- **The name in public** is `publicName()`: the Discord name; for an account with Google, which gives the real name,
+  the first name and an initial ("Maria S."); "Comprador" when the name is empty or looks like an e-mail.
+- **Across features:** the page of the order and the pages of the item and kit get the review as a node
+  from `src/app/`, because a feature never imports another one's components.
+
 ## Legal texts
 
 `/termos`, `/reembolso` and `/privacidade` show `termsText`, `refundText` and `privacyText` of the
@@ -453,7 +478,7 @@ an order says which version was accepted, and the words of an older version are 
   `:has(input:focus-visible)`. `e2e/focus.spec.ts` counts the rings of every field.
 - **Classes:** the prototype's own class names, split by component in `src/styles/` (`base`,
   `motion`, `buttons`, `item`, `ranking`, `kit`, `showcase`, `home`, `item-page`, `kit-page`,
-  `catalog`, `login`, `checkout`, `shell`) and imported once through `src/styles/index.css` by the root layout. A rule can be found in the artboard by its name.
+  `catalog`, `login`, `checkout`, `orders`, `reviews`, `shell`) and imported once through `src/styles/index.css` by the root layout. A rule can be found in the artboard by its name.
   Page-only rules of an artboard go with the task that builds that page.
 - **Font:** Plus Jakarta Sans through `next/font/google`, downloaded at build time and served from
   this site; `--font-sans` names its CSS variable first.
@@ -484,10 +509,10 @@ an order says which version was accepted, and the words of an older version are 
 - **Catalog filters:** the address is the only state. `parseFilters` reads it (an unknown value is
   ignored, never an error), `getCatalog` filters and orders in SQL, `catalogHref` writes every
   link. The controls are real links and a real form, so they work without JavaScript.
-- **Ratings and weekly sales:** their tables do not exist yet (`reviews`: phase 5, `orders`: phase 3),
-  so `itemNumbers()` (`features/catalog/server/numbers.ts`) is the one place that knows them. It
-  answers `null`, and the pages leave no gap, unless `DEMO_MODE=1`: then it gives the prototype's
-  numbers (`features/demo/domain/demo-numbers.ts`). Nothing is written to the database.
+- **Ratings and weekly sales:** ratings come from the table `reviews` (see "Reviews"). The weekly sales are still
+  only the prototype's: `weekNumbers()` (`features/catalog/server/numbers.ts`) is the one place that knows them. It
+  answers `null`, and the pages leave no gap, unless `DEMO_MODE=1`: then it gives the numbers of
+  `features/demo/domain/demo-numbers.ts`.
 - **404 and error pages:** `src/app/not-found.tsx` and `src/app/error.tsx` (texts approved by the
   owner on 2026-12-02) render `features/shell/components/StatusMessage.tsx`, centered, with the
   existing `sec-title`, `sec-lead` and `btn-cta` classes; there is no artboard for them. The error
@@ -619,7 +644,12 @@ only for rows without one. It refuses `APP_ENV=production`. Tests that need the 
 the same lists.
 
 **Demo orders:** the demo buyer has four orders with their chats (`demoOrders`), found again by a fixed
-`checkoutKey`. `pnpm seed` puts their state, dates and chat back as they were and takes no stock.
+`checkoutKey`. `pnpm seed` puts their state, dates and chat back as they were, deletes their reviews and takes
+no stock.
+
+**Demo reviews:** the prototype's ratings (`demoRatings`, `features/demo/domain/demo-reviews.ts`) become 355 reviews
+of made-up buyers, each with its delivered order, so the pages read them like any other. Those orders have no
+chat, and their `provider` is `demo`: out of demo mode no page shows or counts them.
 
 Tests are written before the code. Never SQLite, never a mocked database.
 

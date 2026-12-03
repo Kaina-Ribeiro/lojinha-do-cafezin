@@ -38,6 +38,7 @@ import {
 } from '../domain/demo-data'
 import { lockDemoOrders, saveDemoOrders, type SeededItem } from './demo-orders'
 import { saveDemoPasswords } from './demo-passwords'
+import { saveDemoReviews } from './demo-reviews'
 
 /**
  * The prototype's item art (`/_blob/<id>` in the artboards). Resolved from the working directory:
@@ -53,6 +54,7 @@ export type SeedSummary = {
   kits: number
   users: number
   orders: number
+  reviews: number
 }
 
 /** Uploads each prototype image at most once per run and returns its storage key. */
@@ -266,16 +268,19 @@ export async function seedDemo(): Promise<SeedSummary> {
       .values({ id: 1, ...demoSettings })
       .onConflictDoUpdate({ target: settings.id, set: demoSettings })
 
+    const seededItems = new Map<string, SeededItem>([
+      ...itemRows.map((item): [string, SeededItem] => [
+        item.slug,
+        { ...item, stockItemIds: [item.id] },
+      ]),
+      [kit!.slug, { ...kit!, stockItemIds: pieceIds }],
+    ])
+    // Before the demo buyer's orders, so those are the newest ones of a fresh database.
+    const reviews = await saveDemoReviews(tx, seededItems, demoSettings.termsVersion)
     await saveDemoOrders(tx, {
       buyer,
       sellerUserId,
-      items: new Map<string, SeededItem>([
-        ...itemRows.map((item): [string, SeededItem] => [
-          item.slug,
-          { ...item, stockItemIds: [item.id] },
-        ]),
-        [kit!.slug, { ...kit!, stockItemIds: pieceIds }],
-      ]),
+      items: seededItems,
       termsVersion: demoSettings.termsVersion,
       existing: existingOrders,
     })
@@ -286,6 +291,7 @@ export async function seedDemo(): Promise<SeedSummary> {
       kits: 1,
       users: accounts.length,
       orders: demoOrders.length,
+      reviews,
     }
   })
 }

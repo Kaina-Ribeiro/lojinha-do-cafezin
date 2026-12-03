@@ -159,6 +159,72 @@ const writeAsSeller = (number: number, text: string) =>
     [number, text],
   )
 
+test('the buyer reviews the delivered order and sees it on the page of the item', async ({
+  page,
+}) => {
+  const number = await openOrder(page)
+  const open = page.getByRole('button', { name: 'Avaliar o item' })
+  // Only after the item arrived.
+  await expect(open).toHaveCount(0)
+  await confirm(page).click()
+  await open.click()
+
+  const send = page.getByRole('button', { name: 'Enviar avaliação' })
+  const form = page.getByRole('form', { name: /^Avaliar o item/ })
+  await expect(form).toContainText(PEARL)
+  await expect(page.getByRole('radio', { name: '1 estrela de 5' })).toBeFocused()
+  await send.click()
+  await expect(form.getByRole('alert')).toHaveText('Escolha de 1 a 5 estrelas.')
+  await page.getByText('★').nth(3).click()
+  await expect(page.getByRole('radio', { name: '4 estrelas de 5' })).toBeChecked()
+  await expect(form.getByRole('alert')).toHaveCount(0)
+  await page.getByLabel('Comentário').fill('Chegou <b>certinho</b>.')
+  await expectToFit(page)
+
+  // The review arrived but its answer was lost: sending it again does not make a second one.
+  await page.route('**/api/orders/*/review', async (route) => {
+    await route.fetch()
+    await route.abort()
+  })
+  await send.click()
+  await expect(form.getByRole('alert')).toHaveText(
+    'Não deu para enviar. Confira a internet e tente de novo.',
+  )
+  await page.unroute('**/api/orders/*/review')
+  await send.click()
+  await expect(page.getByText('Obrigado pela avaliação!')).toBeVisible()
+  await expectToFit(page)
+
+  await page.getByRole('link', { name: 'Avaliações' }).click()
+  const reviews = page.getByRole('region', { name: 'Avaliações' })
+  const newest = reviews.getByRole('listitem').first()
+  await expect(newest).toContainText('Rafa_DD')
+  await expect(newest).toContainText('Chegou <b>certinho</b>.')
+  await expect(newest.getByRole('img', { name: '4 estrelas de 5' })).toBeVisible()
+  await expect(page.getByRole('link', { name: /22 avaliações/ })).toBeVisible()
+  await expect(page.locator('body')).not.toContainText('@lojinha.test')
+  await expectToFit(page)
+  // The list starts with 3 and opens whole.
+  await expect(reviews.getByRole('listitem')).toHaveCount(3)
+  await reviews.getByRole('button', { name: 'Ver mais avaliações' }).click()
+  await expect(reviews.getByRole('listitem')).toHaveCount(22)
+
+  // The buyer changes their own: still one, with the new words.
+  await page.goto(`/pedido/${number}`)
+  await page.getByRole('button', { name: 'Editar avaliação' }).click()
+  await page.getByRole('radio', { name: '4 estrelas de 5' }).press('ArrowRight')
+  await page.getByLabel('Comentário').fill('Chegou certinho e rápido.')
+  await page.getByRole('button', { name: 'Salvar avaliação' }).click()
+  await page.getByRole('link', { name: 'Avaliações' }).click()
+  await expect(newest).toContainText('Chegou certinho e rápido.')
+  await expect(newest.getByRole('img', { name: '5 estrelas de 5' })).toBeVisible()
+  await expect(page.getByRole('link', { name: /22 avaliações/ })).toBeVisible()
+
+  // Out of the demo mode nothing of the demo is a review.
+  await page.goto(`http://127.0.0.1:3100${new URL(page.url()).pathname}`)
+  await expect(reviews).toContainText('Este item ainda não tem avaliações.')
+})
+
 test('a message that did not go stays on the screen until it goes or is given up', async ({
   page,
   context,

@@ -20,7 +20,7 @@ pnpm seed              # demo data of the prototype (safe to run again)
 pnpm dev               # http://localhost:3000 (the home, with the demo items)
 ```
 
-To see the home ranking, the cards and the item pages with the prototype's made-up ratings and
+To see the home ranking, the cards and the item pages with the prototype's made-up reviews and
 weekly sales, set `DEMO_MODE=1` in `.env` and restart `pnpm dev`. With `0` (the default, and the only
 value production accepts) they are hidden.
 

@@ -99,6 +99,12 @@
 .kt-erow .stk {
   font-size: 14px;
 }
+/* The kit has one section more than the item. */
+@media (min-width: 900px) {
+  .kt-layout > .it-rail {
+    grid-row: 1 / span 7;
+  }
+}
 .kt-pieces {
   margin-top: 12px;
 }

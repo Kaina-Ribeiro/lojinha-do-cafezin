@@ -776,5 +776,5 @@ placeholder links of the home that point at them turned into real ones. Closes p
   query.
 - **3.3:** the minimum order (`settings.minOrderCents`) is not applied on the pages yet, and some
   items cost R$ 0,02: the checkout has to say what happens below the minimum.
-- **5.1:** replace the `rating` of `itemNumbers()`, build the "Avaliações" section and make the
-  rating line (`RatingLine`) link to it.
+- **5.1 (done):** the ratings are in the table `reviews`, the "Avaliações" section exists and the rating line
+  (`RatingLine`) links to it. `itemNumbers()` became `weekNumbers()`, only the weekly sales.

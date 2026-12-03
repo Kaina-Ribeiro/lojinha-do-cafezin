@@ -1,5 +1,5 @@
 // The order after the payment, with its chat (task 4.2): Pedido.dc.html from 600 px, PedidoCelular.dc.html
-// below. "Avaliar o item" comes with task 5.1. An order that left the way (cancelled, or paid without
+// below. An order that left the way (cancelled, or paid without
 // stock) has no artboard: the same page without the progress [proposal].
 import Link from 'next/link'
 import type { ReactNode } from 'react'
@@ -20,8 +20,16 @@ function summaryState(status: Order['status']): string {
   return status === 'cancelled' ? 'Cancelado' : 'Pago'
 }
 
-/** The page; `itemCard` is the item as the summary shows it. */
-export function OrderPage({ order, itemCard }: { order: Order; itemCard: ReactNode }) {
+/** The page; `itemCard` is the item as the summary shows it, `review` the buyer's "Avaliar o item". */
+export function OrderPage({
+  order,
+  itemCard,
+  review,
+}: {
+  order: Order
+  itemCard: ReactNode
+  review: ReactNode
+}) {
   const chip = statusChip(order.status)
   const progress = progressOf(order, order.now, order.deliveryTimeText)
   const isBuyer = order.viewer === 'buyer'
@@ -86,6 +94,7 @@ export function OrderPage({ order, itemCard }: { order: Order; itemCard: ReactNo
                   <CheckIcon size={20} width={2.4} />
                   Item entregue no correio
                 </p>
+                {review}
               </div>
             ) : null}
           </section>

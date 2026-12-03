@@ -55,3 +55,21 @@ export function dayStart(value: DateValue): Date {
 export function hourOf(value: DateValue): number {
   return Number(timeText(value).slice(0, 2))
 }
+
+const agoUnits = [
+  { minutes: 365 * 1440, one: 'ano', many: 'anos' },
+  { minutes: 30 * 1440, one: 'mês', many: 'meses' },
+  { minutes: 7 * 1440, one: 'semana', many: 'semanas' },
+  { minutes: 1440, one: 'dia', many: 'dias' },
+  { minutes: 60, one: 'hora', many: 'horas' },
+  { minutes: 1, one: 'minuto', many: 'minutos' },
+] as const
+
+/** "agora", "há 2 dias", "há 1 semana": in whole units, always rounded down. */
+export function agoText(value: DateValue, now: DateValue): string {
+  const minutes = (new Date(now).getTime() - new Date(value).getTime()) / 60_000
+  const unit = agoUnits.find((one) => minutes >= one.minutes)
+  if (!unit) return 'agora'
+  const count = Math.floor(minutes / unit.minutes)
+  return `há ${count} ${count === 1 ? unit.one : unit.many}`
+}

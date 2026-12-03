@@ -1,6 +1,6 @@
 // The kit page (Kit.dc.html from 600 px, KitCelular.dc.html below; item-page.css + kit-page.css).
 // The scene is the home's, with its approved animation (KitScene, kit.css).
-import { Fragment } from 'react'
+import { Fragment, type ReactNode } from 'react'
 import { formatBRL } from '@/lib/money'
 import { MailIcon, PlusIcon } from '@/lib/ui/icons'
 import { KitStage } from '@/lib/ui/KitStage'
@@ -30,14 +30,16 @@ import { QuantityProvider, TotalSaving } from './Quantity'
 
 const ACTION = 'Comprar o kit'
 
-/** The whole page of one kit; `more` is the row of other items at the end. */
+/** The whole page of one kit; `reviews` is "Avaliações", `more` the row of other items at the end. */
 export function KitDetail({
   kit,
   more,
+  reviews,
   deliveryTimeText,
 }: {
   kit: ItemPage
   more: { categoryName: string | null; cards: CatalogCard[] }
+  reviews: ReactNode
   deliveryTimeText: string
 }) {
   const count = kit.pieces.length
@@ -159,6 +161,7 @@ export function KitDetail({
             </section>
             <HowYouReceive deliveryTimeText={deliveryTimeText} className="kt-how" />
             <SellerCard name={kit.sellerName} />
+            {reviews}
           </div>
         </div>
         <MoreItems {...more} />

@@ -1,6 +1,6 @@
-// The numbers that come from buyers: ratings (`reviews`, phase 5) and weekly sales with the up/down
-// marker (`orders`, phase 3). Types and the words of Main.dc.html and Item.dc.html (pure: no
-// database, no Next.js). Where they come from today: ../server/numbers.ts.
+// The numbers that come from buyers: ratings (features/reviews/server/queries.ts) and weekly sales with the
+// up/down marker (../server/numbers.ts). Types and the words of Main.dc.html and Item.dc.html (pure: no
+// database, no Next.js).
 
 /** The average of an item's reviews, from 1 to 5, and how many there are. */
 export type Rating = { average: number; count: number }

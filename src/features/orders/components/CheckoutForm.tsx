@@ -5,7 +5,7 @@ import { startTransition, useActionState, useState, type FormEvent, type ReactNo
 import { stockLine } from '@/features/catalog/domain/card'
 import { legalPages } from '@/features/legal/domain/legal-pages'
 import { formatBRL } from '@/lib/money'
-import { CheckIcon, InfoIcon } from '@/lib/ui/icons'
+import { CheckIcon, InfoIcon, WarningIcon } from '@/lib/ui/icons'
 import { Price } from '@/lib/ui/Price'
 import { QuantityStepper } from '@/lib/ui/QuantityStepper'
 import {
@@ -16,7 +16,7 @@ import {
   type CheckoutErrors,
 } from '../domain/checkout'
 import { placeOrder, type CheckoutAnswer } from '../server/actions'
-import { LockIcon, WarningIcon } from './icons'
+import { LockIcon } from './icons'
 import { Promises } from './Promises'
 
 /** Sends the form. Without an answer the page stays as it is: sending it again never buys twice. */

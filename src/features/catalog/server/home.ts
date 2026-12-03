@@ -3,8 +3,8 @@ import 'server-only'
 // The home page reads (task 1.5): the showcase, the category row, the "Mais vendidos" ranking and
 // the kit block. Each takes the game server (from getCurrentGameServer()) and is memoized only
 // inside one request: there is no cache across requests, so a changed price shows on the next
-// visit (docs/ARCHITECTURE.md, "Rendering and cache"). Ratings, weekly sales and the up/down
-// marker come from numbers.ts and are null when there is none to show.
+// visit (docs/ARCHITECTURE.md, "Rendering and cache"). Weekly sales and the up/down marker come from
+// numbers.ts, ratings from the reviews; each is null when there is none to show.
 import { and, asc, eq, isNotNull, sql } from 'drizzle-orm'
 import { cache } from 'react'
 import { db } from '@/db/client'
@@ -13,7 +13,7 @@ import { imageUrl } from '@/features/media/server/images'
 import type { PieceRole } from '../domain/card'
 import type { Movement } from '../domain/numbers'
 import { readCards, onSale, toImage, type CatalogCard, type CatalogImage } from './cards'
-import { itemNumbers } from './numbers'
+import { weekNumbers } from './numbers'
 import { availableStockSql, kitPiecesOf, separatePriceCentsSql } from './queries'
 
 /** A category of the home's row. */
@@ -71,7 +71,7 @@ export const getHomeRanking = cache(async (gameServerId: number): Promise<HomeRa
     asc(items.id),
   ])
   const entries = rows.map((row, index) => {
-    const { week } = itemNumbers(row.card.slug)
+    const week = weekNumbers(row.card.slug)
     return {
       ...row.card,
       // A pick that is not on sale now leaves no empty place.

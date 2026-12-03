@@ -6,6 +6,8 @@ import { ItemDetail } from '@/features/catalog/components/ItemDetail'
 import { itemSummary } from '@/features/catalog/domain/item-page'
 import { getItemPage, getMoreItems } from '@/features/catalog/server/item-page'
 import { getCurrentGameServer } from '@/features/game-servers/server/queries'
+import { ItemReviews } from '@/features/reviews/components/ItemReviews'
+import { getItemReviews } from '@/features/reviews/server/queries'
 import { deliveryTimeText } from '@/features/settings/domain/store-hours'
 import { getSettings } from '@/features/settings/server/queries'
 
@@ -25,11 +27,15 @@ export default async function ItemRoute({ params }: PageProps<'/item/[slug]'>) {
   ])
   const item = gameServer && (await getItemPage(gameServer.id, 'item', slug))
   if (!item) notFound()
-  const more = await getMoreItems(gameServer.id, item)
+  const [more, list] = await Promise.all([
+    getMoreItems(gameServer.id, item),
+    getItemReviews(item.id),
+  ])
   return (
     <ItemDetail
       item={item}
       more={more}
+      reviews={<ItemReviews kind="item" count={item.rating?.count ?? 0} {...list} />}
       deliveryTimeText={settings ? deliveryTimeText(settings) : ''}
     />
   )

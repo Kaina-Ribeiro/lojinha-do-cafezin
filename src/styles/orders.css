@@ -1,6 +1,6 @@
 /* The order with its chat (pd-*, Pedido.dc.html) and "Minhas compras" (mc-*, Compras.dc.html). The phone
    artboards are the same pages in a phone-wide container, so their rules are the media queries below.
-   Not here yet: "Avaliar o item" (task 5.1). The summary and the cards (fl-*) are in checkout.css. */
+   "Avaliar o item" is in reviews.css. The summary and the cards (fl-*) are in checkout.css. */
 .pd-sr {
   position: absolute;
   width: 1px;

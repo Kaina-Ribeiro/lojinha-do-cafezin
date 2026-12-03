@@ -1,6 +1,5 @@
 // The parts the item page and the kit page share, with the words of Item.dc.html and Kit.dc.html.
-// Left out, because they have no source yet or were cut from v1: "Avaliações" (reviews, phase 5),
-// "Perguntas" (decision 17).
+// "Avaliações" comes from the page (features/reviews); "Perguntas" left v1 (decision 17).
 import Link from 'next/link'
 import type { ReactNode } from 'react'
 import { LineIcon, type LineIconName } from '@/lib/ui/LineIcon'
@@ -104,16 +103,13 @@ export function UnitsLeft({ units }: { units: number }) {
   return <Stock line={stockLine(units)} />
 }
 
-/**
- * "★ 5,0 · 21 avaliações" under the price; nothing without a rating. The artboard links it to
- * "Avaliações", which arrives in phase 5: plain text until then.
- */
+/** "★ 5,0 · 21 avaliações" under the price, which goes to "Avaliações"; nothing without a rating. */
 export function RatingLine({ rating }: { rating: Rating | null }) {
   if (!rating) return null
   return (
-    <p className="it-rline">
+    <a href="#h-rev" className="it-rline">
       <Star /> {ratingAverage(rating.average)} · {reviewsLabel(rating.count)}
-    </p>
+    </a>
   )
 }
 

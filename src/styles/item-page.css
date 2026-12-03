@@ -58,9 +58,9 @@
 }
 .it-layout > .it-rail {
   grid-column: 2;
-  /* As many rows as the column has sections: the artboard's 8 counted "Perguntas" and
-     "Avaliações", and each empty row would add a gap. */
-  grid-row: 1 / span 5;
+  /* As many rows as the column has sections: the artboard's 8 counted "Perguntas" too, and each empty
+     row would add a gap. */
+  grid-row: 1 / span 6;
   align-self: stretch;
 }
 .it-buy {
@@ -313,6 +313,7 @@
   color: var(--ink-3);
 }
 .it-rline {
+  position: relative;
   align-self: flex-start;
   display: inline-flex;
   align-items: center;
@@ -321,6 +322,17 @@
   font-size: 14px;
   font-weight: 600;
   color: var(--ink-2);
+  text-decoration: none;
+}
+/* 44px to the finger, on a line of 21 */
+.it-rline::after {
+  content: '';
+  position: absolute;
+  inset: -12px -8px -11px;
+}
+.it-rline:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 .it-qrow {
   display: flex;
@@ -1062,9 +1074,21 @@
     font-size: 38px;
   }
 }
-/* One number alone (no "vendas na semana" to show) takes the whole row */
+/* One number alone (no "vendas na semana" nor rating to show) is a small pill, not a wide empty box */
 .it-stats li:only-child {
   grid-column: 1 / -1;
+  justify-self: center;
+  flex-direction: row;
+  align-items: baseline;
+  gap: 7px;
+  padding: 8px 18px;
+  border-radius: 999px;
+}
+.it-stats li:only-child strong {
+  font-size: 18px;
+}
+.it-stats li:only-child span {
+  font-size: 14px;
 }
 /* Quality colour of text on the parchment, the same in both themes. The artboards draw excellent
    and epic; common and rare follow them [proposal]: the light theme's text colour, darker. */
