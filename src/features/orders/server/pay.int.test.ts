@@ -9,7 +9,7 @@ import { orders } from '@/db/schema'
 import { env } from '@/lib/env'
 import { createCatalogBase, createItem, resetCatalog } from '@/test/catalog'
 import { createBuyer, createOrder } from '@/test/orders'
-import { race } from '@/test/race'
+import { race, whileLocked } from '@/test/race'
 import type { OrderStatus } from '../domain/order-status'
 import { payOrder } from './pay'
 
@@ -73,6 +73,16 @@ it('tells the seller once when the same payment arrives several times at once', 
   // Time for a second notice, if there were one, to arrive.
   await new Promise((resolve) => setTimeout(resolve, 300))
   expect(notices).toHaveLength(1)
+})
+
+it('tells the nick the owner corrected while the payment arrived', async () => {
+  await newOrder('awaiting_payment')
+  await whileLocked(
+    (holder) => holder.query(`UPDATE orders SET nick = 'Certo' WHERE id = $1`, [id]),
+    [() => payOrder(id)],
+  )
+  await expect.poll(() => notices, { timeout: 10_000 }).toHaveLength(1)
+  expect(notices[0]!.body).toContain('**Certo**')
 })
 
 it.each(['expired', 'shipped', 'cancelled'] as const)(

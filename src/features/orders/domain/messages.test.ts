@@ -8,6 +8,8 @@ import {
   lastId,
   MAX_MESSAGE_LENGTH,
   mergeMessages,
+  nickFixedText,
+  refundedText,
   type ChatMessage,
 } from './messages'
 
@@ -99,6 +101,7 @@ describe('the lines of the steps', () => {
   it('have the green tick, except the ones that are no progress', () => {
     const good = ['Pix aprovado', 'Enviado no correio do jogo', 'Entregue', autoDeliveredText(3)]
     expect(good.every(isGoodStep)).toBe(true)
+    expect(isGoodStep(refundedText) && isGoodStep(nickFixedText('A', 'B'))).toBe(true)
     const bad = ['Pedido cancelado', 'O prazo para pagar acabou']
     expect(bad.some(isGoodStep)).toBe(false)
   })

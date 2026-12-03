@@ -119,6 +119,16 @@ describe('refuses', () => {
       { status: 'shipped', deliveredAt: now },
       'orders_delivered_at_matches_status',
     ],
+    [
+      'a refund of an order that goes on',
+      { status: 'paid', refundedAt: new Date(), refundedBy: 'x' },
+      'orders_refunded_is_cancelled',
+    ],
+    [
+      'a refund by nobody',
+      { status: 'cancelled', refundedAt: new Date() },
+      'orders_refunded_complete',
+    ],
   ]
 
   it.each(bad)('%s', async (_name, values, constraint) => {
