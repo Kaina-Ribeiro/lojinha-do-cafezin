@@ -89,6 +89,12 @@ export const orders = pgTable(
     shippedAt: timestamp({ withTimezone: true }),
     deliveredAt: timestamp({ withTimezone: true }),
     /**
+     * "Já devolvi": when the owner gave the Pix back, by hand, and who said so. Empty in an order
+     * cancelled, or paid without stock, means that the refund is still due.
+     */
+    refundedAt: timestamp({ withTimezone: true }),
+    refundedBy: text().references(() => users.id),
+    /**
      * Made up by the checkout page each time it is drawn. Together with what was asked for, it tells a
      * form sent twice (one order) from a second purchase (another order).
      */
@@ -115,6 +121,13 @@ export const orders = pgTable(
     index('orders_to_confirm_idx')
       .on(table.shippedAt)
       .where(sql`status = 'shipped'`),
+    // The panel: what there is to send, and to give back.
+    index('orders_to_send_idx')
+      .on(table.paidAt)
+      .where(sql`status = 'paid'`),
+    index('orders_refund_due_idx')
+      .on(table.paidAt)
+      .where(sql`status IN ('paid_out_of_stock', 'cancelled') AND refunded_at IS NULL`),
     check('orders_quantity_positive', sql`quantity > 0`),
     check('orders_item_price_cents_positive', sql`item_price_cents > 0`),
     check('orders_total_cents', sql`total_cents = item_price_cents::bigint * quantity`),
@@ -141,5 +154,7 @@ export const orders = pgTable(
       'orders_delivered_at_matches_status',
       sql`(status = 'delivered') = (delivered_at IS NOT NULL)`,
     ),
+    check('orders_refunded_complete', sql`(refunded_at IS NULL) = (refunded_by IS NULL)`),
+    check('orders_refunded_is_cancelled', sql`refunded_at IS NULL OR status = 'cancelled'`),
   ],
 )

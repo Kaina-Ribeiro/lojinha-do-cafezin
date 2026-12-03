@@ -75,6 +75,14 @@ export function autoDeliveredText(days: number): string {
   return `Entregue automaticamente, ${days} ${days === 1 ? 'dia' : 'dias'} depois do envio`
 }
 
+/** The line of a Pix the owner gave back [proposal]. */
+export const refundedText = 'Pix devolvido'
+
+/** The line of a nick the owner corrected [proposal]. The old one stays readable: the chat is the evidence. */
+export function nickFixedText(from: string, to: string): string {
+  return `Nick corrigido de ${from} para ${to}`
+}
+
 const badSteps: readonly string[] = [
   stepTexts.expired,
   stepTexts.paid_out_of_stock,

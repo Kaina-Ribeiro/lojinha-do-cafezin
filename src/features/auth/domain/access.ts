@@ -72,9 +72,10 @@ export function canEditItem(user: Viewer, item: OfSeller): boolean {
   return isOwner(user) || isSellerOfItem(user, item)
 }
 
-/** The buyer fixes the own nick until paying. */
+/** The buyer fixes the own nick until paying; the owner, until the item is sent (decision 34). */
 export function canEditNick(user: Viewer, order: OfBuyer & WithStatus): boolean {
-  return isOwner(user) || (isBuyerOfOrder(user, order) && order.status === 'awaiting_payment')
+  if (order.status === 'paid') return isOwner(user)
+  return order.status === 'awaiting_payment' && (isOwner(user) || isBuyerOfOrder(user, order))
 }
 
 /** Marks "enviado". Who may ask; whether the order can move is transitionOrder's answer. */

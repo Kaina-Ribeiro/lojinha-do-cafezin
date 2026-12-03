@@ -41,6 +41,10 @@ Rules for AI coding sessions in this repository. Details: [README.md](README.md)
   which locks the order, so `GET /api/orders/<number>/messages?after=<id>` never loses one. Messages are
   never edited or deleted, and each `POST` brings a `requestKey`: the same key is the same message. A route
   handler that writes checks `isSameOrigin(request)` (`src/lib/same-origin.ts`).
+- Panel orders: reads only through `src/features/orders/server/panel.ts` (the seller gets her own, and never the
+  buyer's e-mail), buttons in `server/panel-actions.ts`, which answer `'done'` or `'refused'`. An order `cancelled` or
+  `paid_out_of_stock` without `refundedAt` is a Pix to give back by hand. `getMessages()` marks the chat as read for
+  that person: never call it for a list.
 - Buying: only `createOrder()` (`src/features/orders/server/create-order.ts`) inserts an order, and a
   sale changes `items.stock` only through `reserveStock` / `releaseStock`
   (`src/features/catalog/server/stock.ts`), given the order's `stockItemIds`. A routine inside the

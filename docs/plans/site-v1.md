@@ -44,7 +44,7 @@
 | 4 | 4.1 Tabela `messages`, API do chat e mensagens de sistema | ✅ |
 | 4 | 4.2 Tela do Pedido com chat e "Confirmar que recebi"; Minhas compras | ✅ |
 | 4 | 4.5 Print no chat (decisão 54) | ✅ |
-| 4 | 4.3 Painel da vendedora e da dona (um painel só) | ⏳ |
+| 4 | 4.3 Painel da vendedora e da dona (um painel só) | ⏳ lado do servidor dos pedidos (4.3a) e dos itens e kits (4.3b) feito; faltam os dados da loja e as telas |
 | 4 | 4.4 Aviso no Discord da Neru quando o pedido fica pago | ✅ (falta a Café criar o webhook: `docs/DISCORD-NOTICE-SETUP.md`; o primeiro aviso de verdade sai com o Pix da 3.4) |
 | 5 | 5.1 Avaliações: avaliar no pedido, estrelas na página do item | ⏳ |
 | 5 | 5.2 Textos editáveis: termos, reembolso, privacidade, rodapé, prazos | ⏳ parte pública feita (as três páginas e os links) e a gravação no servidor (4.3b); faltam as telas do editor, que vão com a 4.3 |
@@ -229,7 +229,7 @@ Os nomes que as outras fases usam são estes (em inglês, decisão 28); não mud
 - **Feito na 2.3:** as regras e o teste de cada linha (`src/features/auth/server/access-matrix.test.ts`). O que ainda não existe é testado só como regra; quem liga cada regra à tela ou à ação:
   - `rolesThat.createOrders`: 3.3 (checkout);
   - `canSeeOrder`: 3.3 (tela do Pix), 4.1 (ler e escrever no chat) e 4.2 (tela do pedido, Minhas compras);
-  - `canEditNick`: a primeira tela que deixar corrigir o nick (como a loja corrige está em "A confirmar" no dia 0);
+  - `canEditNick`: 4.3a (`correctNick`, só a dona). O comprador corrigir o próprio nick antes de pagar ainda não tem tela;
   - `canMarkDelivered`: 4.2 ("Confirmar que recebi") e 4.3 (a dona, como suporte);
   - `rolesThat.usePanel`, `rolesThat.manageStore`, `canEditItem`, `canMarkShipped`, `canSeeBuyerEmail` e `isOwner` (cancelar, reembolsar, desativar usuário): 4.3 (painel). Desde a 4.3b, `users.deactivatedAt` guarda a conta desativada, que `getCurrentUser()` e o login recusam;
   - `canReviewOrder`, `isBuyerOfOrder` na avaliação e `isOwner` para escondê-la: 5.1.
@@ -341,6 +341,22 @@ Os nomes que as outras fases usam são estes (em inglês, decisão 28); não mud
   - `sendBy(paidAt, settings): Date` ("Enviar até") e `isLate(sendBy, now): boolean` ("atrasado");
   - **decidido:** só contam os minutos com a loja aberta. Pago às 14:02, enviar até 14:32; pago às 3:10 ou às 23:45, até 9:30; pago às 22:50, dez minutos hoje e vinte amanhã, até 9:20 (a decisão 31 não promete nada para a noite);
   - sem prancheta [proposta]: "Entrega em até 30 minutos, a qualquer hora.", só se a loja abrir às 0h e fechar às 24h.
+- **Feito na 4.3a (pedidos)**, sem telas. O que as telas chamam:
+  - **Ler** (`src/features/orders/server/panel.ts`; `user` é `await getCurrentUser()`; sem login 401, comprador 403):
+    - `getPanelCounts(user): Promise<{ toSend, sent, refundDue }>`: os números das abas e do menu (`refundDue` é 0 para a vendedora);
+    - `getPanelOrders(user, { view, search?, before? }): Promise<{ orders: PanelOrder[], next: number | null, now }>`. `view` é `'to_send'` (o de prazo mais curto primeiro), `'sent'`, `'refund_due'` (só a dona; a vendedora recebe 403) ou `'all'` (todo pedido que já foi pago, de 50 em 50: `next` vai em `before`; `search` é parte do nick ou o número);
+    - `getPanelOrder(user, number): Promise<PanelOrder>`: a carta de um pedido. O chat é o `getOrderPage(user, number)` e o `OrderChat` de sempre;
+    - `PanelOrder` traz `sendBy` e `late` (só enquanto espera o envio), `lastMessage`, `hasNewMessage`, `pieces` (para `unitsText`), `kitPieces` e `support`, a caixa "Só a dona vê" (`buyerEmail`, `refundDue`, `refundedAt`, `refundedBy`), que é `null` para a vendedora;
+  - **Botões** (`src/features/orders/server/panel-actions.ts`, ações do servidor; o número é o do pedido):
+    - `markShipped(number)`: a vendedora do pedido e a dona;
+    - só a dona: `markDelivered(number)`, `cancelPaidOrder(number, from, refunded)` (`from` é o estado que estava na tela: `'paid'`, `'shipped'` ou `'paid_out_of_stock'`; `refunded` é a caixa "Já devolvi"), `markRefunded(number)` ("Já devolvi" depois) e `correctNick(number, { nick, nickAgain })`;
+    - a resposta é `'done'` (feito, também no segundo clique) ou `'refused'` (o pedido já estava em outro estado). Nos dois casos a página é desenhada de novo. `correctNick` responde `{ answer }` ou `{ errors: { nick?, nickAgain? } }`, com as frases do checkout;
+  - **estoque ao cancelar:** volta só de `paid`. Enviado não volta, porque o item está com o comprador; `paid_out_of_stock` nunca tirou;
+  - **reembolso:** `paid_out_of_stock` ou `cancelled` sem `refundedAt` é um Pix a devolver. "Já devolvi" grava quem e quando, uma vez, e fecha o pedido que estava `paid_out_of_stock`. A 3.4 decide se o Mercado Pago devolve sozinho;
+  - **"Mensagem nova"** é por pessoa (`order_reads`) e some quando ela abre o chat. Conta o que qualquer outra pessoa escreveu, não os passos do pedido. ⚠️ O link para o pedido não pode ter `prefetch={true}`: marcaria como lido sem abrir;
+  - ⚠️ o nick corrigido depois do Pix não muda o aviso que já saiu no Discord (4.4), que continua com o errado: o certo é o do painel e o da linha do chat. Falta decidir se a correção manda outro aviso;
+  - ⚠️ um pedido entregue não pode ser cancelado nem reembolsado pelo painel: o diagrama do dia 0 não tem essa seta;
+  - sem prancheta [proposta]: as linhas do chat "Pix devolvido" e "Nick corrigido de MestreYury para MestreYuri"; "Todos" não mostra pedido que nunca foi pago.
 - **Feito na 4.3b** (só o servidor, sem telas), itens e kits: o que as telas chamam. As regras estão em `docs/ARCHITECTURE.md`, "Items and kits in the panel":
   - ler, em `src/features/catalog/server/panel-items.ts`: `getPanelItems(user): Promise<PanelItem[]>` (a lista) · `getPanelItem(user, id): Promise<PanelItemPage>` (editar item ou kit; traz as peças, o preço separado e `inKits`) · `getItemFormOptions(user)` → `{ categories, sellers }` (`sellers` só para a dona) · `getPieceOptions(user, sellerId?)` (o "Trocar" das peças; ao editar um kit, passe o `sellerId` dele);
   - contar, filtrar e buscar enquanto a pessoa digita, em `domain/panel-items.ts` (a lista toda já está na página): `itemState(item)` (`onSale`, `low`, `soldOut`, `hidden`) · `countItems(items)` · `filterItems(items, { state, search })`;
