@@ -114,6 +114,13 @@ Quatro regras valem em todas:
 - `field-sizing: content`, que ajusta a largura dos números, não existe em todo navegador; o atributo `size`, atualizado a cada tecla (`fit()`), é a reserva. O desenho foi conferido no motor do Safari com a tela de dois iPhones e no Chrome com a de um Android, com toque e com o teclado simulado, mas não no Firefox nem num celular de verdade.
 - A Neru tem a própria lista de itens e pedidos; a dona vê a de todos.
 
+**Detalhes para resolver na construção** (da conferência de qualidade; o desenho ainda não faz assim)
+
+- Pedidos, no celular: ao tocar em "Marcar como enviado no correio do jogo", role até os dois botões da pergunta aparecerem inteiros. No iPhone 15, "Ainda não" fica metade embaixo do menu, e essa ação não volta atrás.
+- Desativar a conta: o foco começa em "Cancelar", não em "Desativar a conta", para um Enter sem querer não desativar.
+- Itens, em 390 px: "Cupons, pacote com 1.000" perde o "1.000", que é o que distingue um pacote do outro. Vale a mesma regra dos outros nomes: cortar o começo e guardar o fim.
+- Chat, no iPhone SE: o texto de exemplo "Escreva para o comprador" perde a última letra.
+
 ## Textos que o site ainda não tinha
 
 As palavras novas passaram por uma revisão de texto em 2026-12-03 e fazem parte da aprovação. Use as daqui, sem reescrever.
