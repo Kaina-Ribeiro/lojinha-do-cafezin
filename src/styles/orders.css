@@ -200,6 +200,9 @@
     background: #dcd3ff;
   }
 }
+.pd-btn svg {
+  flex: none;
+}
 .pd-okd {
   display: inline-flex;
   align-items: center;
@@ -549,7 +552,7 @@
     padding: 20px 22px;
   }
   .pd-log {
-    height: 420px;
+    height: 460px;
   }
 }
 @media (max-width: 899px) {
@@ -609,6 +612,7 @@
   }
   .pd-btn {
     width: 100%;
+    padding: 0 14px;
   }
   .pd-okd {
     width: 100%;
