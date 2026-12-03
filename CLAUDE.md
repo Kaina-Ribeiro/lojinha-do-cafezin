@@ -72,12 +72,16 @@ Rules for AI coding sessions in this repository. Details: [README.md](README.md)
 - Styles: global CSS in `src/styles/` with the prototype's class names; `tokens.css` is generated
   by `pnpm tokens` from `prototipo/design-system/tokens.json` (never edit it by hand). Header,
   footer and theme button live in `src/features/shell/`; store values come from `getSettings()`.
-  One focus ring per control, in its own shape; a new field goes into `e2e/focus.spec.ts`.
+  Every `:hover` goes inside `@media (hover: hover)` (`src/styles/hover.test.ts`): a touch would leave it lit.
+  One focus ring per control, in its own shape; a new field goes into `e2e/focus.spec.ts`. The widths between phone
+  and desktop (cut header, text out of a card) are measured by `e2e/widths.spec.ts`.
 - itodev (Cubeship, `docs/ITODEV.md`): `lojinha-do-cafezin/itodev/web`. Re-seed = redeploy: with
   `SEED_ON_BOOT=1` the server writes the demo seed on every start (refused in production), so
   stock and settings changed there go back to the seed's.
 - Delivery time and hours: numbers in `settings` (`deliveryMinutes`, `opensAtHour`, `closesAtHour`). The
   sentences, "send by" and "late" come only from `src/features/settings/domain/store-hours.ts`.
+  `materials.css` holds the two shared surfaces: `mt-night` (one per page, where the money is) and `mt-tray`
+  (parchment under an item). A field's border is `--line-field`, which keeps 3:1; `--line` is only a divider.
 - Legal pages: Markdown of `settings` (`termsText`, `refundText`, `privacyText`), drawn only through
   `parseLegalText()` (`src/features/legal/domain/legal-text.ts`), never as HTML. Paths and titles:
   `legalPages` (`domain/legal-pages.ts`).

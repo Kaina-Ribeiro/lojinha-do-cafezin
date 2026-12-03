@@ -5,10 +5,12 @@
     box-shadow 0.25s ease,
     border-color 0.25s ease;
 }
-.card:hover {
-  transform: translateY(-6px);
-  border-color: var(--peach) !important;
-  box-shadow: var(--shadow-lift);
+@media (hover: hover) {
+  .card:hover {
+    transform: translateY(-6px);
+    border-color: var(--peach) !important;
+    box-shadow: var(--shadow-lift);
+  }
 }
 .islot {
   display: inline-block;
@@ -66,9 +68,11 @@
     0 0 0 1px rgba(145, 80, 42, 0.35),
     0 8px 22px rgba(145, 80, 42, 0.2);
 }
-.card:hover .islot img,
-.trow:hover .islot img {
-  transform: scale(1.07);
+@media (hover: hover) {
+  .card:hover .islot img,
+  .trow:hover .islot img {
+    transform: scale(1.07);
+  }
 }
 .medal {
   display: inline-flex;
@@ -89,7 +93,6 @@
 .pr {
   font-weight: 800;
   letter-spacing: -0.02em;
-  font-variant-numeric: tabular-nums;
   white-space: nowrap;
   color: var(--ink);
   line-height: 1.05;

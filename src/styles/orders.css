@@ -46,6 +46,19 @@
 .pd-chip.is-live i {
   animation: pd-pulse 1.8s ease-in-out infinite;
 }
+/* waiting for the buyer, and over without a purchase [proposal] */
+.pd-chip.is-wait {
+  background: var(--orange-tint-strong);
+  color: var(--on-orange-tint);
+}
+.pd-chip.is-wait i {
+  background: var(--stock-low-dot);
+  animation: px-pulse 1.6s ease-in-out infinite;
+}
+.pd-chip.is-off {
+  background: var(--move-same-bg);
+  color: var(--move-same);
+}
 .pd-chip.is-done {
   background: var(--move-up-bg);
   color: var(--move-up);
@@ -191,11 +204,13 @@
   text-decoration: none;
   white-space: nowrap;
 }
-.pd-btn:hover {
-  background: var(--violet-deep);
-}
-[data-theme='dark'] .pd-btn:hover {
-  background: #dcd3ff;
+@media (hover: hover) {
+  .pd-btn:hover {
+    background: var(--violet-deep);
+  }
+  [data-theme='dark'] .pd-btn:hover {
+    background: #dcd3ff;
+  }
 }
 .pd-okd {
   display: inline-flex;
@@ -442,7 +457,7 @@
   box-sizing: border-box;
   padding: 0 18px;
   border-radius: 999px;
-  border: 1.5px solid var(--line-control);
+  border: 1.5px solid var(--line-field);
   background: var(--surface-page);
   color: var(--ink);
   font: inherit;
@@ -470,8 +485,10 @@
   cursor: pointer;
   transition: background-color 0.15s ease;
 }
-.pd-send:hover {
-  background: var(--violet-deep);
+@media (hover: hover) {
+  .pd-send:hover {
+    background: var(--violet-deep);
+  }
 }
 .pd-send:disabled {
   background: var(--violet-tint);
@@ -670,6 +687,16 @@
   column-gap: 18px;
   padding: 0 22px;
 }
+/* the order that waits for the buyer comes out of the list */
+.mc-row:has(.is-wait) {
+  background: linear-gradient(90deg, var(--orange-tint) 0%, transparent 62%);
+}
+.mc-row:has(.is-off) .mc-slot {
+  opacity: 0.62;
+}
+.mc-st .is-live i {
+  animation: none;
+}
 .mc-cols {
   height: 44px;
   font-size: 13.5px;
@@ -689,8 +716,18 @@
   color: var(--ink);
   transition: background-color 0.15s ease;
 }
-.mc-row:hover {
-  background: var(--surface-hover);
+@media (hover: hover) {
+  .mc-row:hover {
+    background-color: var(--surface-hover);
+  }
+}
+.mc-go svg {
+  transition: transform 0.15s ease;
+}
+@media (hover: hover) {
+  .mc-row:hover .mc-go svg {
+    transform: translateX(3px);
+  }
 }
 .mc-row:focus-visible {
   outline: 3px solid var(--focus);
@@ -707,6 +744,7 @@
   flex: 0 0 auto;
 }
 .mc-itx {
+  text-wrap: balance;
   display: flex;
   flex-direction: column;
   gap: 3px;
@@ -719,8 +757,10 @@
   letter-spacing: -0.01em;
   color: var(--ink);
 }
-.mc-row:hover .mc-name {
-  color: var(--violet);
+@media (hover: hover) {
+  .mc-row:hover .mc-name {
+    color: var(--violet);
+  }
 }
 .mc-sub {
   font-size: 14px;
@@ -743,8 +783,10 @@
   display: inline-flex;
   color: var(--ink-3);
 }
-.mc-row:hover .mc-go {
-  color: var(--violet);
+@media (hover: hover) {
+  .mc-row:hover .mc-go {
+    color: var(--violet);
+  }
 }
 .mc-k {
   position: absolute;
@@ -1069,8 +1111,10 @@
   text-underline-offset: 3px;
   cursor: pointer;
 }
-.pd-fail button:hover {
-  background: var(--violet-tint);
+@media (hover: hover) {
+  .pd-fail button:hover {
+    background: var(--violet-tint);
+  }
 }
 .pd-fail button:focus-visible {
   outline: 3px solid var(--focus);
@@ -1171,15 +1215,19 @@
   cursor: pointer;
   transition: background-color 0.15s ease;
 }
-.pd-draft button:hover {
-  background: var(--orange-tint-strong);
+@media (hover: hover) {
+  .pd-draft button:hover {
+    background: var(--orange-tint-strong);
+  }
 }
 .pd-attach {
   margin: 0 -4px 0 -6px;
   color: var(--violet);
 }
-.pd-attach:hover {
-  background: var(--violet-tint);
+@media (hover: hover) {
+  .pd-attach:hover {
+    background: var(--violet-tint);
+  }
 }
 .pd-draft button:focus-visible,
 .pd-attach:focus-visible {
@@ -1269,8 +1317,10 @@ html:has(.pd-view[open]) {
   justify-content: center;
   cursor: pointer;
 }
-.pd-view-hd button:hover {
-  background: var(--night-line);
+@media (hover: hover) {
+  .pd-view-hd button:hover {
+    background: var(--night-line);
+  }
 }
 .pd-view button:focus-visible {
   outline: 3px solid var(--focus);

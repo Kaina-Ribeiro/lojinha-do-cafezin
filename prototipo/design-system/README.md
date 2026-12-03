@@ -20,7 +20,8 @@ Um céu de amanhecer à noite no topo, um corpo claro e calmo, e os materiais do
 ## Cores
 
 - O fundo da página é `surface-page`; cartões e painéis usam `surface-card` com borda `line` (1 px).
-- Texto principal em `ink`, apoio em `ink-2`, discreto em `ink-3`. Os três passam 4,5:1 em `surface-page` e `surface-card` nos dois temas.
+- Texto principal em `ink`, apoio em `ink-2`, discreto em `ink-3`. Os três passam 4,5:1 em `surface-page`, `surface-card` e sobre o amanhecer (`sky-ground`) nos dois temas.
+- Borda de campo de texto e de caixa de marcar: `line-field` (3:1). As outras `line` só separam.
 - `orange` é só para ação: o botão de compra. Ele não serve de anel de foco, porque some no fundo claro. O texto sobre ele é sempre `on-orange`, nunca branco.
 - `peach` marca o que reage ao mouse (borda do cartão do 1º, dos botões de filtro).
 - `violet` faz rótulos e ícones de apoio. `navy` é o fundo do cartão do Neru.

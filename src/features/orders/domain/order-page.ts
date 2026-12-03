@@ -53,11 +53,11 @@ export function progressOf(
 /** The text and the class of the status chip. `Item esgotado` and `Pedido cancelado` are proposals. */
 export function statusChip(status: OrderStatus): {
   text: string
-  tone: 'is-live' | 'is-done' | ''
+  tone: 'is-wait' | 'is-live' | 'is-done' | 'is-off' | ''
 } {
   switch (status) {
     case 'awaiting_payment':
-      return { text: 'Aguardando pagamento', tone: 'is-live' }
+      return { text: 'Aguardando pagamento', tone: 'is-wait' }
     case 'paid':
     case 'shipped':
       return { text: stepTexts[status], tone: 'is-live' }
@@ -66,9 +66,9 @@ export function statusChip(status: OrderStatus): {
     case 'paid_out_of_stock':
       return { text: 'Item esgotado', tone: '' }
     case 'expired':
-      return { text: 'Prazo vencido', tone: '' }
+      return { text: 'Prazo vencido', tone: 'is-off' }
     case 'cancelled':
-      return { text: stepTexts.cancelled, tone: '' }
+      return { text: stepTexts.cancelled, tone: 'is-off' }
   }
 }
 

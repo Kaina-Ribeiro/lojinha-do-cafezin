@@ -74,11 +74,13 @@ describe('statusChip', () => {
     ])
   })
 
-  it('pulses while something is still to happen, and is green when delivered', () => {
+  it('tells what waits for the buyer, what is on its way, delivered and over', () => {
     const live = orderStatuses.filter((status) => statusChip(status).tone === 'is-live')
-    expect(live).toEqual(['awaiting_payment', 'paid', 'shipped'])
+    expect(live).toEqual(['paid', 'shipped'])
     expect(statusChip('delivered').tone).toBe('is-done')
-    expect(statusChip('cancelled').tone).toBe('')
+    expect(statusChip('awaiting_payment').tone).toBe('is-wait')
+    expect(statusChip('expired').tone).toBe('is-off')
+    expect(statusChip('cancelled').tone).toBe('is-off')
   })
 })
 

@@ -456,8 +456,15 @@ an order says which version was accepted, and the words of an older version are 
   `:has(input:focus-visible)`. `e2e/focus.spec.ts` counts the rings of every field.
 - **Classes:** the prototype's own class names, split by component in `src/styles/` (`base`,
   `motion`, `buttons`, `item`, `ranking`, `kit`, `showcase`, `home`, `item-page`, `kit-page`,
-  `catalog`, `login`, `checkout`, `shell`) and imported once through `src/styles/index.css` by the root layout. A rule can be found in the artboard by its name.
+  `catalog`, `login`, `checkout`, `orders`, `legal`, `materials`, `shell`) and imported once through `src/styles/index.css` by the root layout. A rule can be found in the artboard by its name.
   Page-only rules of an artboard go with the task that builds that page.
+- **Materials of the inner pages:** `materials.css` has the store's two materials as classes.
+  `mt-night` is the sky of the home, one per page, where the money is (the checkout's payment, the
+  amount on the Pix page). `mt-tray` is the parchment of the item cards: the item of an order summary
+  always rests on it (`PurchaseItem`). Both look the same in the two themes and bring their own text
+  colours. `src/lib/ui/SkyShot.tsx` draws the dotted shot of the mark for an empty sky.
+- **Contrast:** text has 4.5:1 and the border of what people fill in (`--line-field`) 3:1, in both themes,
+  on the peach top of the page too. `--line*` are for separating, never for a field.
 - **Font:** Plus Jakarta Sans through `next/font/google`, downloaded at build time and served from
   this site; `--font-sans` names its CSS variable first.
 - **Theme:** the site opens light (`data-theme="light"` on `<html>`). The sun/moon button
@@ -493,7 +500,7 @@ an order says which version was accepted, and the words of an older version are 
   numbers (`features/demo/domain/demo-numbers.ts`). Nothing is written to the database.
 - **404 and error pages:** `src/app/not-found.tsx` and `src/app/error.tsx` (texts approved by the
   owner on 2026-12-02) render `features/shell/components/StatusMessage.tsx`, centered, with the
-  existing `sec-title`, `sec-lead` and `btn-cta` classes; there is no artboard for them. The error
+  purchase pages' card under a small sky (`SkyMiss`); there is no artboard for them. The error
   page never shows the error; "Tentar de novo" calls Next.js's `retry()`.
 - **Rendering:** the root layout reads the settings row for the footer, so it calls `connection()`
   and every page renders on each request (the Docker build has no database; nothing is

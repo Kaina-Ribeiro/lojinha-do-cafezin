@@ -47,9 +47,9 @@ export function AccountChip({ account, onOpen }: { account: AccountSummary; onOp
           setOpen(!open)
           onOpen()
         }}
+        aria-label={`${account.name}, sua conta`}
         aria-expanded={open}
         aria-controls={menuId}
-        aria-label={`Sua conta: ${account.name}`}
       >
         <Avatar initial={account.initial} />
         <span className="fl-acc-n">{account.name}</span>

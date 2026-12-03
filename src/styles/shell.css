@@ -12,12 +12,48 @@
      2 columns below 768 px. Up to 430 px the home is HomeCelular.dc.html, whose header and footer
      follow the inner rules (it is a 430 px container, so all of them apply). */
 
+/* "Pular para o conteúdo": the first Tab of every page; out of sight until then. */
+.it-skip {
+  position: absolute;
+  left: 16px;
+  top: 12px;
+  z-index: 30;
+  padding: 12px 18px;
+  border-radius: 999px;
+  background: var(--white);
+  color: #17163a;
+  font-weight: 800;
+  transform: translateY(-80px);
+}
+.it-skip:focus-visible {
+  transform: none;
+}
+main:focus-visible {
+  outline: none;
+}
+
 /* --- header: inner artboards and HomeCelular (it-hd) --- */
 .it-hd {
   position: relative;
   background: linear-gradient(180deg, var(--sky-1) 0%, var(--sky-2) 100%);
   color: var(--night-text);
   border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+/* Inner pages: the last light of the home's sky on the horizon, where the page begins. */
+[data-page='inner'] .it-hd {
+  border-bottom: 0;
+  background:
+    radial-gradient(62% 26px at 50% 100%, rgba(245, 145, 96, 0.5) 0%, rgba(196, 106, 115, 0) 100%),
+    linear-gradient(180deg, var(--sky-1) 0%, var(--sky-2) 58%, var(--sky-3) 100%);
+}
+[data-theme='dark'] [data-page='inner'] .it-hd {
+  border-bottom: 1px solid rgba(245, 145, 96, 0.2);
+  background:
+    radial-gradient(62% 22px at 50% 100%, rgba(245, 145, 96, 0.24) 0%, rgba(196, 106, 115, 0) 100%),
+    linear-gradient(180deg, var(--sky-1) 0%, var(--sky-2) 100%);
+}
+.it-hd .lnk[aria-current='page'] {
+  color: var(--white);
 }
 .it-hd-in {
   max-width: var(--container);
@@ -34,6 +70,7 @@
 .it-brand {
   display: flex;
   align-items: center;
+  min-height: 44px;
   gap: 10px;
   text-decoration: none;
   color: var(--white);
@@ -50,12 +87,15 @@
 }
 .it-nav a,
 .it-hd .lnk {
+  padding: 10px 0;
   font-weight: 600;
   color: var(--night-text-2);
 }
-.it-nav a:hover,
-.it-hd .lnk:hover {
-  color: var(--white);
+@media (hover: hover) {
+  .it-nav a:hover,
+  .it-hd .lnk:hover {
+    color: var(--white);
+  }
 }
 .it-sp {
   flex: 1;
@@ -66,9 +106,11 @@
     background-color 0.15s ease,
     border-color 0.15s ease;
 }
-.it-thm:hover {
-  background: rgba(255, 255, 255, 0.16);
-  border-color: rgba(255, 255, 255, 0.3);
+@media (hover: hover) {
+  .it-thm:hover {
+    background: rgba(255, 255, 255, 0.16);
+    border-color: rgba(255, 255, 255, 0.3);
+  }
 }
 /* The theme button draws both icons; the theme on <html> shows one (no flash on load). */
 .it-thm .ic-sun,
@@ -78,11 +120,14 @@
 [data-theme='dark'] .it-thm .ic-sun {
   display: block;
 }
-.it-hd .btn-light:hover {
-  background: #efedfa;
+@media (hover: hover) {
+  .it-hd .btn-light:hover {
+    background: #efedfa;
+  }
 }
 .it-menu {
   display: none;
+  flex: none;
   width: 44px;
   height: 44px;
   padding: 0;
@@ -93,8 +138,10 @@
   align-items: center;
   justify-content: center;
 }
-.it-menu:hover {
-  background: rgba(255, 255, 255, 0.16);
+@media (hover: hover) {
+  .it-menu:hover {
+    background: rgba(255, 255, 255, 0.16);
+  }
 }
 .it-menu svg {
   width: 22px;
@@ -120,14 +167,16 @@
   display: flex;
   align-items: center;
   min-height: 48px;
-  padding: 0 6px;
+  padding: 0;
   color: var(--night-text);
   font-weight: 700;
   text-decoration: none;
   border-bottom: 1px solid rgba(255, 255, 255, 0.08);
 }
-.it-mnav a:hover {
-  color: var(--white);
+@media (hover: hover) {
+  .it-mnav a:hover {
+    color: var(--white);
+  }
 }
 .it-mnav a.btn-light {
   justify-content: center;
@@ -153,9 +202,13 @@
   font-weight: 700;
   cursor: pointer;
 }
-.fl-acc:hover,
 .fl-acc[aria-expanded='true'] {
   background: rgba(255, 255, 255, 0.16);
+}
+@media (hover: hover) {
+  .fl-acc:hover {
+    background: rgba(255, 255, 255, 0.16);
+  }
 }
 .fl-acc-av {
   flex: 0 0 auto;
@@ -213,7 +266,7 @@
   align-items: center;
   width: 100%;
   min-height: 48px;
-  padding: 0 6px;
+  padding: 0;
   border: 0;
   background: none;
   color: var(--night-text);
@@ -222,16 +275,20 @@
   text-align: left;
   cursor: pointer;
 }
-.fl-out:hover {
-  color: var(--white);
+@media (hover: hover) {
+  .fl-out:hover {
+    color: var(--white);
+  }
 }
 .fl-acc-drop .fl-out {
   padding: 0 14px;
   border-radius: 10px;
   font-weight: 600;
 }
-.fl-acc-drop .fl-out:hover {
-  background: rgba(255, 255, 255, 0.08);
+@media (hover: hover) {
+  .fl-acc-drop .fl-out:hover {
+    background: rgba(255, 255, 255, 0.08);
+  }
 }
 [data-page='inner'] .it-hd a:focus-visible,
 [data-page='inner'] .it-hd button:focus-visible {
@@ -252,21 +309,44 @@
   }
   [data-page='inner'] .it-thm {
     margin-right: 0;
+    width: 44px;
+    height: 44px;
+  }
+}
+/* The artboard's full header starts at 1100 px and is 1160 px wide: tighter until it fits. */
+@media (min-width: 1100px) and (max-width: 1199px) {
+  [data-page='inner'] .it-hd-in {
+    gap: 16px;
+  }
+  [data-page='inner'] .it-nav {
+    gap: 20px;
+    margin-left: 6px;
+  }
+  [data-page='inner'] .it-thm {
+    margin-right: 0;
   }
 }
 @media (max-width: 899px) {
   [data-page='inner'] .it-hd-in {
-    padding: 0 16px;
     height: 64px;
   }
 }
 @media (max-width: 599px) {
+  [data-page='inner'] .it-hd-in {
+    padding: 0 16px;
+  }
   [data-page='inner'] .it-brand span {
     font-size: 18px;
   }
   [data-page='inner'] .it-brand svg {
     width: 36px;
     height: 36px;
+  }
+}
+@media (min-width: 431px) {
+  [data-page='inner'] .it-mnav {
+    /* the header's margin, so the rows start under the mark */
+    padding: 4px 20px 18px;
   }
 }
 @media (min-width: 1100px) {
@@ -291,41 +371,35 @@
   }
 }
 /* On the home, links only underline on hover and the white button has no hover color. */
-[data-page='home'] .it-nav a:hover,
-[data-page='home'] .it-hd .lnk:hover {
-  color: var(--night-text-2);
-}
-[data-page='home'] .it-hd .btn-light:hover {
-  background: var(--white);
+@media (hover: hover) {
+  [data-page='home'] .it-nav a:hover,
+  [data-page='home'] .it-hd .lnk:hover {
+    color: var(--night-text-2);
+  }
+  [data-page='home'] .it-hd .btn-light:hover {
+    background: var(--white);
+  }
 }
 
 @media (min-width: 431px) {
   [data-page='home'] .it-menu {
-    width: 40px;
-    height: 40px;
     border-color: rgba(255, 255, 255, 0.18);
     background: rgba(255, 255, 255, 0.08);
     cursor: pointer;
   }
-  [data-page='home'] .it-menu:hover,
   [data-page='home'] .it-menu[aria-expanded='true'] {
     background: rgba(255, 255, 255, 0.16);
     border-color: rgba(255, 255, 255, 0.3);
   }
+  @media (hover: hover) {
+    [data-page='home'] .it-menu:hover {
+      background: rgba(255, 255, 255, 0.16);
+      border-color: rgba(255, 255, 255, 0.3);
+    }
+  }
   [data-page='home'] .it-menu:focus-visible {
     outline: 3px solid #d9661c;
     outline-offset: 2px;
-  }
-  [data-page='home'] .it-menu svg {
-    width: 20px;
-    height: 20px;
-  }
-  /* The home's menu button keeps the three lines while open. */
-  [data-page='home'] .it-menu[aria-expanded='true'] .ic-open {
-    display: block;
-  }
-  [data-page='home'] .it-menu[aria-expanded='true'] .ic-close {
-    display: none;
   }
 }
 @media (min-width: 431px) and (max-width: 1199px) {
@@ -343,11 +417,10 @@
 @media (min-width: 431px) and (max-width: 1099px) {
   [data-page='home'] .it-hd-in {
     gap: 12px;
-    padding: 0 16px;
   }
   [data-page='home'] .it-nav {
     gap: 14px;
-    margin-left: 2px;
+    margin-left: 10px;
   }
   [data-page='home'] .it-brand span {
     font-size: 19px;
@@ -358,6 +431,34 @@
   }
   [data-page='home'] .it-hd-in > .btn-light {
     padding: 0 12px;
+    font-size: 15px;
+  }
+}
+/* Where the full header starts it has the least room, and Linux draws the same letters some 3% wider. */
+@media (min-width: 1000px) and (max-width: 1039px) {
+  [data-page='home'] .it-hd-in {
+    gap: 12px;
+  }
+  [data-page='home'] .it-nav {
+    gap: 16px;
+  }
+  [data-page='home'] .it-brand span {
+    font-size: 18px;
+  }
+  [data-page='home'] .it-nav a,
+  [data-page='home'] .it-hd-in > .lnk {
+    font-size: 14.5px;
+  }
+}
+@media (min-width: 1100px) and (max-width: 1139px) {
+  .it-hd .it-hd-in {
+    gap: 12px;
+  }
+  .it-hd .it-nav {
+    gap: 18px;
+  }
+  .it-hd .it-nav a,
+  .it-hd .it-hd-in > .lnk {
     font-size: 15px;
   }
 }
@@ -374,13 +475,17 @@
   [data-page='home'] .it-menu {
     display: inline-flex;
   }
+  [data-page='home'] .it-thm {
+    width: 44px;
+    height: 44px;
+  }
   [data-page='home'] .it-hd-in {
-    padding: 0 24px;
+    padding: 0 20px;
     gap: 12px;
   }
   [data-page='home'] .it-mnav {
     position: absolute;
-    right: 24px;
+    right: 20px;
     top: 70px;
     min-width: 220px;
     max-width: calc(100vw - 32px);
@@ -415,13 +520,15 @@
     border-radius: 10px;
     font-weight: 600;
   }
-  [data-page='home'] .it-mnav .fl-out:hover {
-    background: rgba(255, 255, 255, 0.08);
-  }
-  [data-page='home'] .it-mnav a:hover,
-  [data-page='home'] .it-mnav a.btn-light:hover {
-    background: rgba(255, 255, 255, 0.08);
-    text-decoration: underline;
+  @media (hover: hover) {
+    [data-page='home'] .it-mnav .fl-out:hover {
+      background: rgba(255, 255, 255, 0.08);
+    }
+    [data-page='home'] .it-mnav a:hover,
+    [data-page='home'] .it-mnav a.btn-light:hover {
+      background: rgba(255, 255, 255, 0.08);
+      text-decoration: underline;
+    }
   }
   [data-page='home'] .it-mnav a svg {
     display: none;
@@ -460,6 +567,8 @@
   }
   [data-page='home'] .it-thm {
     margin-right: 0;
+    width: 44px;
+    height: 44px;
   }
   [data-page='home'] .it-brand span {
     font-size: 18px;
@@ -473,13 +582,15 @@
     outline: 3px solid #c9bcff;
     outline-offset: 3px;
   }
-  [data-page='home'] .it-nav a:hover,
-  [data-page='home'] .it-hd .lnk:hover,
-  [data-page='home'] .it-mnav a:hover {
-    color: var(--white);
-  }
-  [data-page='home'] .it-hd .btn-light:hover {
-    background: #efedfa;
+  @media (hover: hover) {
+    [data-page='home'] .it-nav a:hover,
+    [data-page='home'] .it-hd .lnk:hover,
+    [data-page='home'] .it-mnav a:hover {
+      color: var(--white);
+    }
+    [data-page='home'] .it-hd .btn-light:hover {
+      background: #efedfa;
+    }
   }
 }
 
@@ -493,33 +604,42 @@
   font-weight: 500;
   color: var(--night-text-2);
 }
-.it-ft .lnk:hover {
-  color: var(--white);
+@media (hover: hover) {
+  .it-ft .lnk:hover {
+    color: var(--white);
+  }
 }
 /* A link whose page does not exist yet (an <a> without href): same look, no hover. */
-.lnk:not([href]):hover,
-.it-mnav a:not([href]):hover {
-  text-decoration: none;
-}
-.it-ft .lnk:not([href]):hover,
-.it-hd .lnk:not([href]):hover {
-  color: var(--night-text-2);
-}
-.it-hd .btn-light:not([href]):hover {
-  background: var(--white);
-}
-.it-mnav a:not([href]):not(.btn-light):hover {
-  color: var(--night-text);
-  background: none;
+@media (hover: hover) {
+  .lnk:not([href]):hover,
+  .it-mnav a:not([href]):hover {
+    text-decoration: none;
+  }
+  .it-ft .lnk:not([href]):hover,
+  .it-hd .lnk:not([href]):hover {
+    color: var(--night-text-2);
+  }
+  .it-hd .btn-light:not([href]):hover {
+    background: var(--white);
+  }
+  .it-mnav a:not([href]):not(.btn-light):hover {
+    color: var(--night-text);
+    background: none;
+  }
 }
 [data-page='inner'] .it-ft a:focus-visible {
   outline: 3px solid #c9bcff;
   outline-offset: 3px;
 }
-.it-ft-a {
-  max-width: var(--container);
+/* The two lines are as wide as the content. */
+.it-ft-a,
+.it-ft-c {
+  width: calc(100% - 40px);
+  max-width: calc(var(--container) - 40px);
   margin: 0 auto;
-  padding: 22px 20px;
+}
+.it-ft-a {
+  padding: 22px 0;
   border-bottom: 1px solid rgba(255, 255, 255, 0.1);
   display: flex;
   align-items: center;
@@ -528,6 +648,7 @@
   font-size: 15px;
 }
 .it-ft-a span {
+  text-wrap: balance;
   color: var(--night-text-2);
 }
 .it-ft-b {
@@ -553,19 +674,19 @@
   font-size: 15px;
   color: var(--night-text-2);
   max-width: 320px;
+  text-wrap: balance;
 }
 .it-ft-col {
   display: flex;
   flex-direction: column;
   gap: 10px;
+  text-wrap: balance;
 }
 .it-ft-col strong {
   font-size: 15px;
 }
 .it-ft-c {
-  max-width: var(--container);
-  margin: 0 auto;
-  padding: 20px 20px 30px;
+  padding: 20px 0 30px;
   border-top: 1px solid rgba(255, 255, 255, 0.1);
   display: flex;
   justify-content: space-between;
@@ -578,25 +699,52 @@
   display: flex;
   flex-direction: column;
   gap: 4px;
+  text-wrap: balance;
+}
+/* Each part has its "·" before it; the one that opens a row falls outside the box and is cut. */
+.it-ft-parts {
+  overflow: hidden;
+}
+.it-ft-parts > span {
+  display: flex;
+  flex-wrap: wrap;
+  margin-left: -15px;
+}
+.it-ft-parts > span > span {
+  position: relative;
+  padding-left: 15px;
+}
+.it-ft-parts > span > span::before {
+  content: '·';
+  position: absolute;
+  left: 5px;
 }
 .it-ft-links {
   display: flex;
-  gap: 20px;
+  gap: 4px 20px;
   flex-wrap: wrap;
+  margin-top: -6px;
+}
+.it-ft-links .lnk {
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
 }
 
 /* Not in the artboards (named in the PR of task 1.4): the real legal line is longer than the
    artboard's "[Razão social] · CNPJ […]" example, so on wide screens the legal links keep their
    one row, as drawn, and the legal text wraps instead. */
-@media (min-width: 1100px) {
+@media (min-width: 900px) {
   .it-ft-links {
     flex-shrink: 0;
   }
 }
 /* The home's footer links only underline on hover (Main.dc.html). */
 @media (min-width: 431px) {
-  [data-page='home'] .it-ft .lnk:hover {
-    color: var(--night-text-2);
+  @media (hover: hover) {
+    [data-page='home'] .it-ft .lnk:hover {
+      color: var(--night-text-2);
+    }
   }
 }
 @media (min-width: 431px) and (max-width: 767px) {
@@ -621,10 +769,16 @@
 }
 @media (max-width: 599px) {
   [data-page='inner'] .it-ft-a,
-  [data-page='inner'] .it-ft-b,
   [data-page='inner'] .it-ft-c {
+    width: calc(100% - 32px);
+  }
+  [data-page='inner'] .it-ft-b {
     padding-left: 16px;
     padding-right: 16px;
+  }
+  [data-page='inner'] .it-ft-links {
+    flex-direction: column;
+    gap: 0;
   }
   [data-page='inner'] .it-ft-a {
     flex-direction: column;
@@ -638,18 +792,25 @@
   [data-page='inner'] .it-ft-col {
     gap: 6px;
   }
-  [data-page='inner'] .it-ft-col a {
+  [data-page='inner'] .it-ft-col a,
+  [data-page='inner'] .it-ft-links a {
     display: flex;
     align-items: center;
-    min-height: 36px;
+    min-height: 40px;
   }
 }
 @media (max-width: 430px) {
   [data-page='home'] .it-ft-a,
-  [data-page='home'] .it-ft-b,
   [data-page='home'] .it-ft-c {
+    width: calc(100% - 32px);
+  }
+  [data-page='home'] .it-ft-b {
     padding-left: 16px;
     padding-right: 16px;
+  }
+  [data-page='home'] .it-ft-links {
+    flex-direction: column;
+    gap: 0;
   }
   [data-page='home'] .it-ft-a {
     flex-direction: column;
@@ -670,10 +831,11 @@
   [data-page='home'] .it-ft-col {
     gap: 6px;
   }
-  [data-page='home'] .it-ft-col a {
+  [data-page='home'] .it-ft-col a,
+  [data-page='home'] .it-ft-links a {
     display: flex;
     align-items: center;
-    min-height: 36px;
+    min-height: 40px;
   }
   [data-page='home'] .it-ft a:focus-visible {
     outline: 3px solid #c9bcff;
@@ -690,4 +852,17 @@
 }
 .site > main {
   flex: 1;
+}
+
+/* The narrowest phones: the name gives way, never the two buttons. */
+@media (max-width: 359px) {
+  .site .it-hd-in {
+    gap: 6px;
+  }
+  .site .it-brand {
+    gap: 8px;
+  }
+  .site .it-brand span {
+    font-size: 15.5px;
+  }
 }

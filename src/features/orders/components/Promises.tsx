@@ -2,7 +2,10 @@
 import { MailIcon } from '@/lib/ui/icons'
 import { LineIcon } from '@/lib/ui/LineIcon'
 
-/** The list; `chat` adds the 24 hours to warn, once there is an order. */
+/**
+ * The list; `chat` adds the 24 hours to warn, once there is an order. "Nunca pedimos senha" is not here:
+ * the login says it one step before, and the chat of the order says it again.
+ */
 export function Promises({ chat = false }: { chat?: boolean }) {
   return (
     <ul className="it-sure fl-sure">
@@ -20,10 +23,6 @@ export function Promises({ chat = false }: { chat?: boolean }) {
           Avise em até 24 h pelo chat do pedido
         </li>
       ) : null}
-      <li>
-        <LineIcon name="key" size={18} />
-        Nunca pedimos senha
-      </li>
     </ul>
   )
 }

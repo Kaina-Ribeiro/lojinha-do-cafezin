@@ -4,6 +4,11 @@
 * {
   box-sizing: border-box;
 }
+/* A phone on its side keeps the sizes of the page: the iPhone would enlarge some texts and not others. */
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
 body {
   margin: 0;
   background: var(--surface-page);
@@ -14,6 +19,13 @@ body {
 }
 a {
   color: inherit;
+}
+/* No text ends with one word alone on the last line. */
+:where(p) {
+  text-wrap: pretty;
+}
+:where(h1, h2, h3) {
+  text-wrap: balance;
 }
 input::placeholder {
   color: var(--ink-3);
@@ -37,6 +49,9 @@ input::placeholder {
   outline: 3px solid var(--focus);
   outline-offset: 3px;
   border-radius: 12px;
+}
+.lnk:focus-visible {
+  border-radius: 8px;
 }
 /* Reduce motion: no animation and no transition anywhere. */
 @media (prefers-reduced-motion: reduce) {
