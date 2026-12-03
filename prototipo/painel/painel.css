@@ -689,12 +689,14 @@ a.pn-txt { display: inline-flex; align-items: center; justify-content: center; m
   .pn-bag-bar { flex-direction: column; align-items: stretch; margin-bottom: 20px; }
   .pn-bfind { width: 100%; }
   .pn-btabs { justify-content: space-between; }
-  .pn-btabs button { padding: 0 12px; font-size: 14.5px; }
+  /* the number above the word, so 100 items still fit */
+  .pn-btabs button { display: flex; flex-direction: column-reverse; align-items: center; justify-content: center; flex: 1 1 auto; min-height: 54px; padding: 0 8px; border-radius: 16px; font-size: 14px; line-height: 1.2; }
+  .pn-btabs b { margin: 0; font-size: 18px; letter-spacing: -0.02em; }
   .pn-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px 6px; }
   .pn-cell-slot, .pn-well { width: 88px; height: 88px; border-radius: 19px; }
   .pn-cell-slot .in { border-radius: 16px; }
   .is-out .pn-tag { bottom: 9px; height: 27px; font-size: 14px; }
-  .pn-cell-n { max-width: 104px; }
+  .pn-cell-n { max-width: 106px; text-wrap: wrap; }
   .pn-blank { min-height: 164px; }
   .pn-blank:nth-child(n + 10) { display: none; }
   .pn-sheet { padding-inline: 22px; }
