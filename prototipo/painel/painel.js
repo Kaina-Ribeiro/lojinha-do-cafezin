@@ -17,6 +17,7 @@
     arrow: 'M9 6l6 6l-6 6', check: 'M5 12.5l4.5 4.5L19 7.5', plus: 'M6 12h12M12 6v12', minus: 'M6 12h12',
     x: 'M6 6l12 12M18 6L6 18', up: 'M6 15l6-6l6 6', down: 'M6 9l6 6l6-6', search: 'M11 4a7 7 0 1 0 0 14a7 7 0 1 0 0-14zM20 20l-4-4',
     lock: 'M6 11h12v9H6zM8.5 11V8a3.5 3.5 0 0 1 7 0v3', send: 'M20 4L4 11l6 2.5L12.5 20z', pen: 'M4 20l1-4L16 5l3 3L8 19zM14 7l3 3',
+    eye: 'M2.5 12s3.5 6.5 9.5 6.5s9.5-6.5 9.5-6.5s-3.5-6.5-9.5-6.5S2.5 12 2.5 12zM12 9.2a2.8 2.8 0 1 0 0 5.6a2.8 2.8 0 1 0 0-5.6z',
     off: 'M4 4l16 16M9.9 5.8A9 9 0 0 1 12 5.5c6 0 9.5 6.5 9.5 6.5a17 17 0 0 1-2.8 3.6M6.4 7.4A16.5 16.5 0 0 0 2.5 12s3.5 6.5 9.5 6.5a9 9 0 0 0 4-.9M10 10a3 3 0 0 0 4 4',
     photo: 'M4 6h16v13H4zM4 16l5-5l4 4l3-3l4 4M15.5 9.5h.01',
   }
@@ -27,17 +28,17 @@
   /* ---------- sample data (the demo seed's items) ---------- */
   const I = (id, name, cat, q, cents, stock, img, more = {}) => ({ id, name, cat, q, cents, stock, img, on: true, attrs: [], ...more })
   const items = [
-    I('cupons', 'Cupons, pacote com 1.000', 'Cupons', 'co', 600, 100, '630ff451ae758035a6babaf997d2c99e.webp', { unit: 'pacote com 1.000' }),
+    I('cupons', 'Cupons, pacote com 1.000', 'Cupons', 'co', 600, 100, '630ff451ae758035a6babaf997d2c99e.webp', { unit: 'pacote com 1.000', attrs: [['Tipo', 'Moeda do jogo'], ['Quantidade', '1.000']] }),
     I('perola4', 'Pérola de Dano nível 4', 'Pérolas', 'ex', 1800, 3, '13a0278ba828b8f483903410c421946b.png', { level: 4, unit: 'unidade', attrs: [['Tipo', 'Pérola'], ['Efeito', 'aumenta o dano']] }),
-    I('bugou', 'Pet Bugou Pequeno, 3 estrelas', 'Pets', 'ra', 2000, 1, '38b8ed03681f1d2a8db7bd011c73eded.webp'),
-    I('coroa', 'Coroa de Penas (feminino)', 'Figuras', 'ex', 1500, 2, '150cfd6737fcd43908e847bcdda27b25.webp'),
-    I('faca', 'Super Faca do Bakufu', 'Armas', 'ep', 3000, 1, '207ef55640c623ec6920d0b0de26ea97.webp'),
-    I('pedra5', 'Pedra de fortalecimento nível 5', 'Pedras', 'ra', 250, 100, '4d9a4f2f5a9b047c8026b80e0c886907.webp', { level: 5 }),
-    I('anjo', 'Dom de Anjo', 'Evolução', 'ex', 990, 0, '19169ab03cb6644bc53b27f09fa213c2.webp'),
+    I('bugou', 'Pet Bugou Pequeno, 3 estrelas', 'Pets', 'ra', 2000, 1, '38b8ed03681f1d2a8db7bd011c73eded.webp', { attrs: [['Tipo', 'Pet'], ['Estrelas', '3'], ['HP', '2.708']] }),
+    I('coroa', 'Coroa de Penas (feminino)', 'Figuras', 'ex', 1500, 2, '150cfd6737fcd43908e847bcdda27b25.webp', { attrs: [['Tipo', 'Figura (chapéu)'], ['Ataque', '5'], ['Defesa', '5'], ['Agilidade', '5'], ['Sorte', '5']] }),
+    I('faca', 'Super Faca do Bakufu', 'Armas', 'ep', 3000, 1, '207ef55640c623ec6920d0b0de26ea97.webp', { attrs: [['Tipo', 'Arma'], ['Dano', '1.181']] }),
+    I('pedra5', 'Pedra de fortalecimento nível 5', 'Pedras', 'ra', 250, 100, '4d9a4f2f5a9b047c8026b80e0c886907.webp', { level: 5, attrs: [['Tipo', 'Pedra'], ['Uso', 'fortalecer equipamento']] }),
+    I('anjo', 'Dom de Anjo', 'Evolução', 'ex', 990, 0, '19169ab03cb6644bc53b27f09fa213c2.webp', { attrs: [['Tipo', 'Evolução'], ['Uso', 'evoluir equipamento']] }),
     I('kit', 'Kit Bakufu Feminino Completo', 'Kits', 'ep', 6999, 1, 'd8f8ab2370eb2017bb20a8c7e2426573.webp', { kit: true }),
-    I('princesa', 'Princesa Risonha (feminino)', 'Figuras', 'ex', 1500, 2, '3917d7c5b4f9db2cde908a7ba87c1773.webp'),
-    I('super3', 'Pérola de Super Dano nível 3', 'Pérolas', 'ep', 1200, 1, '44d542c98ce7644a101ffb9eee56675e.webp', { level: 3 }),
-    I('tauren', 'Baú de Cartão Tauren', 'Cartas', 'co', 4, 100, '4cd0879fa40e71bb13fb990ca194b7ca.webp', { unit: 'unidade', on: false }),
+    I('princesa', 'Princesa Risonha (feminino)', 'Figuras', 'ex', 1500, 2, '3917d7c5b4f9db2cde908a7ba87c1773.webp', { attrs: [['Tipo', 'Figura'], ['Para', 'personagem feminino']] }),
+    I('super3', 'Pérola de Super Dano nível 3', 'Pérolas', 'ep', 1200, 1, '44d542c98ce7644a101ffb9eee56675e.webp', { level: 3, attrs: [['Tipo', 'Pérola'], ['Efeito', 'aumenta o dano']] }),
+    I('tauren', 'Baú de Cartão Tauren', 'Cartas', 'co', 4, 100, '4cd0879fa40e71bb13fb990ca194b7ca.webp', { unit: 'unidade', on: false, attrs: [['Tipo', 'Baú de cartão']] }),
   ]
   const byId = (id) => items.find((i) => i.id === id)
   const Q = { co: 'Comum', ra: 'Raro', ex: 'Excelente', ep: 'Épico' }
@@ -175,43 +176,84 @@
   const money = (c, at) => `<label class="pn-num"><span>R$</span><input inputmode="decimal" autocomplete="off" value="${num(c)}" size="4" ${at}></label>`
   const step = (v, name, less, more, at) => `<span class="pn-step"><button type="button" ${less} aria-label="Tirar 1 do estoque${name}" ${v ? '' : 'disabled'}>${ic('minus', 16, 2.6)}</button><input inputmode="numeric" autocomplete="off" value="${v}" size="2" ${at}><button type="button" ${more} aria-label="Pôr mais 1 no estoque${name}">${ic('plus', 16, 2.6)}</button></span>`
   const phone = () => matchMedia('(max-width: 899px)').matches
-  const inBag = { all: () => true, out: (i) => i.on && left0(i) === 0, off: (i) => !i.on }
+  const inBag = { all: () => true, low: (i) => i.on && left0(i) <= LOW, off: (i) => !i.on }
+  const norm = (t) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
   // What ran out comes first, then what is about to; hidden items close the list. The order is taken when
   // the screen opens, so an item never jumps while its stock is being changed.
   const sortBag = () => { const k = (i) => (i.on ? left0(i) : 1e9); st.bag = [...items].sort((a, b) => k(a) - k(b)).map((i) => i.id) }
-  const bagList = () => st.bag.map(byId).filter(inBag[st.itab]).filter((i) => i.name.toLowerCase().includes(st.find))
+  const bagList = () => st.bag.map(byId).filter(inBag[st.itab]).filter((i) => norm(`${i.name} ${i.cat}`).includes(norm(st.find)))
   function cell(i) {
-    const n = left0(i), low = i.on && n > 0 && n <= LOW
-    return `<li><button class="pn-cell ${i.on ? '' : 'is-off'} ${i.on && !n ? 'is-out' : ''} ${low ? 'is-low' : ''}" data-act="sel" data-id="${i.id}" aria-pressed="${i.id === st.sel}">
-      <span class="pn-cell-art">${slot(i, 'pn-cell-slot')}<span class="pn-tag">${!i.on ? `${ic('off', 16, 2.1)}<span class="sr-only">Escondido. </span>` : n ? `<span class="sr-only">Estoque: </span>${n}<span class="sr-only">. </span>` : 'Esgotado'}</span></span>
-      <span class="pn-cell-pr"><small>R$</small> ${num(i.cents)}</span><span class="pn-cell-n">${esc(i.name)}</span></button></li>`
+    const n = left0(i), state = !i.on ? 'is-off' : !n ? 'is-out' : n <= LOW ? 'is-low' : ''
+    const tag = !i.on ? `${ic('off', 16, 2.1)}<span class="sr-only">Escondido.</span>` : !n ? 'Esgotado' : `<span class="sr-only">Estoque${n <= LOW ? ' baixo' : ''}: </span>${n <= LOW ? '<i></i>' : ''}${n}<span class="sr-only">.</span>`
+    return `<li role="none"><button class="pn-cell ${state}" data-act="sel" data-id="${i.id}" ${phone() ? 'aria-haspopup="dialog"' : `aria-pressed="${i.id === st.sel}"`} tabindex="${i.id === st.sel ? 0 : -1}">
+      <span class="pn-cell-art">${slot(i, 'pn-cell-slot')}<span class="pn-tag">${tag}</span></span>
+      <span class="pn-cell-pr"><small>R$</small> ${num(i.cents)}</span><span class="pn-cell-n">${esc(i.name)}</span><span class="sr-only">, ${Q[i.q]}</span></button></li>`
+  }
+  // What the buyer reads about the item, or the pieces of the kit with what is left of each one.
+  function facts(i) {
+    if (i.kit) return `<ul class="pn-kitl" aria-label="Peças do kit">${pieces.map(([, n, pos]) => `<li>${pieceSlot(pos)}<b>${n}</b><em>${pos || byId('faca').stock ? 'resta 1' : 'esgotado'}</em></li>`).join('')}</ul>`
+    const l = [...(i.unit && i.unit !== 'unidade' ? [['Vendido por', i.unit]] : []), ...i.attrs]
+    return l.length ? `<dl class="pn-facts">${l.slice(0, 5).map(([a, b]) => `<div><dt>${esc(a)}</dt><dd>${esc(b)}</dd></div>`).join('')}</dl>` : ''
   }
   function sheet(i) {
     const n = left0(i), out = i.on && !n
+    const many = i.kit ? `<span class="pn-bykit"><b>${n}</b> ${n === 1 ? 'kit' : 'kits'}<small>pelas peças</small></span>` : step(i.stock, ` de ${esc(i.name)}`, `data-act="less" data-id="${i.id}"`, `data-act="more" data-id="${i.id}"`, `data-stock="${i.id}" aria-label="Estoque de ${esc(i.name)}"`)
     return `<section class="pn-sheet q-${i.q} ${st.sheet ? 'is-open' : ''}" ${st.sheet && phone() ? 'role="dialog" aria-modal="true"' : ''} aria-label="${esc(i.name)}"><button class="pn-sheet-x" data-act="close" aria-label="Fechar">${ic('x', 20, 2.2)}</button>
-      <div class="pn-stage"><span class="it-ring pn-r1"></span><span class="it-ring pn-r2"></span><span class="pn-floor"></span>${slot(i, 'pn-big')}</div>
+      <div class="pn-stage"><span class="it-ring pn-r1"></span><span class="pn-floor"></span>${slot(i, 'pn-big')}</div>
       <h2>${esc(i.name)}</h2><p class="pn-meta">${gem(i.q)}<span>${i.cat}</span>${i.level ? `<span>Nível ${i.level}</span>` : ''}</p>
       <div class="pn-ctl"><div><span class="pn-l">Preço</span>${money(i.cents, `data-price="${i.id}" aria-label="Preço de ${esc(i.name)}"`)}</div>
-        <div class="${out ? 'is-out' : ''}"><span class="pn-l">${out ? 'Esgotado' : 'Estoque'}</span>${i.kit ? `<span class="pn-bykit"><b>${n}</b> ${n === 1 ? 'kit' : 'kits'}</span>` : step(i.stock, ` de ${esc(i.name)}`, `data-act="less" data-id="${i.id}"`, `data-act="more" data-id="${i.id}"`, `data-stock="${i.id}" aria-label="Estoque de ${esc(i.name)}"`)}</div></div>
-      ${i.kit ? '<p class="pn-note">O kit usa o estoque das peças.</p>' : out ? '<p class="pn-note is-out">Ninguém consegue comprar até você pôr estoque.</p>' : i.on ? '' : '<p class="pn-note">Não aparece na loja.</p>'}
-      <div class="pn-sheet-ft"><button class="pn-sw" role="switch" aria-checked="${i.on}" data-act="on" data-id="${i.id}" aria-label="${esc(i.name)} na loja"><i></i><span>${i.on ? 'Na loja' : 'Escondido'}</span></button><a class="pn-lbtn" href="${href(i.kit ? 'kit' : 'item')}" data-item="${i.id}">${ic('pen', 18, 2)}Editar o ${i.kit ? 'kit' : 'item'}</a></div></section>`
+        <div class="${out ? 'is-out' : ''}"><span class="pn-l">${out ? 'Esgotado' : 'Estoque'}</span>${many}</div></div>
+      ${out ? '<p class="pn-note is-out">Ninguém consegue comprar até você pôr estoque.</p>' : ''}${facts(i)}
+      <div class="pn-sheet-ft"><button class="pn-sw" role="switch" aria-checked="${i.on}" data-act="on" data-id="${i.id}" aria-label="${esc(i.name)} na loja"><i></i><span>${i.on ? 'Na loja' : 'Escondido'}</span></button>${i.on ? `<a class="pn-see" href="${href('site')}">${ic('eye', 19)}Ver na loja</a>` : '<span class="pn-note">Não aparece na loja.</span>'}
+        <a class="pn-lbtn is-lg" href="${href(i.kit ? 'kit' : 'item')}" data-item="${i.id}">${ic('pen', 18, 2)}Editar o ${i.kit ? 'kit' : 'item'}</a></div></section>`
+  }
+  function grid(list) {
+    const all = st.itab === 'all' && !st.find
+    const blank = '<li class="pn-blank" role="none" aria-hidden="true"><span class="pn-well"></span></li>'
+    if (!list.length) return `<div class="pn-void"><ul class="pn-grid" aria-hidden="true">${blank.repeat(15)}</ul><div class="pn-none"><p>${st.find ? 'Nenhum item com esse nome.' : st.itab === 'low' ? 'Nenhum item com estoque baixo.' : 'Nenhum item escondido.'}</p>${st.itab === 'all' && !st.find ? '' : '<button class="pn-see" data-act="see-all">Ver todos os itens</button>'}</div></div>`
+    return `<ul class="pn-grid" role="toolbar" aria-label="Itens">${list.map(cell).join('')}${all ? `<li role="none"><a class="pn-cell is-add" href="${href('item')}" data-item="novo" tabindex="-1"><span class="pn-well">${ic('plus', 30, 2)}</span><span class="pn-cell-n">Novo item</span></a></li>${blank.repeat(Math.max(0, 14 - list.length))}` : ''}</ul>`
+  }
+  function shown() {
+    const list = bagList()
+    if (!list.some((i) => i.id === st.sel) && list.length) st.sel = list[0].id
+    return list
+  }
+  // search and arrows draw only what changed
+  function bag(keepGrid) {
+    const list = shown()
+    if (!keepGrid) $('[data-grid]').innerHTML = grid(list)
+    else for (const c of document.querySelectorAll('.pn-grid .pn-cell')) { const on = c.dataset.id === st.sel; if (c.dataset.id) c.setAttribute('aria-pressed', on); c.tabIndex = on ? 0 : -1 }
+    $('[data-sheet]').innerHTML = list.length ? sheet(byId(st.sel)) : ''
+    $('.pn-bag').classList.toggle('is-none', !list.length)
+  }
+  // One stop of Tab for the whole grid, however many items: the arrows walk inside it. On the computer the
+  // parchment follows; on the phone it opens only with Enter or a tap.
+  function walk(e) {
+    const cells = [...document.querySelectorAll('.pn-grid .pn-cell')], n = cells.indexOf(e.target.closest('.pn-cell')); if (n < 0) return
+    const top = cells[0].getBoundingClientRect().top, cols = cells.filter((c) => c.getBoundingClientRect().top === top).length, last = cells.length - 1
+    const to = { ArrowRight: n + 1, ArrowLeft: n - 1, ArrowDown: n + cols <= last ? n + cols : Math.floor(n / cols) < Math.floor(last / cols) ? last : n, ArrowUp: n - cols, Home: 0, End: last }[e.key]
+    if (to == null) return
+    e.preventDefault()
+    const c = cells[to]; if (!c) return
+    if (c.dataset.id && !phone()) { st.sel = c.dataset.id; bag(true) } else cells.forEach((x) => (x.tabIndex = x === c ? 0 : -1))
+    c.focus(); c.scrollIntoView({ block: 'nearest' })
   }
   function Itens() {
-    const list = bagList(), n = (k) => items.filter(inBag[k]).length
-    if (!list.some((i) => i.id === st.sel) && list.length) st.sel = list[0].id
-    const tabs = [['all', 'Todos'], ['out', 'Esgotados'], ['off', 'Escondidos']].map(([k, l]) => `<button data-act="itab" data-k="${k}" aria-pressed="${st.itab === k}">${l} <b>${n(k)}</b></button>`).join('')
-    const none = st.find ? 'Nenhum item com esse nome.' : st.itab === 'out' ? 'Nenhum item esgotado.' : 'Nenhum item escondido.'
-    const all = st.itab === 'all' && !st.find
-    const grid = list.length ? `<ul class="pn-grid">${list.map(cell).join('')}${all ? `<li><a class="pn-cell is-add" href="${href('item')}" data-item="novo"><span class="pn-well">${ic('plus', 30, 2)}</span><span class="pn-cell-n">Novo item</span></a></li>${'<li class="pn-blank" aria-hidden="true"><span class="pn-well"></span></li>'.repeat(Math.max(0, 14 - list.length))}` : ''}</ul>` : `<p class="pn-none">${none}</p>`
+    const list = shown(), n = (k) => items.filter(inBag[k]).length
+    const tabs = [['all', 'Todos'], ['low', 'Estoque baixo'], ['off', 'Escondidos']].map(([k, l]) => `<button data-act="itab" data-k="${k}" aria-pressed="${st.itab === k}">${l} <b>${n(k)}</b></button>`).join('')
     return `<div class="pn-top"><h1 class="pn-h1">Itens</h1><div class="pn-acts"><a class="pn-btn2" href="${href('kit')}" data-item="kit">Novo kit</a><a class="pn-lbtn is-lg" href="${href('item')}" data-item="novo">${ic('plus', 18, 2.4)}Novo item</a></div></div>
-      <div class="kwin pn-bag ${list.length ? '' : 'is-none'} ${st.sheet ? 'is-sheet' : ''}"><button class="pn-dim" data-act="close" tabindex="-1" aria-hidden="true"></button><div class="pn-bag-in"><section class="pn-bag-l" aria-label="Itens da loja"><div class="pn-bag-bar"><div class="pn-btabs" role="group" aria-label="Mostrar">${tabs}</div><label class="pn-bfind">${ic('search', 18, 2.2)}<input type="search" id="bag-find" placeholder="Buscar item" aria-label="Buscar item" value="${esc(st.find)}" data-bag></label></div>${grid}</section>${list.length ? sheet(byId(st.sel)) : ''}</div>${frame}</div>`
+      <div class="kwin pn-bag ${list.length ? '' : 'is-none'} ${st.sheet ? 'is-sheet' : ''}"><button class="pn-dim" data-act="close" tabindex="-1" aria-hidden="true"></button><div class="pn-bag-in"><section class="pn-bag-l" aria-label="Itens da loja"><div class="pn-bag-bar"><div class="pn-btabs" role="group" aria-label="Mostrar">${tabs}</div><label class="pn-bfind">${ic('search', 18, 2.2)}<input type="search" id="bag-find" placeholder="Buscar item" aria-label="Buscar item" value="${esc(st.find)}" enterkeyhint="search" data-bag><button class="pn-bx" data-act="bag-x" aria-label="Limpar a busca">${ic('x', 17, 2.2)}</button></label></div><div data-grid>${grid(list)}</div></section><div class="pn-sheet-box" data-sheet>${list.length ? sheet(byId(st.sel)) : ''}</div></div>${frame}</div>`
   }
 
   /* ---------- item and kit forms: the store card on the left changes as you type ---------- */
   const card = (d) => `<div class="icard vr q-${d.q}"><span class="vr-tile parch"><span class="vr-q"><i></i>${Q[d.q]}</span>${d.level ? `<span class="vr-tag">Nv. ${esc(d.level)}</span>` : ''}${d.img ? slot(d, 's-card') : `<span class="islot br s-card q-${d.q}"><span class="in"></span></span>`}</span><span class="vr-body"><span class="of-cat">${esc(d.cat)}</span><strong class="of-name">${esc(d.name || 'Nome do item')}</strong><span class="of-seller"><span class="av">N</span><strong>Neru</strong></span><span class="of-foot"><span class="of-price">${d.old ? `<span class="old">${brl(d.old)}</span>` : ''}${price(d.cents, 'vr-price')}</span><span class="of-side"><span class="stk ${d.stock > LOW ? 'ok' : 'low'}"><i></i>${d.stock > LOW ? 'Em estoque' : d.stock === 0 ? 'Esgotado' : d.stock === 1 ? 'Resta 1' : `Restam ${d.stock}`}</span><span class="of-del">${ic('mail', 15)}Correio do jogo</span></span></span></span></div>`
   const cats = ['Cupons', 'Pérolas', 'Pets', 'Figuras', 'Armas', 'Pedras', 'Evolução', 'Cartas', 'Roupas']
   const quality = (q) => `<fieldset class="pn-f"><legend class="l">Qualidade</legend><div class="pn-qs">${Object.entries(Q).map(([k, l]) => `<label class="pn-q q-${k}"><input type="radio" name="q" value="${k}" ${k === q ? 'checked' : ''}><i></i>${l}</label>`).join('')}</div></fieldset>`
-  const show = (d, photo, help) => `<aside class="kwin pn-show" aria-label="Como fica na loja"><div class="pn-show-in"><p>Como fica na loja</p><div data-card>${card(d)}</div><button type="button" class="pn-lbtn" data-act="demo">${ic('photo', 19)}${photo}</button><small>${help}</small></div>${frame}</aside>`
+  // the card on the store's shelf, between two neighbours: how it looks next to the others
+  const show = (d, photo, help) => {
+    const [a, b] = items.filter((i) => i.on && left0(i) && i.id !== d.id), side = (i) => (i ? `<div class="pn-near" aria-hidden="true">${card(i)}</div>` : '')
+    return `<aside class="pn-show" aria-label="Como fica na loja"><h2>Como fica na loja</h2><div class="pn-shelf">${side(a)}<div data-card>${card(d)}</div>${side(b)}</div><div class="pn-photo"><button type="button" class="pn-lbtn" data-act="demo">${ic('photo', 19)}${photo}</button><small>${help}</small></div></aside>`
+  }
   const saveBar = (on, label) => `<div class="pn-save"><button type="button" class="pn-sw" role="switch" aria-checked="${on}" data-act="f-on"><i></i><span>${on ? 'Na loja' : 'Escondido'}</span></button><a class="pn-btn2" href="${href('itens')}">Cancelar</a><button class="pn-lbtn is-lg">${label}</button></div>`
   const back = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6l6 6"/></svg>`
   function Item() {
@@ -273,11 +315,18 @@
   const Ranking = () => shop('ranking', `<h1 class="pn-h1">Mais vendidos</h1><p class="pn-lead">Itens com venda na semana sobem sozinhos. Esta lista completa os lugares que sobram na página inicial.</p>
       <div class="fl-card pn-rank"><ol>${ranking.map((id, n) => { const i = byId(id), m = METAL[n]; return `<li class="${m ? `is-top ${m}` : ''}"><span class="pos">${n + 1}º</span><span class="islot ${m ?? ''} pn-rk-slot q-${i.q}"><span class="in"><img src="${IMG}${i.img}" alt=""></span></span><span class="pn-who"><strong>${esc(i.name)}</strong><span class="x">${i.cat}${left0(i) ? '' : ', <span class="pn-out">esgotado</span>'}</span></span>${price(i.cents, 'pn-rk-pr')}<span class="pn-mv"><button class="pn-x" data-act="rk-up" data-k="${n}" ${n ? '' : 'disabled'} aria-label="Subir ${esc(i.name)}">${ic('up', 20, 2.2)}</button><button class="pn-x" data-act="rk-down" data-k="${n}" ${n < ranking.length - 1 ? '' : 'disabled'} aria-label="Descer ${esc(i.name)}">${ic('down', 20, 2.2)}</button><button class="pn-x" data-act="rk-x" data-k="${n}" aria-label="Tirar ${esc(i.name)} da lista">${ic('x', 18, 2.2)}</button></span></li>` }).join('')}</ol>
       <div class="pn-add">${ranking.length < 8 ? `<select class="pn-in" aria-label="Item para adicionar" data-rk>${items.filter((i) => i.on && !ranking.includes(i.id)).map((i) => `<option value="${i.id}">${esc(i.name)}</option>`).join('')}</select><button class="pn-btn2" data-act="rk-add">Adicionar no ${ranking.length + 1}º lugar</button>` : '<p class="pn-hint">A lista está cheia, com 8 itens. Tire um para pôr outro.</p>'}</div></div>`)
+  const can = { Dona: 'Vê e muda tudo na loja.', Vendedora: 'Cuida dos itens e envia os pedidos.' }
   function Pessoas() {
-    const li = (p) => { const n = people.indexOf(p); return `<li class="${p.off ? 'is-off' : ''}" data-name="${esc((p.name + p.email).toLowerCase())}"><span class="pn-av ${p.via === 'Discord' ? 'is-dc' : ''}" aria-hidden="true">${esc(p.name[0])}</span><span class="pn-who"><strong>${esc(p.name)}${p.me ? ' (você)' : ''}</strong><span class="x">${esc(p.email)}, pelo ${p.via}</span></span>${p.off ? '<span class="pn-out">Conta desativada</span>' : p.me ? '<span class="pn-role">Dona</span>' : `<select class="pn-in is-quiet" data-role="${n}" aria-label="Papel de ${esc(p.name)}">${['Comprador', 'Vendedora', 'Dona'].map((r) => `<option ${r === p.role ? 'selected' : ''}>${r}</option>`).join('')}</select>`}${p.me ? '<span></span>' : `<button class="pn-txt ${p.off ? '' : 'is-soft'}" data-act="off" data-k="${n}" aria-label="${p.off ? 'Reativar' : 'Desativar'} a conta de ${esc(p.name)}">${p.off ? 'Reativar' : 'Desativar'}</button>`}</li>` }
-    const group = (t, l) => `<section data-group><h2 class="pn-h2">${t}</h2><div class="fl-card pn-ppl"><ul>${l.map(li).join('')}</ul></div></section>`
-    const team = people.filter((p) => p.role !== 'Comprador')
-    return shop('pessoas', `<div class="pn-top"><h1 class="pn-h1">Pessoas</h1><div class="pn-search">${ic('search', 18, 2.2)}<input class="pn-in" type="search" placeholder="Nome ou e-mail" aria-label="Buscar pessoa" data-find></div></div>${group('Equipe da loja', team)}${group('Compradores', people.filter((p) => !team.includes(p)))}<p class="pn-none is-plain" data-none hidden>Ninguém com esse nome ou e-mail.</p>`)
+    const face = (p) => `<span class="pn-av ${p.via === 'Discord' ? 'is-dc' : ''}" aria-hidden="true">${esc(p.name[0])}</span>`
+    const role = (p, n) => (p.me ? `<span class="pn-role">${p.role}</span>` : `<select class="pn-in is-quiet" data-role="${n}" aria-label="Papel de ${esc(p.name)}">${['Comprador', 'Vendedora', 'Dona'].map((r) => `<option ${r === p.role ? 'selected' : ''}>${r}</option>`).join('')}</select>`)
+    const off = (p, n) => (p.me ? '' : `<button class="pn-txt ${p.off ? '' : 'is-soft'}" data-act="off" data-k="${n}" aria-label="${p.off ? 'Reativar' : 'Desativar'} a conta de ${esc(p.name)}">${p.off ? 'Reativar' : 'Desativar'}</button>`)
+    const key = (p) => `class="${p.off ? 'is-off' : ''}" data-name="${esc(`${p.name} ${p.email}`)}"`
+    const badge = (p) => { const n = people.indexOf(p); return `<li ${key(p)}>${face(p)}<strong>${esc(p.name)}${p.me ? ' (você)' : ''}</strong><span class="x">${esc(p.email)}, pelo ${p.via}</span><p>${can[p.role]}</p><div class="pn-badge-ft">${p.off ? '<span class="pn-out">Conta desativada</span>' : role(p, n)}${off(p, n)}</div></li>` }
+    const row = (p) => { const n = people.indexOf(p); return `<li ${key(p)}>${face(p)}<span class="pn-who"><strong>${esc(p.name)}</strong><span class="x">${esc(p.email)}, pelo ${p.via}</span></span>${p.off ? '<span class="pn-out">Conta desativada</span>' : role(p, n)}${off(p, n)}</li>` }
+    const team = people.filter((p) => p.role !== 'Comprador'), buyers = people.filter((p) => !team.includes(p))
+    return shop('pessoas', `<div class="pn-top"><h1 class="pn-h1">Pessoas</h1><div class="pn-search">${ic('search', 18, 2.2)}<input class="pn-in" type="search" placeholder="Nome ou e-mail" aria-label="Buscar pessoa" enterkeyhint="search" data-find></div></div>
+      <section data-group><h2 class="pn-h2">Equipe da loja</h2><ul class="pn-team">${team.map(badge).join('')}</ul></section>
+      <section data-group><h2 class="pn-h2">Compradores</h2><div class="fl-card pn-ppl"><ul>${buyers.map(row).join('')}</ul></div></section><p class="pn-none is-plain" data-none hidden>Ninguém com esse nome ou e-mail.</p>`)
   }
 
   /* ---------- the site, as Neru and the owner see it: only the header is new ---------- */
@@ -306,8 +355,9 @@
     return q
   }
   function render() {
-    const back = focused()
-    draw()
+    const back = focused(), top = $('.pn-sheet')?.scrollTop
+    draw(); locked()
+    if (top) $('.pn-sheet')?.scrollTo(0, top)
     if (back) $(back)?.focus({ preventScroll: true })
   }
   function draw() {
@@ -316,8 +366,16 @@
     if (st.view === 'site') return ($('#app').innerHTML = Site())
     $('#app').innerHTML = `<header class="it-hd pn-hd"><div class="it-hd-in"><a class="it-brand" href="${href('pedidos')}" aria-label="Painel da Lojinha do Cafezin">${brand}<span>Painel</span></a><nav class="pn-nav" aria-label="Painel">${nav()}</nav><span class="it-sp"></span><button class="btn btn-theme it-thm" data-act="theme" aria-label="Trocar o tema">${moon}</button><a class="lnk it-hd-wide" href="${href('site')}">Ver a loja</a><div class="fl-acc-box"><button class="fl-acc" data-act="acc" aria-expanded="false" aria-label="Sua conta: ${me}"><span class="fl-acc-av" aria-hidden="true">${me[0]}</span><span class="fl-acc-n">${me}</span></button><div class="fl-acc-drop" hidden><a href="${href('site')}">Ver a loja</a><button class="fl-out" data-act="demo">Sair</button></div></div></div></header><main class="pn-page is-${st.view}"><div class="pn-band" aria-hidden="true"></div><div class="pn-main">${views[st.view]()}</div></main><nav class="pn-bar" aria-label="Painel">${nav(true)}</nav>`
   }
+  // with the sheet open on the phone, the page behind it stays still
+  const locked = () => document.documentElement.classList.toggle('is-locked', st.sheet && phone())
+  // only to prove the bag: #itens-60 and #itens-1
+  const own = [...items]
+  const stock = (size) => {
+    items.splice(0, items.length, ...(size === '-1' ? [own[1]] : size === '-60' ? Array.from({ length: 60 }, (_, n) => (n < own.length ? own[n] : { ...own[n % own.length], id: 'c' + n, kit: false, stock: (n * 7) % 23, on: n % 13 !== 0, name: own[n % own.length].name + ' ' + (n + 1) })) : own))
+  }
   function route() {
-    const [, v, d] = location.hash.match(/^#([a-z]+)(-dona)?$/) ?? []
+    const [, v, size, d] = location.hash.match(/^#([a-z]+)(-60|-1)?(-dona)?$/) ?? []
+    stock(size)
     st.owner = !!d
     st.view = views[v] ? v : 'pedidos'
     if (ownerOnly.includes(st.view)) st.owner = true
@@ -352,6 +410,9 @@
   const setStock = (i, v) => { const was = run?.id === i.id ? run.was : i.stock; i.stock = Math.max(0, Math.floor(v) || 0); if (i.stock === was) { run = null; return $('#toast').classList.remove('on') } run = { id: i.id, was }; toast(`${i.name}: estoque de ${was} para ${i.stock}.`, () => { i.stock = was; run = null }) }
   const formCard = () => { const f = $('[data-edit]'), kit = f.dataset.edit === 'kit', i = kit ? byId('kit') : byId(st.item) ?? (st.item === 'novo' ? { img: '' } : byId('perola4')), g = new FormData(f), c = cents(g.get('cents')) || 0; $('[data-card]').innerHTML = card({ ...i, name: g.get('name'), cat: g.get('cat') ?? 'Kits', q: g.get('q'), level: g.get('level'), cents: c, stock: kit ? left0(i) : +g.get('stock') || 0, old: kit ? 9000 : 0 }); $('#f-n').className = `pn-name q-${g.get('q')}`; if (kit) $('[data-save]').textContent = brl(Math.max(0, 9000 - c)) }
 
+  // the focus goes with the item that moved, or to what is left when its button is gone
+  const kept = (q) => document.activeElement === document.body && $(q)?.focus({ preventScroll: true })
+  const climb = (k, by) => { const way = (a) => $(`[data-act=rk-${a}][data-k="${k + by}"]:not(:disabled)`), a = by < 0 ? ['up', 'down'] : ['down', 'up']; ranking.splice(k + by, 0, ranking.splice(k, 1)[0]); render(); (way(a[0]) ?? way(a[1])).focus({ preventScroll: true }) }
   const act = {
     role: (d) => { const v = d.k || !ownerOnly.includes(st.view) ? st.view : 'pedidos'; location.hash = `${v}${d.k ? '-dona' : ''}` },
     theme: () => { const r = document.documentElement; r.dataset.theme = r.dataset.theme === 'dark' ? 'light' : 'dark' },
@@ -359,7 +420,9 @@
     demo: (d, e) => { e.preventDefault(); toast('Fora do protótipo.') },
     tab: (d) => { st.tab = d.k; st.ask = null; render() },
     itab: (d) => { st.itab = d.k; sortBag(); st.sel = ''; render() },
-    sel: (d) => { st.sel = d.id; st.sheet = true; render(); if (phone()) $('.pn-sheet-x').focus({ preventScroll: true }) },
+    'bag-x': () => { const f = $('#bag-find'); f.value = st.find = ''; bag(); f.focus() },
+    'see-all': () => { st.find = ''; st.itab = 'all'; sortBag(); st.sel = ''; render(); $('.pn-btabs button').focus({ preventScroll: true }) },
+    sel: (d) => { st.sel = d.id; st.sheet = true; render(); if (phone()) { $('.pn-sheet').classList.add('is-in'); $('.pn-sheet-x').focus({ preventScroll: true }) } },
     close: () => { st.sheet = false; render(); $(`.pn-cell[data-id="${st.sel}"]`)?.focus({ preventScroll: true }) },
     'site-menu': (d, e, b) => { const on = b.getAttribute('aria-expanded') !== 'true'; b.setAttribute('aria-expanded', on); b.setAttribute('aria-label', on ? 'Fechar o menu' : 'Abrir o menu'); $('.it-mnav').hidden = !on },
     open: (d) => { st.open = +d.n; st.ask = null; render(); $('.pn-copy')?.focus({ preventScroll: true }) },
@@ -390,12 +453,12 @@
     on: (d) => { const i = byId(d.id); i.on = !i.on; render(); toast(i.on ? `${i.name} voltou para a loja.` : `${i.name} saiu da loja.`, () => (i.on = !i.on)) },
     'f-less': () => { const f = $('#f-s'); f.value = Math.max(0, +f.value - 1); formCard() }, 'f-more': () => { const f = $('#f-s'); f.value = +f.value + 1; formCard() },
     'f-on': (d, e, b) => { const on = b.getAttribute('aria-checked') !== 'true'; b.setAttribute('aria-checked', on); $('span', b).textContent = on ? 'Na loja' : 'Escondido' },
-    'attr-add': () => { const w = $('.pn-attr')?.parentNode; st.attrs.push(['', '']); render(); w && $(`[data-a="${st.attrs.length - 1}-0"]`).focus() }, 'attr-x': (d) => { st.attrs.splice(+d.k, 1); render() },
+    'attr-add': () => { const w = $('.pn-attr')?.parentNode; st.attrs.push(['', '']); render(); w && $(`[data-a="${st.attrs.length - 1}-0"]`).focus() }, 'attr-x': (d) => { st.attrs.splice(+d.k, 1); render(); kept('[data-act=attr-add]') },
     text: (d) => { st.text = d.k; render() },
     md: (d) => { const t = $('[data-md]'), s = t.value.slice(t.selectionStart, t.selectionEnd); t.setRangeText({ title: `\n\n## ${s || 'Título'}\n`, bold: `**${s || 'texto'}**`, list: `\n- ${s || 'item'}` }[d.k]); t.focus(); t.dispatchEvent(new Event('input', { bubbles: true })) },
     publish: () => { const t = texts[st.text]; t.v++; t.live = t.md; render(); toast(`${t.name}: versão ${t.v} publicada.`) },
-    'rk-up': (d) => { const k = +d.k; ranking.splice(k - 1, 0, ranking.splice(k, 1)[0]); render() }, 'rk-down': (d) => { const k = +d.k; ranking.splice(k + 1, 0, ranking.splice(k, 1)[0]); render() },
-    'rk-x': (d) => { const k = +d.k, [id] = ranking.splice(k, 1); render(); toast(`${byId(id).name} saiu da lista.`, () => ranking.splice(k, 0, id)) }, 'rk-add': () => { ranking.push($('[data-rk]').value); render() },
+    'rk-up': (d) => climb(+d.k, -1), 'rk-down': (d) => climb(+d.k, 1),
+    'rk-x': (d) => { const k = +d.k, [id] = ranking.splice(k, 1); render(); kept('[data-rk]'); toast(`${byId(id).name} saiu da lista.`, () => ranking.splice(k, 0, id)) }, 'rk-add': () => { ranking.push($('[data-rk]').value); render() },
     off: (d) => { const p = people[+d.k]; if (p.off) { p.off = false; render(); return toast(`Conta de ${p.name} reativada.`) } dialog(`<h2>Desativar a conta de ${esc(p.name)}?</h2><p>A pessoa sai da loja e não consegue entrar de novo. Os pedidos e as conversas continuam guardados.</p><div class="pn-acts"><button class="pn-bad" data-ok>Desativar a conta</button><button class="pn-btn2" data-no>Cancelar</button></div>`, () => { p.off = true; render(); toast(`Conta de ${p.name} desativada.`) }) },
   }
   document.addEventListener('click', (e) => {
@@ -407,9 +470,9 @@
   })
   document.addEventListener('input', (e) => {
     const t = e.target, d = t.dataset
-    if ('find' in d) { const q = t.value.toLowerCase(); document.querySelectorAll(':is(.pn-list, .pn-ppl) li').forEach((li) => (li.style.display = (li.dataset.name ?? li.textContent.toLowerCase()).includes(q) ? '' : 'none')); const left = [...document.querySelectorAll('[data-group]')].map((g) => (g.hidden = ![...g.querySelectorAll('li')].some((li) => !li.style.display))); if (left.length) $('[data-none]').hidden = !left.every(Boolean) }
+    if ('find' in d) { const q = norm(t.value.trim()); document.querySelectorAll(':is(.pn-list, .pn-ppl, .pn-team) li').forEach((li) => (li.style.display = norm(li.dataset.name ?? li.textContent).includes(q) ? '' : 'none')); const left = [...document.querySelectorAll('[data-group]')].map((g) => (g.hidden = ![...g.querySelectorAll('li')].some((li) => !li.style.display))); if (left.length) $('[data-none]').hidden = !left.every(Boolean) }
     if (d.a) { const [n, k] = d.a.split('-'); st.attrs[n][k] = t.value }
-    if ('bag' in d) { st.find = t.value.toLowerCase(); const at = t.selectionStart; render(); $('#bag-find').setSelectionRange(at, at) }
+    if ('bag' in d) { st.find = t.value.trim(); bag() } // the field itself is not drawn again: the phone's keyboard would close
     if ('md' in d) { const x = texts[st.text]; x.md = t.value; $('[data-doc]').innerHTML = md(t.value); $('[data-act=publish]').disabled = x.md === x.live }
     if (d.firm) { firm[d.firm] = t.value.trim(); $('[data-foot]').innerHTML = footLine() }
     if (d.store && +t.value > 0) { store[d.store] = +t.value; document.querySelectorAll('[data-opens]').forEach((e) => (e.textContent = store.opens)) }
@@ -428,8 +491,20 @@
     toast(e.target.matches('[data-save-store]') ? 'Dados da loja salvos.' : e.target.dataset.edit === 'kit' ? 'Kit salvo.' : 'Item salvo.')
   })
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && st.sheet) act.close()
-    if (e.key === 'Tab' && st.sheet && phone()) { const f = [...document.querySelectorAll('.pn-sheet :is(a, button:not(:disabled), input)')], n = f.indexOf(document.activeElement); if (e.shiftKey ? n <= 0 : n === f.length - 1) { e.preventDefault(); f.at(e.shiftKey ? -1 : 0).focus() } }
-    if (e.key === 'Enter' && 'line' in e.target.dataset) e.preventDefault() })
+    if (e.key === 'Tab' && st.sheet && phone()) { const f = [...document.querySelectorAll('.pn-sheet :is(a, button:not(:disabled), input), #toast.on button')], n = f.indexOf(document.activeElement); if (e.shiftKey ? n <= 0 : n === f.length - 1) { e.preventDefault(); f.at(e.shiftKey ? -1 : 0).focus() } }
+    if (e.key === 'Enter' && 'line' in e.target.dataset) e.preventDefault()
+    if (e.target.matches('.pn-num input, .pn-step input') && e.key === 'Enter' && !e.target.form) e.target.blur()
+    if (e.target.closest('.pn-grid')) walk(e) })
+  matchMedia('(max-width: 899px)').addEventListener('change', () => st.view === 'itens' && render())
+  // The phone's keyboard covers the bottom of the page: the sheet stands on it, with the field in sight.
+  const screen = window.visualViewport
+  const onScreen = () => {
+    const lost = document.documentElement.clientHeight - screen.height - screen.offsetTop, kb = screen.scale === 1 && lost > 100
+    document.documentElement.style.setProperty('--pn-kb', kb ? lost + 'px' : '0px')
+    document.documentElement.style.setProperty('--pn-vh', kb ? screen.height + 'px' : '100dvh')
+    if (kb && st.sheet) document.activeElement?.closest('.pn-ctl')?.scrollIntoView({ block: 'center' })
+  }
+  screen?.addEventListener('resize', onScreen); screen?.addEventListener('scroll', onScreen)
   addEventListener('hashchange', route)
   route()
 }

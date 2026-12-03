@@ -12,6 +12,7 @@ Abra `index.html` no navegador. A faixa do topo troca entre "Neru, a vendedora" 
 | Pedidos | `#pedidos` | `#pedidos-dona` |
 | Um pedido, com o chat | `#pedido` | `#pedido-dona` |
 | Itens | `#itens` | `#itens-dona` |
+| Itens com a bolsa cheia e com um item só (só para provar o desenho) | `#itens-60`, `#itens-1` | |
 | Editar item e kit | `#item`, `#kit` | `#item-dona`, `#kit-dona` |
 | Dados da loja, Textos, Mais vendidos, Pessoas | não vê | `#loja-dona`, `#textos-dona`, `#ranking-dona`, `#pessoas-dona` |
 
@@ -23,15 +24,16 @@ Cada tela parece com o que ela muda.
 |---|---|
 | Pedidos | As cartas do correio do jogo: a primeira aberta, com o nick grande para copiar e o carimbo da hora limite; as outras, fechadas |
 | Itens | A bolsa do jogo, de couro, com o item escolhido num pergaminho ao lado (no celular, numa folha que sobe) |
-| Editar item e kit | O formulário ao lado do card da loja, que muda enquanto a pessoa digita |
+| Editar item e kit | A vitrine da loja: o card entre os dois vizinhos dele, mudando enquanto a pessoa digita |
 | Dados da loja | O prazo é a frase que o comprador lê, com os números trocáveis no meio dela |
 | Textos | O editor de um lado e a página de verdade do outro |
 | Mais vendidos | Ouro, prata e bronze nos três primeiros |
-| Pessoas | Dois grupos: a equipe da loja e os compradores |
+| Pessoas | A equipe em crachás de pergaminho; os compradores numa lista clara |
 
-Três regras valem em todas:
+Quatro regras valem em todas:
 
 - **Laranja só em "Marcar como enviado no correio do jogo".** O outro botão forte é a etiqueta de couro (`.pn-lbtn`).
+- **Couro só na bolsa.** As outras telas são claras e usam pergaminho, costura e a etiqueta de couro só como detalhe.
 - **O que dá para trocar ali mesmo tem uma linha tracejada embaixo** (`.pn-num`, `.pn-gap`, `.pn-name`).
 - **Quem vê o quê:** a Neru não vê o e-mail do comprador, o pedido pago sem estoque, o cancelamento nem a parte Loja.
 
@@ -44,27 +46,54 @@ Três regras valem em todas:
 **Pedidos**
 
 - "Enviar até" e "atrasado" são `sendBy()` e `isLate()` de `src/features/settings/domain/store-hours.ts`.
-- "Mensagem nova" precisa guardar até onde a loja leu cada conversa. Isso ainda não existe no banco.
+- Os dados vêm de `getPanelCounts`, `getPanelOrders` e `getPanelOrder` (tarefa 4.3a); "Mensagem nova" é `hasNewMessage`.
 - O chat é o `OrderChat` do site, sem outro chat.
 - "Corrigir o nick" usa os dois campos do checkout, com as mesmas palavras e os mesmos erros (`checkForm`).
 
-**Itens**
+**Itens: a bolsa**
 
 - Ordem: o que tem menos estoque primeiro; os escondidos no fim. Ela é calculada ao abrir a tela ou trocar de aba, então um item não pula de lugar enquanto a pessoa muda o estoque dele.
 - A tela abre com o primeiro item escolhido, que é o que esgotou.
-- O número dourado aparece até `LOW_STOCK_MAX` (5), o mesmo limite do "Restam 5" da loja. Com zero, a faixa "Esgotado".
-- Preço, estoque e "Na loja" salvam na hora e dão "Desfazer". Vários cliques seguidos no estoque contam como uma mudança só.
-- Abaixo de 900 px, o pergaminho é um diálogo: o foco fica dentro dele, e Esc ou tocar fora fecha e devolve o foco ao item.
+- A cor da qualidade é a moldura do quadrado (`--qr`), a mesma da loja. Para quem não vê a cor, a qualidade também está no nome lido em voz alta.
+- **Estoque baixo** [proposta]: de 1 a `LOW_STOCK_MAX` (5), o mesmo limite do "Restam 5" da loja. A marca é só um ponto laranja ao lado do número, porque muito item existe em uma unidade só e isso não é um problema. Com zero, a faixa vermelha "Esgotado".
+- A aba "Estoque baixo" junta `low` e `soldOut` (`countItems` e `filterItems` contam um estado por vez).
+- Nome: até 2 linhas no quadrado, com a mesma altura em todos; inteiro no pergaminho.
+- A busca não redesenha o campo nem a coluna do lado: ele fica no lugar, com o foco, mesmo sem resultado.
+
+**Itens: o pergaminho**
+
+- Mostra a foto, o nome inteiro, o preço, o estoque, até 4 linhas do que o comprador lê ("Vendido por" e os atributos), "Na loja", "Ver na loja" (a página pública do item) e "Editar o item".
+- O kit não tem controle de estoque: "1 kit, pelas peças", e a lista das peças com "resta 1" ou "esgotado" em cada uma.
+- **Falta no servidor:** `getPanelItems` não traz `attributes` nem, nos kits, as `pieces` com o estoque. São dezenas de itens: traga na lista, para o pergaminho mudar na hora com as setas.
+- Preço, estoque e "Na loja" salvam na hora e dão "Desfazer". Vários cliques seguidos no estoque contam como uma mudança só. Enter no preço ou no estoque salva.
+- Numa tela baixa (notebook de 768 px), o pergaminho rola por dentro e o rodapé dele fica à vista.
+
+**Itens: teclado e celular**
+
+- A grade é uma parada só do Tab (`role="toolbar"`): setas, Home e End andam nela. No computador o pergaminho acompanha; no celular só Enter ou o toque abre.
+- Abaixo de 900 px, o pergaminho é um diálogo: o foco fica dentro dele, a página de trás não rola, e Esc ou tocar fora fecha e devolve o foco ao item.
+- Com o teclado do celular aberto, a folha fica em pé sobre ele (`visualViewport`, variáveis `--pn-kb` e `--pn-vh`) e o campo fica à vista.
+
+**Editar item e kit**
+
+- Os dois vizinhos do card na vitrine são só enfeite (`aria-hidden`): use dois itens da mesma loja.
 
 **Dados da loja e Textos**
 
 - As frases vêm de `deliveryTimeText()` e `offHoursNotice()`. A tela só edita os números.
 - A prévia dos textos usa `parseLegalText()` e `LegalText`. "Publicar" só liga depois de uma mudança.
 
+**Pessoas**
+
+- A frase de cada papel ("Vê e muda tudo na loja." e "Cuida dos itens e envia os pedidos.") é texto da tela, não vem do banco.
+
 **Todas**
 
+- Celular: o `viewport` do painel precisa de `viewportFit: 'cover'`, senão a linha do iPhone cobre a barra de baixo. O CSS já usa `env(safe-area-inset-*)`.
+- Todo `:hover` está dentro de `@media (hover: hover)`, para não ficar preso depois do toque.
+- Um anel de foco só por controle, no formato dele. Numa caixa com campo, quem desenha o anel é a caixa, com `:has(input:focus-visible)`.
 - O aviso de baixo espera enquanto o mouse ou o foco está nele.
-- `field-sizing: content`, que ajusta a largura dos números, não existe em todo navegador; o atributo `size` é a reserva. O desenho foi conferido no motor do Safari em tamanho de iPhone e no Android com toque, mas não no Firefox nem num celular de verdade.
+- `field-sizing: content`, que ajusta a largura dos números, não existe em todo navegador; o atributo `size` é a reserva. O desenho foi conferido no motor do Safari com a tela de dois iPhones e no Chrome com a de um Android, com toque e com o teclado simulado, mas não no Firefox nem num celular de verdade.
 - A Neru tem a própria lista de itens e pedidos; a dona vê a de todos.
 
 ## Textos que o site ainda não tinha
