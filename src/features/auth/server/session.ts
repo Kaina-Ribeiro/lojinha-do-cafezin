@@ -2,6 +2,7 @@ import 'server-only'
 
 // Who is logged in. Every page, action and route asks here, never Better Auth directly.
 import { eq } from 'drizzle-orm'
+import type { Metadata } from 'next'
 import { headers } from 'next/headers'
 import { notFound, redirect } from 'next/navigation'
 import { cache } from 'react'
@@ -45,6 +46,18 @@ export function answerAccessError(error: unknown, path: string): never {
   if (!(error instanceof AccessError)) throw error
   if (error.status === 401) redirect(loginHref(path))
   notFound()
+}
+
+/**
+ * The title of a page only for `roles`, for its `generateMetadata`. Who gets the 404 gets the title of the site's other
+ * 404s, so the tab says nothing about the page. It guards nothing: the page still checks.
+ */
+export async function titleFor(
+  roles: readonly Role[],
+  title: NonNullable<Metadata['title']>,
+): Promise<Metadata> {
+  const user = await getCurrentUser()
+  return { title: user && !roles.includes(user.role) ? { absolute: 'Lojinha do Cafezin' } : title }
 }
 
 /** What the header shows of the logged-in person, or null. */

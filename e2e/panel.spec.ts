@@ -407,8 +407,10 @@ test('what the owner changes in "Loja" is what the site shows', async ({ page, b
   await expect(menu(seller).getByRole('link', { name: 'Loja' })).toHaveCount(0)
   const buyer = await openAs(browser, 'buyer')
   for (const other of [seller, buyer])
-    for (const path of ['', '/textos', '/mais-vendidos', '/pessoas'])
+    for (const path of ['', '/textos', '/mais-vendidos', '/pessoas']) {
       expect((await other.goto(`/painel/loja${path}`))!.status(), path).toBe(404)
+      await expect(other).toHaveTitle('Lojinha do Cafezin')
+    }
 })
 
 test('the owner gives a role, takes it back and deactivates an account', async ({
@@ -525,6 +527,7 @@ test('the way between the store and the panel, for each one', async ({ page, bro
   for (const path of ['/painel', `/painel/pedido/${await numberOf('paid')}`]) {
     expect((await buyer.goto(path))!.status(), path).toBe(404)
     await expect(buyer.getByRole('heading', { level: 1 })).toHaveText('Página não encontrada')
+    await expect(buyer).toHaveTitle('Lojinha do Cafezin')
   }
 })
 

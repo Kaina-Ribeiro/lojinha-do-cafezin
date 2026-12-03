@@ -1,11 +1,11 @@
 // "Textos" (prototipo/painel/, #textos-dona): the three legal pages.
-import type { Metadata } from 'next'
-import { answerAccessError, getCurrentUser } from '@/features/auth/server/session'
+import { rolesThat } from '@/features/auth/domain/access'
+import { answerAccessError, getCurrentUser, titleFor } from '@/features/auth/server/session'
 import { TextsEditor } from '@/features/legal/components/panel/TextsEditor'
 import type { LegalPageName } from '@/features/legal/domain/legal-pages'
 import { getStoreSettings } from '@/features/settings/server/edit-settings'
 
-export const metadata: Metadata = { title: 'Textos' }
+export const generateMetadata = () => titleFor(rolesThat.manageStore, 'Textos')
 
 /** The editor, with the page as the buyer reads it. */
 export default async function TextsPage() {

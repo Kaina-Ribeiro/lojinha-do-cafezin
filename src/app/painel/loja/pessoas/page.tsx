@@ -1,13 +1,13 @@
 // "Pessoas" (prototipo/painel/, #pessoas-dona): the team and the buyers, with the search on the server.
-import type { Metadata } from 'next'
+import { rolesThat } from '@/features/auth/domain/access'
 import { PeopleList } from '@/features/auth/components/panel/PeopleList'
 import { peopleHref, peopleQueryOf } from '@/features/auth/domain/people'
 import { getPeople } from '@/features/auth/server/people'
-import { answerAccessError, getCurrentUser } from '@/features/auth/server/session'
+import { answerAccessError, getCurrentUser, titleFor } from '@/features/auth/server/session'
 import { MoreLink } from '@/lib/ui/panel/MoreLink'
 import { PanelSearch } from '@/lib/ui/panel/PanelSearch'
 
-export const metadata: Metadata = { title: 'Pessoas' }
+export const generateMetadata = () => titleFor(rolesThat.manageStore, 'Pessoas')
 
 /** Who has an account, in the list the address asks for. */
 export default async function PeoplePage({ searchParams }: PageProps<'/painel/loja/pessoas'>) {

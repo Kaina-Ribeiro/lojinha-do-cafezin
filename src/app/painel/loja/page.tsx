@@ -1,11 +1,11 @@
 // "Dados da loja" (prototipo/painel/, #loja-dona).
-import type { Metadata } from 'next'
-import { answerAccessError, getCurrentUser } from '@/features/auth/server/session'
+import { rolesThat } from '@/features/auth/domain/access'
+import { answerAccessError, getCurrentUser, titleFor } from '@/features/auth/server/session'
 import { StoreDataForm } from '@/features/settings/components/panel/StoreDataForm'
 import { firstStoreForm, storeFormOf } from '@/features/settings/domain/store-form'
 import { getStoreSettings } from '@/features/settings/server/edit-settings'
 
-export const metadata: Metadata = { title: 'Dados da loja' }
+export const generateMetadata = () => titleFor(rolesThat.manageStore, 'Dados da loja')
 
 /** What the store promises, its rules and its contact. */
 export default async function StoreDataPage() {

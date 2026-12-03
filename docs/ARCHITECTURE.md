@@ -370,6 +370,7 @@ panel: the owner has more sections and more buttons.
 
 - **Access:** `app/painel/layout.tsx` is not a guard. Each page calls `requireRole` through its read and answers with
   `answerAccessError`: a visitor goes to the login and comes back, a buyer gets the 404.
+  Its title comes from `titleFor(roles, title)`, so the tab of a 404 does not name the page.
 - **The menu** is `features/shell/domain/panel-sections.ts`: one line per section, with its address, icon and roles.
   A section enters with its screen, so there is never a dead link. The same list draws the links of the header and the
   bar of the phone (`PanelHeader.tsx`), and `ToSend.tsx` is the number on "Pedidos" and on the site's "Painel".

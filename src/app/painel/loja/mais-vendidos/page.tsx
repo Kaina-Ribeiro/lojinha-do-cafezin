@@ -1,12 +1,16 @@
 // "Mais vendidos" (prototipo/painel/, #ranking-dona): the owner's list for the places of the home without sales.
-import type { Metadata } from 'next'
 import { rolesThat } from '@/features/auth/domain/access'
-import { answerAccessError, getCurrentUser, requireRole } from '@/features/auth/server/session'
+import {
+  answerAccessError,
+  getCurrentUser,
+  requireRole,
+  titleFor,
+} from '@/features/auth/server/session'
 import { RankingEditor } from '@/features/catalog/components/panel/RankingEditor'
 import { rankingOf } from '@/features/catalog/domain/panel-items'
 import { getPanelItems } from '@/features/catalog/server/panel-items'
 
-export const metadata: Metadata = { title: 'Mais vendidos' }
+export const generateMetadata = () => titleFor(rolesThat.manageStore, 'Mais vendidos')
 
 /** The list in its order, and who may join it. */
 export default async function RankingPage() {
