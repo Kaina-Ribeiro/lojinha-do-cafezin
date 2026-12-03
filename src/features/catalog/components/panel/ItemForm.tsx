@@ -8,7 +8,12 @@ import { brlInput, parseBRL } from '@/lib/money'
 import { useToast } from '@/lib/ui/panel/Toast'
 import { useSend } from '@/lib/ui/panel/use-send'
 import type { Quality } from '../../domain/card'
-import { checkItemForm, type ItemForm as Typed } from '../../domain/item-form'
+import {
+  checkItemForm,
+  NO_SELLER,
+  type ItemForm as Typed,
+  type ItemFormErrors,
+} from '../../domain/item-form'
 import { submitItem } from '../../server/panel-actions'
 import type { PanelItemPage, Shelf } from '../../server/panel-items'
 import { AttributeFields, rowsOf, type AttributeRow } from './AttributeFields'
@@ -73,10 +78,9 @@ export function ItemForm({
   const [leaving, setLeaving] = useState(false)
 
   const checked = checkItemForm({ ...fields, stock: stockTyped, attributes: rows })
-  const { errors, show, touch, clear } = useFormErrors(
-    'errors' in checked ? checked.errors : {},
-    box,
-  )
+  const wrongNow: ItemFormErrors = 'errors' in checked ? { ...checked.errors } : {}
+  if (chooses && !seller) wrongNow.seller = NO_SELLER
+  const { errors, show, touch, clear } = useFormErrors(wrongNow, box)
 
   function set(field: keyof Fields, value: string) {
     setFields({ ...fields, [field]: value })
@@ -98,7 +102,7 @@ export function ItemForm({
   function submit(event: FormEvent) {
     event.preventDefault()
     if (pending || leaving || photo.sending) return
-    if ('errors' in checked) return show(checked.errors, 'form')
+    if (Object.keys(wrongNow).length > 0) return show(wrongNow, 'form')
     const data = new FormData()
     data.set('id', item ? String(item.id) : '')
     data.set('vendedor', seller)

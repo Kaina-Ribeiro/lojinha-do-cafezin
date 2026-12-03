@@ -6,7 +6,7 @@ import { formatBRL } from '@/lib/money'
 import { PanelDialog } from '@/lib/ui/panel/PanelDialog'
 import { PanelIcon } from '@/lib/ui/panel/PanelIcon'
 import { Slot } from '@/lib/ui/Slot'
-import { qualityClass, type PieceRole } from '../../domain/card'
+import { unbrokenName, type PieceRole } from '../../domain/card'
 import { filterItems, pieceLeft } from '../../domain/panel-items'
 import type { PieceItem } from '../../server/panel-items'
 
@@ -61,14 +61,13 @@ export function PiecePicker({
             <li key={piece.id}>
               <button
                 type="button"
-                className={qualityClass(piece.quality)}
                 aria-pressed={piece.id === current?.id}
                 data-first={piece.id === first?.id ? '' : undefined}
                 onClick={() => onChoose(piece)}
               >
                 <Slot size="pn-pick-s" tone="br" src={piece.image?.thumb} />
                 <span>
-                  <b>{piece.name}</b>
+                  <b>{unbrokenName(piece.name)}</b>
                   <small>
                     {formatBRL(piece.priceCents)}, {pieceLeft(piece.stock)}
                   </small>

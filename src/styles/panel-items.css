@@ -372,6 +372,14 @@ input:placeholder-shown + .pn-bx {
   -webkit-mask-image: linear-gradient(180deg, #000 30%, transparent 96%);
   mask-image: linear-gradient(180deg, #000 30%, transparent 96%);
 }
+.pn-none .pn-see {
+  color: #ffd488;
+  background: none;
+  border: 0;
+  font: inherit;
+  font-size: 16px;
+  cursor: pointer;
+}
 .pn-void .pn-none {
   position: absolute;
   inset: 0 0 auto;
@@ -472,6 +480,7 @@ input:placeholder-shown + .pn-bx {
   letter-spacing: -0.03em;
   color: var(--qp);
   text-wrap: balance;
+  overflow-wrap: anywhere;
 }
 .pn-meta {
   display: flex;
@@ -566,6 +575,9 @@ input:placeholder-shown + .pn-bx {
   padding: 4px 2px;
 }
 .pn-facts dt {
+  flex: none;
+  max-width: 55%;
+  overflow-wrap: anywhere;
   color: var(--parch-ink-2);
   font-weight: 600;
 }
@@ -1094,6 +1106,8 @@ input:placeholder-shown + .pn-bx {
   font: inherit;
   text-align: left;
   cursor: pointer;
+  /* the chosen one opens with what comes before and after it */
+  scroll-margin-block: 96px;
 }
 @media (hover: hover) {
   .pn-pick button:hover {
@@ -1438,6 +1452,10 @@ input:placeholder-shown + .pn-bx {
     padding: 0 18px;
     margin-inline: -8px;
   }
+  .pn-sec {
+    gap: 18px;
+    padding: 22px 0 24px;
+  }
   .pn-name {
     font-size: 25px;
   }
@@ -1447,7 +1465,7 @@ input:placeholder-shown + .pn-bx {
   }
   .pn-trio {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 18px;
+    gap: 18px 14px;
   }
   .pn-trio > :last-child {
     grid-column: 1 / -1;
@@ -1503,6 +1521,27 @@ input:placeholder-shown + .pn-bx {
   }
 }
 @media (max-width: 359px) {
+  .pn-eco {
+    padding-inline: 14px;
+    font-size: 14px;
+  }
+  /* the highest price and stock do not fit side by side */
+  .pn-trio:has(.pn-num input[size='9'], .pn-step input[size='5']) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .pn-piece {
+    grid-template-columns: 56px minmax(0, 1fr) auto;
+    gap: 10px;
+    padding: 10px;
+  }
+  .pn-piece .islot {
+    width: 56px;
+    height: 56px;
+    border-radius: 14px;
+  }
+  .pn-piece .in {
+    border-radius: 11px;
+  }
   .pn-cell-slot,
   .pn-well {
     width: 78px;

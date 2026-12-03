@@ -39,7 +39,7 @@ export function ItemCardFace({ card }: { card: Omit<CatalogCard, 'id' | 'slug'> 
         <span className="of-cat">{card.category.name}</span>
         <strong className="of-name">{unbrokenName(card.name)}</strong>
         <span className="of-seller">
-          <span className="av">{card.sellerName.charAt(0)}</span>
+          {card.sellerName ? <span className="av">{card.sellerName.charAt(0)}</span> : null}
           <strong>{card.sellerName}</strong>
           {card.rating ? (
             <span className="of-rate">

@@ -79,6 +79,9 @@ export const WRONG_PIECE = 'Uma das peças não pode entrar neste kit. Escolha o
 /** Nothing chosen, or a category that does not exist. */
 export const UNKNOWN_CATEGORY = 'Escolha a categoria.'
 
+/** The owner's new item, while the store has more than one seller. */
+export const NO_SELLER = 'Escolha quem vende este item.'
+
 const UNKNOWN_PRICE = 'Escreva um preço, como 6,00.'
 const UNKNOWN_STOCK = 'Escreva quantas unidades você tem, como 10.'
 

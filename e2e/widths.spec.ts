@@ -68,10 +68,14 @@ for (const [path, grid] of [
 test('what the panel says stays inside its box at every width', async ({ page }) => {
   await openPanel(page)
   const order = await page.getByRole('link', { name: 'Abrir o chat' }).getAttribute('href')
-  for (const path of ['/painel', '/painel?ver=enviados', '/painel?ver=todos', order!])
+  const items = ['/painel/itens', '/painel/itens/novo-kit']
+  for (const path of ['/painel', '/painel?ver=enviados', '/painel?ver=todos', order!, ...items])
     await atEachWidth(page, path, async (width) => {
       const out = await page
-        .locator('.pn-letter, .pn-next, .pn-own, .pn-tabs, .pn-hd .it-hd-in, .pn-stamp')
+        .locator(
+          '.pn-letter, .pn-next, .pn-own, .pn-tabs, .pn-hd .it-hd-in, .pn-stamp, ' +
+            '.pn-btabs, .pn-sheet, .pn-piece, .pn-deal, .pn-save, .pn-photo',
+        )
         .filter({ visible: true })
         .evaluateAll((boxes) =>
           boxes.flatMap((box) => {
@@ -96,6 +100,8 @@ for (const path of [
   '/painel',
   '/painel?ver=todos',
   '/painel/pedido',
+  '/painel/itens',
+  '/painel/itens/novo-kit',
 ])
   test(`nothing lies over a link or a button of ${path}`, async ({ page }) => {
     if (path.startsWith('/painel')) await openPanel(page)

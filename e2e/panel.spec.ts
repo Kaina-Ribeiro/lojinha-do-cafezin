@@ -1,8 +1,9 @@
 // The panel of the seller and the owner (task 4.3), by the way a person takes: the login, where it lands, the
 // menu, the order. On a computer and, by touch, on an iPhone (WebKit) and an Android phone. These tests change
 // orders and stock, so their projects run last, one after the other (playwright.config.ts).
-import { expect, test, type Browser, type Page } from '@playwright/test'
+import { expect, test, type Browser, type Locator, type Page } from '@playwright/test'
 import pg from 'pg'
+import sharp from 'sharp'
 import { runOnE2eDatabase } from './seed-database'
 
 test.use({ baseURL: 'http://127.0.0.1:3101' })
@@ -21,6 +22,9 @@ const people = {
 /** Back to the demo: one order to send (a stone, 10 units), one sent, two delivered and 355 reviewed ones. */
 async function reset() {
   await db.query('TRUNCATE orders, last_nicks, rate_limits CASCADE')
+  const made = `(SELECT id FROM items WHERE slug LIKE 'lanca-de-teste%')`
+  await db.query(`DELETE FROM kit_pieces WHERE piece_id IN ${made}`)
+  await db.query(`DELETE FROM items WHERE id IN ${made}`)
   runOnE2eDatabase('pnpm seed')
 }
 test.beforeEach(reset)
@@ -42,6 +46,8 @@ const pile = (page: Page) => page.locator('.pn-pile')
 const toast = (page: Page) => page.locator('.pn-toast.on')
 const tabs = (page: Page) => page.getByRole('navigation', { name: 'Mostrar' })
 const dialog = (page: Page) => page.getByRole('dialog')
+/** The parchment of the chosen item: beside the bag, or the sheet of the phone. */
+const parchment = (page: Page) => page.locator('.pn-sheet')
 const log = (page: Page) => page.getByRole('log')
 /** The menu of this width: in the header, or the bar of the phone. */
 const menu = (page: Page) =>
@@ -95,7 +101,7 @@ test('the seller lands on the panel and sends an order, and the buyer sees it', 
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Pedidos')
   await expect(menu(page).getByRole('link', { name: /Pedidos/ })).toHaveText(/1 para enviar/)
   // Every entry leads somewhere, and there is none of a screen that does not exist yet.
-  await expect(menu(page).getByRole('link')).toHaveCount(1)
+  await expect(menu(page).getByRole('link')).toHaveText([/Pedidos/, 'Itens'])
   await expectToFit(page)
 
   const letter = pile(page).getByRole('article')
@@ -303,6 +309,131 @@ test('every order is found by the nick or the number, and the list grows in plac
   await expect(rows).toHaveCount(50)
 })
 
+test('the seller changes an item in the bag, takes it back, and the shop shows what stayed', async ({
+  page,
+}) => {
+  await logIn(page, 'seller')
+  await menu(page).getByRole('link', { name: 'Itens' }).click()
+  await expect(page).toHaveURL('/painel/itens')
+  await expect(page).toHaveTitle('Itens | Painel da Lojinha')
+  const cell = page.getByRole('toolbar', { name: 'Itens' }).getByRole('button')
+  // What is typed before the page is ready is lost, so it is typed again.
+  const findStone = () =>
+    expect(async () => {
+      const search = page.getByRole('searchbox', { name: 'Buscar item' })
+      await search.fill('')
+      await search.fill('nivel 5 fortalecimento')
+      await expect(cell).toHaveCount(1, { timeout: 1000 })
+    }).toPass()
+  await findStone()
+  await cell.click()
+  await expect(parchment(page)).toBeVisible()
+  await expectToFit(page)
+
+  const price = parchment(page).getByLabel(/^Preço de /)
+  const stock = parchment(page).getByLabel(/^Estoque de /)
+  const undo = toast(page).getByRole('button', { name: 'Desfazer' })
+  await price.fill('3,75')
+  await price.press('Enter')
+  await expect(toast(page)).toContainText(/reço de R\$\s2,50 para R\$\s3,75\./)
+  await undo.click()
+  await expect(price).toHaveValue('2,50')
+  await price.fill('3,75')
+  await price.press('Enter')
+  await expect(toast(page)).toContainText(/para R\$\s3,75\./)
+
+  // Clicks in a row are one change, and one "Desfazer".
+  const more = parchment(page).getByRole('button', { name: /^Pôr mais 1/ })
+  for (const now of ['101', '102', '103']) {
+    await more.click()
+    await expect(stock).toHaveValue(now)
+  }
+  await expect(toast(page)).toContainText('stoque de 100 para 103.')
+  await undo.click()
+  await expect(stock).toHaveValue('100')
+  await expect.poll(stockOfStone).toBe(100)
+  await stock.fill('2')
+  await stock.press('Enter')
+  await expect(toast(page)).toContainText('stoque de 100 para 2.')
+
+  await parchment(page).getByRole('link', { name: 'Ver na loja' }).click()
+  await expect(page).toHaveURL('/item/pedra-de-fortalecimento-nivel-5')
+  await expect(page.getByRole('main')).toContainText('3,75')
+  await expect(page.getByRole('main')).toContainText('Restam 2')
+
+  await page.goto('/painel/itens')
+  await findStone()
+  await cell.click()
+  await parchment(page).getByRole('switch').click()
+  await expect(toast(page)).toContainText(/aiu da loja\./)
+  await expect(parchment(page)).toContainText('Não aparece na loja.')
+  expect((await page.goto('/item/pedra-de-fortalecimento-nivel-5'))!.status()).toBe(404)
+})
+
+test('the owner puts an item with a photo in the shop, hides it, and changes a kit', async ({
+  page,
+}) => {
+  await logIn(page, 'owner')
+  await menu(page).getByRole('link', { name: 'Itens' }).click()
+  await page.getByRole('link', { name: 'Novo item' }).first().click()
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Novo item')
+  const save = page.getByRole('button', { name: 'Salvar item' })
+  const name = page.getByLabel('Nome do item')
+  await save.click()
+  await expect(page.getByText('Escreva o nome do item.')).toBeVisible()
+  await expect(name).toBeFocused()
+
+  const photo = await sharp({ create: { width: 90, height: 90, channels: 3, background: '#a30' } })
+    .png()
+    .toBuffer()
+  await page
+    .locator('input[type=file]')
+    .setInputFiles({ name: 'lanca.png', mimeType: 'image/png', buffer: photo })
+  const card = page.locator('.pn-mine')
+  await expect(card.locator('img')).toHaveAttribute('src', /^\/imagens\//)
+  await name.fill('Lança de Teste')
+  await page.getByRole('radio', { name: 'Épico' }).check()
+  await page.getByLabel('Categoria').selectOption({ label: 'Armas' })
+  await page.getByLabel('Preço', { exact: true }).fill('1.234,50')
+  await page.getByLabel('Estoque', { exact: true }).fill('4')
+  await page.getByLabel('Valor do atributo 1').fill('Arma')
+  await expect(card).toContainText('Lança de Teste')
+  await expect(card).toContainText('1.234')
+  await expect(page.locator('.co-err')).toHaveCount(0)
+  await expectToFit(page)
+  await save.click()
+  await expect(toast(page)).toHaveText('Item salvo.')
+  await expect(page).toHaveURL(/\/painel\/itens\/\d+$/)
+  const form = page.url()
+  await page.goto('/item/lanca-de-teste')
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Lança de Teste')
+  await expect(page.getByRole('main')).toContainText('1.234')
+
+  await page.goto(form)
+  await page.getByRole('switch', { name: 'Na loja' }).click()
+  await save.click()
+  await expect(toast(page)).toHaveText('Item salvo.')
+  expect((await page.goto('/item/lanca-de-teste'))!.status()).toBe(404)
+
+  // The kit: another weapon, from the question that "Trocar" opens, and its price.
+  await page.goto('/painel/itens')
+  await page.getByRole('button', { name: /Kit Bakufu/ }).click()
+  await parchment(page).getByRole('link', { name: 'Editar o kit' }).click()
+  await page.getByRole('button', { name: 'Trocar: Arma' }).click()
+  await dialog(page).getByRole('searchbox', { name: 'Buscar item' }).fill('lanca')
+  await dialog(page)
+    .getByRole('button', { name: /Lança de Teste/ })
+    .click()
+  await expect(dialog(page)).toHaveCount(0)
+  await page.getByLabel('No kit').fill('1.000,00')
+  await expect(page.getByText(/^O comprador economiza/)).toHaveText(/R\$\s294,50/)
+  await page.getByRole('button', { name: 'Salvar kit' }).click()
+  await expect(toast(page)).toHaveText('Kit salvo.')
+  await page.goto('/kit/kit-bakufu-feminino-completo')
+  await expect(page.getByRole('main')).toContainText('1.000')
+  await expect(page.getByRole('main')).toContainText('Lança de Teste')
+})
+
 test('the way between the store and the panel, for each one', async ({ page, browser }) => {
   // A visitor logs in and comes back to the address they asked for.
   await page.goto('/painel?ver=enviados')
@@ -346,7 +477,7 @@ test('the way between the store and the panel, for each one', async ({ page, bro
   const buyer = await openAs(browser, 'buyer')
   await openSiteMenu(buyer)
   await expect(header(buyer).getByRole('link', { name: /^Painel/ })).toHaveCount(0)
-  for (const path of ['/painel', `/painel/pedido/${await numberOf('paid')}`]) {
+  for (const path of ['/painel', '/painel/itens', `/painel/pedido/${await numberOf('paid')}`]) {
     expect((await buyer.goto(path))!.status(), path).toBe(404)
     await expect(buyer.getByRole('heading', { level: 1 })).toHaveText('Página não encontrada')
   }
@@ -401,12 +532,37 @@ test('with the keyboard of the phone open, the bar is gone and the field is in s
   await page.keyboard.press('Escape')
   await expect(bar).toBeVisible()
 
-  const small = await page
-    .locator('input:visible')
-    .evaluateAll((fields) =>
-      fields
-        .filter((field) => parseFloat(getComputedStyle(field).fontSize) < 16)
-        .map((field) => field.outerHTML),
-    )
-  expect(small, 'the iPhone zooms into a field with smaller text').toEqual([])
+  const expectBigText = async () => {
+    const small = await page
+      .locator(':is(input:not([type=radio]), textarea, select):visible')
+      .evaluateAll((fields) =>
+        fields
+          .filter((field) => parseFloat(getComputedStyle(field).fontSize) < 16)
+          .map((field) => field.outerHTML),
+      )
+    expect(small, 'the iPhone zooms into a field with smaller text').toEqual([])
+  }
+  await expectBigText()
+
+  // The sheet of an item comes up with the keyboard, and the bar of a form gives it its place.
+  const expectInSight = async (field: Locator) => {
+    await field.tap()
+    await keyboard(KEYBOARD)
+    await expect(bar).toBeHidden()
+    await expect
+      .poll(async () => {
+        const box = (await field.boundingBox())!
+        return box.y > 0 && box.y + box.height <= left - KEYBOARD
+      })
+      .toBe(true)
+    await expectBigText()
+    await keyboard(0)
+    await expect(bar).toBeVisible()
+  }
+  await page.goto('/painel/itens')
+  await page.getByRole('button', { name: /Cupons/ }).tap()
+  await expectInSight(parchment(page).getByLabel(/^Preço de /))
+  await parchment(page).getByRole('button', { name: 'Fechar' }).tap()
+  await page.getByRole('link', { name: 'Novo item' }).first().tap()
+  await expectInSight(page.getByLabel('Vendido por'))
 })
