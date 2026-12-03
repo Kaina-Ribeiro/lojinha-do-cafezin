@@ -434,6 +434,34 @@ main:focus-visible {
     font-size: 15px;
   }
 }
+/* Where the full header starts it has the least room, and Linux draws the same letters some 3% wider. */
+@media (min-width: 1000px) and (max-width: 1039px) {
+  [data-page='home'] .it-hd-in {
+    gap: 8px;
+  }
+  [data-page='home'] .it-nav {
+    gap: 12px;
+  }
+  [data-page='home'] .it-brand span {
+    font-size: 18px;
+  }
+  [data-page='home'] .it-nav a,
+  [data-page='home'] .it-hd-in > .lnk {
+    font-size: 14.5px;
+  }
+}
+@media (min-width: 1100px) and (max-width: 1139px) {
+  .it-hd .it-hd-in {
+    gap: 12px;
+  }
+  .it-hd .it-nav {
+    gap: 18px;
+  }
+  .it-hd .it-nav a,
+  .it-hd .it-hd-in > .lnk {
+    font-size: 15px;
+  }
+}
 @media (min-width: 1000px) {
   [data-page='home'] .it-mnav {
     display: none;

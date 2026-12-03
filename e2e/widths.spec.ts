@@ -34,29 +34,35 @@ for (const path of ['/', '/itens'])
     })
   })
 
-test("what a card says stays inside it, and its badges don't meet", async ({ page }) => {
-  await atEachWidth(page, '/itens', async (width) => {
-    const broken = await page.locator('.ct-grid .vr').evaluateAll((cards) =>
-      cards.flatMap((card) => {
-        const side = card.getBoundingClientRect()
-        const out = [...card.querySelectorAll('.vr-body *')]
-          .map((part) => part.getBoundingClientRect())
-          .some((box) => box.width > 0 && (box.left < side.left || box.right > side.right))
-        const [quality, tag] = ['.vr-q', '.vr-tag'].map((badge) =>
-          card.querySelector(badge)?.getBoundingClientRect(),
-        )
-        const met =
-          quality &&
-          tag &&
-          quality.right > tag.left &&
-          quality.bottom > tag.top &&
-          tag.bottom > quality.top
-        return out || met ? [card.textContent.slice(0, 40)] : []
-      }),
-    )
-    expect(broken, `${width} px`).toEqual([])
+for (const [path, grid] of [
+  ['/', '#vitrine .vgrid'],
+  ['/itens', '.ct-grid'],
+] as const)
+  test(`what a card of ${path} says stays inside it, and its badges don't meet`, async ({
+    page,
+  }) => {
+    await atEachWidth(page, path, async (width) => {
+      const broken = await page.locator(`${grid} .vr:visible`).evaluateAll((cards) =>
+        cards.flatMap((card) => {
+          const side = card.getBoundingClientRect()
+          const out = [...card.querySelectorAll('.vr-body *')]
+            .map((part) => part.getBoundingClientRect())
+            .some((box) => box.width > 0 && (box.left < side.left || box.right > side.right))
+          const [quality, tag] = ['.vr-q', '.vr-tag'].map((badge) =>
+            card.querySelector(badge)?.getBoundingClientRect(),
+          )
+          const met =
+            quality &&
+            tag &&
+            quality.right > tag.left &&
+            quality.bottom > tag.top &&
+            tag.bottom > quality.top
+          return out || met ? [card.textContent.slice(0, 40)] : []
+        }),
+      )
+      expect(broken, `${width} px`).toEqual([])
+    })
   })
-})
 
 test('the whole chip under the home search answers the click', async ({ page }) => {
   await atEachWidth(page, '/', async (width) => {

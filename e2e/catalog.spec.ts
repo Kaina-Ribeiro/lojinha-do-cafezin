@@ -122,7 +122,7 @@ test('the search follows the typing and keeps one step in the history', async ({
 })
 
 test('coming back from an item keeps the place in the results of a search', async ({ page }) => {
-  await page.goto('/itens?q=bakufu')
+  await page.goto('/itens?q=perola')
   await expect(count(page)).toBeInViewport()
   const card = cards(page).last()
   await card.scrollIntoViewIfNeeded()
