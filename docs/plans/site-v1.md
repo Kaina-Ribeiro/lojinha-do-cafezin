@@ -45,10 +45,10 @@
 | 4 | 4.2 Tela do Pedido com chat e "Confirmar que recebi"; Minhas compras | ✅ |
 | 4 | 4.5 Print no chat (decisão 54) | ✅ |
 | 4 | 4.3 Painel da vendedora e da dona (um painel só) | ⏳ desenho aprovado em `prototipo/painel/` (decisões 56 a 63); o servidor está na 4.3a (pedidos e prazo) e na 4.3b (itens); faltam as telas |
-| 4 | 4.4 Aviso no Discord da Neru quando o pedido fica pago | ⏳ |
+| 4 | 4.4 Aviso no Discord da Neru quando o pedido fica pago | ✅ (falta a Café criar o webhook: `docs/DISCORD-NOTICE-SETUP.md`; o primeiro aviso de verdade sai com o Pix da 3.4) |
 | 5 | 5.1 Avaliações: avaliar no pedido, estrelas na página do item | ⏳ |
 | 5 | 5.2 Textos editáveis: termos, reembolso, privacidade, rodapé, prazos | ⏳ parte pública feita (as três páginas e os links); falta o editor com pré-visualização, que vai com a 4.3 |
-| 6 | 6.1 Deploy no itodev (Cubeship): app, banco, armazenamento, segredos, health | ⏳ |
+| 6 | 6.1 Deploy no itodev (Cubeship): app, banco, armazenamento, segredos, health | 🟡 parcial: código dentro e tudo criado no Cubeship; falta o Cubeship ter acesso ao repositório (passo a passo do Gabriel em `docs/ITODEV.md`) e o primeiro deploy |
 | 6 | 6.2 E2E de ponta a ponta por papel no itodev e HANDOFF.md | ⏳ |
 | 6 | 6.3 Teste de carga: 500 pessoas ao mesmo tempo no itodev | ⏳ |
 
@@ -273,7 +273,7 @@ Os nomes que as outras fases usam são estes (em inglês, decisão 28); não mud
 - QR Code e copia e cola com "Copiar código";
 - contagem até `expiresAt` (15 minutos, decisão 33), com a página consultando o status a cada 4 s. ⚠️ O Mercado Pago só aceita vencimento de 30 minutos ou mais: a cobrança é criada com 30 e o pedido expira no site em 15. Decidir com o Gabriel se a expiração também cancela a cobrança no provedor;
 - `features/payments/server/index.ts` com `createPixCharge` e `fetchPayment`, e `features/payments/server/mercadopago.ts` como única implementação (portada da Checkpoint Geek). Nenhum outro arquivo fala com o Mercado Pago, fora a rota do webhook;
-- webhook `/api/webhooks/mercadopago` com assinatura conferida, que busca o pagamento pelo `fetchPayment` (nunca confia só no corpo) e chama `transitionOrder`;
+- webhook `/api/webhooks/mercadopago` com assinatura conferida, que busca o pagamento pelo `fetchPayment` (nunca confia só no corpo) e chama `payOrder` (4.4), que chama `transitionOrder` e avisa a Neru;
 - `/api/cron`, que chama a mesma expiração da rotina interna (feita na 3.3).
 - **Testes:** `webhook idempotente` e `pagamento tardio`.
 
@@ -342,12 +342,27 @@ Os nomes que as outras fases usam são estes (em inglês, decisão 28); não mud
   - `sendBy(paidAt, settings): Date` ("Enviar até") e `isLate(sendBy, now): boolean` ("atrasado");
   - **decidido:** só contam os minutos com a loja aberta. Pago às 14:02, enviar até 14:32; pago às 3:10 ou às 23:45, até 9:30; pago às 22:50, dez minutos hoje e vinte amanhã, até 9:20 (a decisão 31 não promete nada para a noite);
   - sem prancheta [proposta]: "Entrega em até 30 minutos, a qualquer hora.", só se a loja abrir às 0h e fechar às 24h.
+- **Feito na 4.3b** (só o servidor, sem telas), itens e kits: o que as telas chamam. As regras estão em `docs/ARCHITECTURE.md`, "Items and kits in the panel":
+  - ler, em `src/features/catalog/server/panel-items.ts`: `getPanelItems(user): Promise<PanelItem[]>` (a lista) · `getPanelItem(user, id): Promise<PanelItemPage>` (editar item ou kit; traz as peças, o preço separado e `inKits`) · `getItemFormOptions(user)` → `{ categories, sellers }` (`sellers` só para a dona) · `getPieceOptions(user, sellerId?)` (o "Trocar" das peças; ao editar um kit, passe o `sellerId` dele);
+  - contar, filtrar e buscar enquanto a pessoa digita, em `domain/panel-items.ts` (a lista toda já está na página): `itemState(item)` (`onSale`, `low`, `soldOut`, `hidden`) · `countItems(items)` · `filterItems(items, { state, search })`;
+  - gravar, em `server/panel-actions.ts` (ações do servidor; os nomes dos campos estão no comentário de cada uma): `submitItem(anterior, formData)` e `submitKit(anterior, formData)` → `{ saved: { id, slug } }` ou `{ errors, alert }` · `updatePrice(id, digitado)`, `updateStock(id, visto, digitado)` → `{ before, after }` ou `{ error }` · `updateShown(id, naLoja)` → `{ before, after }`;
+  - "Desfazer": `updatePrice(id, brlInput(before))`, `updateStock(id, after, String(before))`, `updateShown(id, before)`. Use o `before` da resposta, não o número que estava na tela: pode ter havido uma venda no meio;
+  - foto: `POST /api/items/photos` com o arquivo no corpo → 201 `{ key, thumb, full }` (401, 403, 413 acima de 12 MB, 415 não é JPEG, PNG nem WebP, 422 não abre, 429 muitas). A `key` vai no campo `foto` do formulário; vazia, fica a que já tinha;
+  - preço digitado: `parseBRL("6,00")` e `brlInput(600)` em `src/lib/money.ts`; os limites de cada campo em `domain/item-form.ts`;
+  - desligue o botão enquanto salva: dois envios de um item novo são dois itens;
+  - sem desenho [proposta]: kit de 2 ou 3 peças, uma por lugar; preço até R$ 10.000,00 e estoque até 99.999; estoque 0 vale como "não tenho mais nenhum", mesmo que um pedido vencido tenha devolvido unidades; "acabando" a partir de 5, como na loja; o card só risca o preço separado do kit quando ele é maior; a dona escolhe quem vende o item novo; e todas as frases de erro de `domain/item-form.ts`, "Escolha quem vende este item.", "Essa foto não está mais guardada. Escolha de novo." e "Confira 2 campos antes de salvar.";
+  - fica para depois: se o preço muda com alguém no checkout, o pedido sai com o preço novo, que a pessoa vê na tela do Pix antes de pagar. Avisar antes, no próprio checkout, entra com a 3.4.
 
 **4.4 Aviso no Discord** (decisão 24):
 - quando o pedido vai para `paid`, `notifySeller` manda uma mensagem no canal da Neru pelo webhook `DISCORD_WEBHOOK_PEDIDOS`, com o número do pedido, o item, a quantidade e o link do painel. O texto é [proposta];
 - sem o segredo configurado, não envia e não dá erro;
 - uma falha do Discord nunca desfaz nem atrasa o "Pix aprovado".
 - **Teste:** com o Discord fora do ar, o pedido fica `paid` do mesmo jeito.
+- **Feito na 4.4**, o que a 3.4 e a 4.3 precisam saber:
+  - só `payOrder()` (`features/orders/server/pay.ts`) leva um pedido a `paid`, e é ela que avisa, depois do commit e uma vez só. O webhook do Mercado Pago chama `payOrder`; o pagamento tardio (`expired` → `paid`) entra no mesmo arquivo;
+  - `paid_out_of_stock` não avisa a Neru: quem resolve é a dona;
+  - o link vai para `/pedido/<numero>` e é montado só em `features/notifications/domain/paid-notice.ts`: a 4.3 troca ali se o painel tiver endereço próprio;
+  - uma tentativa só: se o Discord falhar, fica uma linha no log e o aviso daquela venda não é repetido.
 
 ## Fase 5 · Avaliações e textos
 **Pronto quando:**
@@ -396,6 +411,18 @@ Os nomes que as outras fases usam são estes (em inglês, decisão 28); não mud
 - a rotina interna de expiração ligada;
 - o deploy pelo release-kit (Cubeship).
 - **Teste:** health e smoke de checkout no itodev.
+- **Feito (2026-12-02, `docs/ITODEV.md`):**
+  - no Cubeship: projeto `lojinha-do-cafezin`, ambiente `itodev`, banco `lojinha-itodev-db` (Postgres 17), armazenamento `storage` (RustFS com volume, porque o Cubeship não tem armazenamento gerenciado), app `web` montado do `Dockerfile`, domínio `lojinha-itodev.13-140-33-41.sslip.io` e health `/api/health`;
+  - o seed roda quando o servidor sobe (`SEED_ON_BOOT=1`), cria o bucket e é recusado em produção. Rodar o seed de novo = fazer o deploy de novo;
+  - ⚠️ cada restart re-semeia: estoque, preços e configurações do itodev voltam aos do seed. A 6.2 precisa contar com isso (ou desligar `SEED_ON_BOOT`).
+- **Falta na 6.1:**
+  - o passo a passo do Gabriel em `docs/ITODEV.md` (acesso de leitura do Cubeship ao repositório privado, `BETTER_AUTH_SECRET` e `DEMO_PASSWORD` no app `web`), o primeiro deploy e os prints de `.screenshots/6.1/`;
+  - conferir no itodev que a rotina interna de expiração (3.3) roda, e o smoke de checkout;
+  - o deploy pelo release-kit, com o sim do Gabriel (chave de API do Cubeship, variáveis e segredo do repositório):
+    1. `install.sh --deploy` do release-kit neste repositório;
+    2. variável `DEPLOY_URL` = endereço do Cubeship;
+    3. variável `DEPLOY_TEST_APPS` = `lojinha-do-cafezin/itodev/web`;
+    4. segredo `DEPLOY_TOKEN` = uma chave de API do Cubeship só para deploy.
 
 **6.2 E2E e entrega:**
 - Playwright contra o itodev: comprador (entrar, comprar, Pix de teste, chat, confirmar, avaliar), vendedora (painel, enviado) e dona (configuração muda o rodapé);

@@ -1,0 +1,61 @@
+// The server side of the panel's items (task 4.3) on the production build, before it has screens: a photo
+// over the 10 MB that Next.js keeps of a body when a proxy runs, and the shop showing a change at once.
+import { expect, test } from '@playwright/test'
+import pg from 'pg'
+import sharp from 'sharp'
+
+const site = 'http://127.0.0.1:3101'
+test.use({ baseURL: site })
+test.beforeEach(({}, testInfo) => {
+  test.skip(testInfo.project.name !== 'desktop', 'No screen to check at another width')
+})
+
+const adminBase = (process.env.DATABASE_URL_ADMIN ?? 'postgres://lojinha:lojinha@127.0.0.1:5435')
+  .trim()
+  .replace(/\/+$/, '')
+
+test('the seller sends a photo of 11 MB, and the shop serves it', async ({ page }) => {
+  await page.goto('/entrar')
+  await page.getByLabel('E-mail').fill('neru@lojinha.test')
+  await page.getByLabel('Senha').fill('cafezin-e2e')
+  await page.getByRole('button', { name: 'Entrar com a conta de teste' }).click()
+  await expect(page).toHaveURL('/')
+
+  // Noise does not compress, so the file is as large as a photo straight from a camera.
+  const noise = { type: 'gaussian', mean: 128, sigma: 60 } as const
+  const photo = await sharp({
+    create: { width: 2000, height: 2000, channels: 3, background: '#000', noise },
+  })
+    .png()
+    .toBuffer()
+  expect(photo.byteLength).toBeGreaterThan(10.5 * 1024 * 1024)
+  expect(photo.byteLength).toBeLessThan(12 * 1024 * 1024)
+  const send = (headers: Record<string, string>) =>
+    page.request.post('/api/items/photos', { data: photo, headers })
+  const sent = await send({ 'sec-fetch-site': 'same-origin' })
+  expect(sent.status()).toBe(201)
+  const { thumb } = await sent.json()
+  const served = await page.request.get(thumb)
+  expect(served.headers()['content-type']).toBe('image/webp')
+
+  expect((await send({ 'sec-fetch-site': 'cross-site' })).status()).toBe(403)
+  await page.context().clearCookies()
+  expect((await send({ 'sec-fetch-site': 'same-origin' })).status()).toBe(401)
+})
+
+test('the shop shows a changed price at the next visit', async ({ page }) => {
+  const db = new pg.Client({ connectionString: `${adminBase}/lojinha_e2e` })
+  await db.connect()
+  const setPrice = (cents: number) =>
+    db.query("UPDATE items SET price_cents = $1 WHERE slug = 'e2e-esgotado'", [cents])
+  try {
+    await page.goto('/item/e2e-esgotado')
+    await expect(page.getByRole('main')).toContainText('1,00')
+    await setPrice(4321)
+    await page.reload()
+    await expect(page.getByRole('main')).toContainText('43,21')
+  } finally {
+    await setPrice(100)
+    await db.end()
+  }
+})

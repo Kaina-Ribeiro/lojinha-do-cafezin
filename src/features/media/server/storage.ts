@@ -9,7 +9,9 @@ import {
   DeleteObjectCommand,
   GetObjectCommand,
   HeadBucketCommand,
+  HeadObjectCommand,
   NoSuchKey,
+  NotFound,
   PutBucketPolicyCommand,
   PutObjectCommand,
   S3Client,
@@ -79,12 +81,23 @@ export async function getObject(key: string): Promise<StoredObject | null> {
   }
 }
 
+/** `true` when there is an object under `key`. */
+export async function objectExists(key: string): Promise<boolean> {
+  try {
+    await client.send(new HeadObjectCommand({ Bucket: env.storage.bucket, Key: key }))
+    return true
+  } catch (error) {
+    if (error instanceof NotFound) return false
+    throw error
+  }
+}
+
 /**
  * Creates the bucket when missing and lets anyone read (never list or write) the item images, and
  * nothing else: the photos of the order chat are in the same bucket. Since task 1.5 the browser loads
  * images through the site's own route (/imagens/...), so the public read is no longer needed; it stays
- * until S3_PUBLIC_URL is retired. For local development and tests
- * (`pnpm db:up`, the integration tests); itodev and production buckets are set up on Cubeship.
+ * until S3_PUBLIC_URL is retired. Called by `pnpm db:up`, the integration tests and the demo seed
+ * (through ensureImageBucket in ./images.ts), which is how the itodev bucket is made.
  */
 export async function ensureBucket(): Promise<void> {
   const Bucket = env.storage.bucket

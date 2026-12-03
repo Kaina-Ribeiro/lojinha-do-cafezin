@@ -21,8 +21,16 @@ export type Env = {
   databaseUrl: string
   /** Apply pending migrations when the server starts (the Docker image sets it). */
   runMigrationsOnBoot: boolean
+  /** Write the demo seed when the server starts (`SEED_ON_BOOT=1`, itodev); refused in production. */
+  seedOnBoot: boolean
   /** S3-compatible object storage for item images (features/media/server only). */
   storage: StorageEnv
+  /**
+   * Address of the Discord webhook that tells the seller about a paid order
+   * (`DISCORD_WEBHOOK_PEDIDOS`, docs/DISCORD-NOTICE-SETUP.md); null sends nothing. A secret: whoever has it
+   * can write in that channel. Never log it.
+   */
+  orderWebhookUrl: string | null
   /** Login: session secret, Discord, Google and the demo password (features/auth, demo seed). */
   auth: AuthEnv
 }
@@ -59,7 +67,8 @@ export type StorageEnv = {
   secretAccessKey: string
   /**
    * Public base URL of the bucket, no trailing slash. Unused since task 1.5 (images go through the
-   * site's /imagens route); kept until it is retired from every environment.
+   * site's /imagens route), so it is optional everywhere and itodev does not set it; the field
+   * stays until local and the tests stop reading it.
    */
   publicUrl: string
   /** Address the bucket as `<endpoint>/<bucket>` instead of `<bucket>.<endpoint>`. */
@@ -91,7 +100,6 @@ const remoteStorageNames = [
   'S3_BUCKET',
   'S3_ACCESS_KEY_ID',
   'S3_SECRET_ACCESS_KEY',
-  'S3_PUBLIC_URL',
 ] as const
 
 /** A `0`/`1` switch; unset means off. */
@@ -99,6 +107,10 @@ const flag = z
   .enum(['0', '1'], { error: 'must be 0 or 1' })
   .default('0')
   .transform((value) => value === '1')
+
+/** What Discord gives in "Copy Webhook URL". */
+const discordWebhook =
+  /^https:[/][/](?:[a-z]+[.])?discord(?:app)?[.]com[/]api[/]webhooks[/][0-9]+[/][a-zA-Z0-9_-]+$/
 
 /** An optional http(s) URL with its trailing slashes removed. */
 const optionalUrl = z
@@ -125,6 +137,7 @@ const schema = z
       .default('http://localhost:3000')
       .transform((url) => url.replace(/\/+$/, '')),
     RUN_MIGRATIONS_ON_BOOT: flag,
+    SEED_ON_BOOT: flag,
     S3_ENDPOINT: optionalUrl,
     S3_REGION: z.string().default('us-east-1'),
     S3_BUCKET: z
@@ -144,6 +157,7 @@ const schema = z
     DISCORD_CLIENT_SECRET: z.string().optional(),
     GOOGLE_CLIENT_ID: z.string().optional(),
     GOOGLE_CLIENT_SECRET: z.string().optional(),
+    DISCORD_WEBHOOK_PEDIDOS: optionalUrl,
     DEMO_PASSWORD: z.string().min(8, 'must have at least 8 characters').optional(),
   })
   .superRefine((value, ctx) => {
@@ -152,6 +166,13 @@ const schema = z
         code: 'custom',
         path: ['DEMO_MODE'],
         message: 'DEMO_MODE=1 is not allowed when APP_ENV=production',
+      })
+    }
+    if (value.APP_ENV === 'production' && value.SEED_ON_BOOT) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['SEED_ON_BOOT'],
+        message: 'SEED_ON_BOOT=1 is not allowed when APP_ENV=production',
       })
     }
     if (value.APP_ENV !== 'local' && !value.NEXT_PUBLIC_SITE_URL.startsWith('https://')) {
@@ -180,6 +201,16 @@ const schema = z
           message: `must use https when APP_ENV=${value.APP_ENV}`,
         })
       }
+    }
+    // In local it may also be a server of the developer's own. Anywhere else, a wrong paste (such as the
+    // address of the channel) would only show in the first sale.
+    const webhook = value.DISCORD_WEBHOOK_PEDIDOS
+    if (value.APP_ENV !== 'local' && webhook && !discordWebhook.test(webhook)) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['DISCORD_WEBHOOK_PEDIDOS'],
+        message: 'must be the address of a Discord webhook',
+      })
     }
     if (value.APP_ENV !== 'local' && !value.BETTER_AUTH_SECRET) {
       ctx.addIssue({
@@ -256,6 +287,7 @@ export function parseEnv(source: Record<string, string | undefined>): Env {
     siteUrl: value.NEXT_PUBLIC_SITE_URL,
     databaseUrl: value.DATABASE_URL,
     runMigrationsOnBoot: value.RUN_MIGRATIONS_ON_BOOT,
+    seedOnBoot: value.SEED_ON_BOOT,
     storage: {
       endpoint,
       region: value.S3_REGION,
@@ -265,6 +297,7 @@ export function parseEnv(source: Record<string, string | undefined>): Env {
       publicUrl: value.S3_PUBLIC_URL ?? `${endpoint}/${bucket}`,
       forcePathStyle: value.S3_FORCE_PATH_STYLE,
     },
+    orderWebhookUrl: value.DISCORD_WEBHOOK_PEDIDOS ?? null,
     auth: {
       secret: value.BETTER_AUTH_SECRET ?? localAuthSecret,
       discord: providerKeys(value.DISCORD_CLIENT_ID, value.DISCORD_CLIENT_SECRET),

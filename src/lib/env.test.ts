@@ -19,7 +19,6 @@ const storage = {
   S3_BUCKET: 'images',
   S3_ACCESS_KEY_ID: 'key',
   S3_SECRET_ACCESS_KEY: 'secret',
-  S3_PUBLIC_URL: 'https://images.example.test',
 }
 
 describe('parseEnv', () => {
@@ -30,6 +29,7 @@ describe('parseEnv', () => {
       siteUrl: 'http://localhost:3000',
       databaseUrl: ok.DATABASE_URL,
       runMigrationsOnBoot: false,
+      seedOnBoot: false,
       storage: {
         endpoint: 'http://127.0.0.1:9435',
         region: 'us-east-1',
@@ -45,6 +45,7 @@ describe('parseEnv', () => {
         google: null,
         demoPassword: null,
       },
+      orderWebhookUrl: null,
     })
   })
 
@@ -93,6 +94,31 @@ describe('parseEnv', () => {
       NEXT_PUBLIC_SITE_URL: 'https://x.com',
     })
     expect(env.demoMode).toBe(true)
+  })
+
+  it('turns SEED_ON_BOOT on outside production', () => {
+    expect(parseEnv({ ...ok, SEED_ON_BOOT: '1' }).seedOnBoot).toBe(true)
+    const itodev = {
+      ...ok,
+      ...storage,
+      ...login,
+      APP_ENV: 'itodev',
+      NEXT_PUBLIC_SITE_URL: 'https://x.com',
+    }
+    expect(parseEnv({ ...itodev, SEED_ON_BOOT: '1' }).seedOnBoot).toBe(true)
+    expect(() => parseEnv({ ...ok, SEED_ON_BOOT: 'yes' })).toThrow(/SEED_ON_BOOT/)
+  })
+
+  it('refuses SEED_ON_BOOT=1 in production: demo data never reaches real customers', () => {
+    expect(() =>
+      parseEnv({
+        ...ok,
+        ...storage,
+        APP_ENV: 'production',
+        SEED_ON_BOOT: '1',
+        NEXT_PUBLIC_SITE_URL: 'https://x.com',
+      }),
+    ).toThrow('SEED_ON_BOOT=1 is not allowed when APP_ENV=production')
   })
 
   it('requires an https site URL outside local', () => {
@@ -144,6 +170,17 @@ describe('parseEnv', () => {
     for (const name of Object.keys(storage)) {
       expect(message).toContain(`${name}: is required when APP_ENV=production`)
     }
+  })
+
+  it('does not require S3_PUBLIC_URL outside local: pages load images from this site', () => {
+    const env = parseEnv({
+      ...ok,
+      ...storage,
+      ...login,
+      APP_ENV: 'itodev',
+      NEXT_PUBLIC_SITE_URL: 'https://x.com',
+    })
+    expect(env.storage.publicUrl).toBe('https://s3.example.test/images')
   })
 
   it('accepts the storage of a remote stage and drops trailing slashes', () => {
@@ -244,5 +281,49 @@ describe('parseEnv: login', () => {
     expect(() => parseEnv({ ...ok, DEMO_PASSWORD: '1234' })).toThrow(
       '- DEMO_PASSWORD: must have at least 8 characters',
     )
+  })
+})
+
+describe('parseEnv: the notice of a paid order', () => {
+  const itodev = {
+    ...ok,
+    ...storage,
+    ...login,
+    APP_ENV: 'itodev',
+    NEXT_PUBLIC_SITE_URL: 'https://x.com',
+  }
+  const webhook = 'https://discord.com/api/webhooks/123/the-token_1'
+
+  it('is optional on every stage', () => {
+    for (const APP_ENV of ['local', 'itodev', 'production']) {
+      expect(parseEnv({ ...itodev, APP_ENV }).orderWebhookUrl).toBeNull()
+    }
+  })
+
+  it('outside local is only the address of a Discord webhook', () => {
+    const read = (value: string) => parseEnv({ ...itodev, DISCORD_WEBHOOK_PEDIDOS: value })
+    expect(read(webhook).orderWebhookUrl).toBe(webhook)
+    for (const wrong of [
+      'https://discord.com/channels/123/456',
+      'https://discord.com.evil.example/api/webhooks/123/the-token_1',
+      'http://discord.com/api/webhooks/123/the-token_1',
+    ]) {
+      expect(() => read(wrong)).toThrow(
+        '- DISCORD_WEBHOOK_PEDIDOS: must be the address of a Discord webhook',
+      )
+    }
+  })
+
+  it('never puts the secret in the error', () => {
+    for (const APP_ENV of ['local', 'itodev']) {
+      let message = ''
+      try {
+        parseEnv({ ...itodev, APP_ENV, DISCORD_WEBHOOK_PEDIDOS: 'ftp://x/the-token_1' })
+      } catch (error) {
+        message = (error as Error).message
+      }
+      expect(message).toContain('DISCORD_WEBHOOK_PEDIDOS')
+      expect(message).not.toContain('the-token_1')
+    }
   })
 })

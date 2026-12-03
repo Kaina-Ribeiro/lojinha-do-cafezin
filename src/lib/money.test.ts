@@ -1,6 +1,6 @@
 // Unit tests for formatBRL: prices are stored as whole cents and printed the Brazilian way.
 import { describe, expect, it } from 'vitest'
-import { brlParts, formatBRL } from './money'
+import { brlInput, brlParts, formatBRL, parseBRL } from './money'
 
 describe('formatBRL', () => {
   const nbsp = ' ' // Intl puts a non-breaking space after "R$": the price never wraps
@@ -31,4 +31,34 @@ describe('brlParts', () => {
   })
 
   it('rejects what formatBRL rejects', () => expect(() => brlParts(-1)).toThrow(RangeError))
+})
+
+describe('parseBRL, what a person types in a price field', () => {
+  it.each([
+    ['6,00', 600],
+    ['6', 600],
+    ['6,5', 650],
+    [' R$ 6,00 ', 600],
+    ['0,04', 4],
+    ['1.234,56', 123456],
+    ['1234,56', 123456],
+    ['1.000', 100000],
+    // A phone keyboard may only have the dot.
+    ['6.00', 600],
+    ['6.5', 650],
+  ])('%s is %i cents', (typed, cents) => expect(parseBRL(typed)).toBe(cents))
+
+  it.each(['', ' ', 'abc', '-6', '6,001', '6,', ',50', '1.23,00', '1,2,3', '6 00', '9'.repeat(17)])(
+    '%j is not a price',
+    (typed) => expect(parseBRL(typed)).toBeNull(),
+  )
+})
+
+it.each([
+  [600, '6,00'],
+  [4, '0,04'],
+  [123456, '1.234,56'],
+])('brlInput fills a price field: %i cents is %s, which parseBRL reads back', (cents, text) => {
+  expect(brlInput(cents)).toBe(text)
+  expect(parseBRL(text)).toBe(cents)
 })
