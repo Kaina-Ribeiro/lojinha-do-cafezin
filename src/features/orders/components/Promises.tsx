@@ -20,7 +20,7 @@ export function Promises({ chat = false }: { chat?: boolean }) {
       {chat ? (
         <li>
           <LineIcon name="clock" size={18} />
-          Avise em até 24 h pelo chat do pedido
+          Avise em até 24&nbsp;h pelo chat do pedido
         </li>
       ) : null}
     </ul>

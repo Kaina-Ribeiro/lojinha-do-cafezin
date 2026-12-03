@@ -3,7 +3,7 @@
 // "no sideways scroll" does not see it: here the boxes themselves are measured.
 import { expect, test, type Page } from '@playwright/test'
 
-const WIDTHS = [320, 390, 431, 600, 700, 768, 900, 1000, 1024, 1100, 1199, 1280, 1920]
+const WIDTHS = [320, 390, 431, 600, 700, 768, 820, 900, 1000, 1024, 1100, 1199, 1280, 1920]
 
 // The demo mode fills the cards (rating, sales), their widest state.
 test.use({ baseURL: 'http://127.0.0.1:3101', contextOptions: { reducedMotion: 'reduce' } })
@@ -61,6 +61,25 @@ for (const [path, grid] of [
         }),
       )
       expect(broken, `${width} px`).toEqual([])
+    })
+  })
+
+for (const path of ['/', '/itens', '/kit/kit-bakufu-feminino-completo'])
+  test(`nothing lies over a link or a button of ${path}`, async ({ page }) => {
+    await atEachWidth(page, path, async (width) => {
+      const covered = await page.locator('main :is(a, button):visible').evaluateAll((controls) =>
+        controls
+          .filter((control) => {
+            // The buying bar of a phone is fixed over the page on purpose.
+            if (control.closest('.it-bar')) return false
+            control.scrollIntoView({ block: 'center', inline: 'center', behavior: 'instant' })
+            const box = control.getClientRects()[0]!
+            const at = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2)
+            return !control.contains(at)
+          })
+          .map((control) => control.textContent),
+      )
+      expect(covered, `${width} px`).toEqual([])
     })
   })
 

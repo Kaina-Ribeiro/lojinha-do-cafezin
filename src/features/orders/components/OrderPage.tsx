@@ -139,7 +139,7 @@ export function OrderPage({
                 <LineIcon name="clock" size={22} />
               </span>
               <div>
-                <strong>Avise em até 24 h</strong>
+                <strong>Avise em até 24&nbsp;h</strong>
                 <p>Se algo der errado, avise pelo chat do pedido.</p>
               </div>
               <Promises />
