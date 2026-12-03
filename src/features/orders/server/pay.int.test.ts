@@ -1,30 +1,35 @@
-// Integration tests of the payment of an order against the real Postgres: the seller is told once, only
-// when the order became paid and after everybody can see it, and a Discord that fails changes nothing.
+// Integration tests of what the seller is told on Discord, against the real Postgres: once when the order
+// became paid, and once more for each nick corrected after that (fixNick). Always after everybody can see
+// the change, and a Discord that fails changes nothing.
 import { createServer, type Server } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { eq } from 'drizzle-orm'
-import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { db } from '@/db/client'
 import { orders } from '@/db/schema'
+import type { User } from '@/features/auth/domain/account'
 import { env } from '@/lib/env'
 import { createCatalogBase, createItem, resetCatalog } from '@/test/catalog'
 import { createBuyer, createOrder } from '@/test/orders'
 import { race, whileLocked } from '@/test/race'
 import type { OrderStatus } from '../domain/order-status'
+import { fixNick } from './manage'
 import { payOrder } from './pay'
 
 let discord: Server
-/** What the fake Discord received, with the state the order had for everybody else at that moment. */
-let notices: { body: string; status: OrderStatus }[]
+/** What the fake Discord received, with the state and nick the order had for everybody else at that moment. */
+let notices: { body: string; status: OrderStatus; nick: string }[]
 let answers: boolean
 let id: number
+let number: number
 
-const statusOf = async () => (await db.select().from(orders).where(eq(orders.id, id)))[0]!.status
+const savedOrder = async () => (await db.select().from(orders).where(eq(orders.id, id)))[0]!
+const statusOf = async () => (await savedOrder()).status
 
 async function newOrder(status: OrderStatus) {
   const buyer = await createBuyer()
   const item = await createItem(await createCatalogBase(), { name: 'Espada do Trovão' })
-  ;({ id } = await createOrder(buyer.id, item, { status, quantity: 2, nick: 'Rafa_DD' }))
+  ;({ id, number } = await createOrder(buyer.id, item, { status, quantity: 2, nick: 'Rafa_DD' }))
   return buyer
 }
 
@@ -36,7 +41,8 @@ beforeEach(async () => {
   discord = createServer(async (request, response) => {
     let body = ''
     for await (const chunk of request) body += chunk
-    notices.push({ body, status: await statusOf() })
+    const { status, nick } = await savedOrder()
+    notices.push({ body, status, nick })
     if (answers) response.writeHead(204).end()
   })
   await new Promise<void>((resolve) => discord.listen(0, '127.0.0.1', resolve))
@@ -120,4 +126,84 @@ it('does not wait for a Discord that never answers', async () => {
   expect(console.error).not.toHaveBeenCalled()
   discord.closeAllConnections()
   await expect.poll(() => vi.mocked(console.error).mock.calls, { timeout: 10_000 }).toHaveLength(1)
+})
+
+describe('a nick corrected after the payment', () => {
+  const correct = async (nick: string) =>
+    fixNick({ ...(await createBuyer()), role: 'owner' } as User, number, nick)
+  /** Time for a notice that should not exist to arrive. */
+  const wait = () => new Promise((resolve) => setTimeout(resolve, 300))
+
+  it('tells the seller the new one, when it is already there for everybody', async () => {
+    await newOrder('paid')
+    expect(await correct('Rafa2')).toBe('done')
+    await expect.poll(() => notices, { timeout: 10_000 }).toHaveLength(1)
+    expect(notices[0]!.nick).toBe('Rafa2')
+    const notice = JSON.parse(notices[0]!.body)
+    expect(notice.content).toBe(`✏️ Nick corrigido no pedido ${number}: agora é Rafa2`)
+    expect(notice.embeds[0].description).toContain('dizia Rafa\\_DD.')
+  })
+
+  it('tells once when the same correction arrives several times at once', async () => {
+    await newOrder('paid')
+    const results = await race(
+      'orders',
+      [id],
+      Array(3).fill(() => correct('Rafa2')),
+    )
+    expect(results).toEqual(['done', 'done', 'done'])
+    await expect.poll(() => notices, { timeout: 10_000 }).toHaveLength(1)
+    await wait()
+    expect(notices).toHaveLength(1)
+  })
+
+  it('tells nothing when the nick is the same', async () => {
+    await newOrder('paid')
+    expect(await correct('Rafa_DD')).toBe('done')
+    await wait()
+    expect(notices).toEqual([])
+  })
+
+  it('tells nothing before the payment: the first notice will have the right one', async () => {
+    await newOrder('awaiting_payment')
+    expect(await correct('Rafa2')).toBe('done')
+    await wait()
+    expect(notices).toEqual([])
+  })
+
+  it('changes and tells nothing once the order was sent', async () => {
+    await newOrder('shipped')
+    expect(await correct('Rafa2')).toBe('refused')
+    expect((await savedOrder()).nick).toBe('Rafa_DD')
+    await wait()
+    expect(notices).toEqual([])
+  })
+
+  it('is corrected all the same without the webhook', async () => {
+    await newOrder('paid')
+    env.orderWebhookUrl = null
+    expect(await correct('Rafa2')).toBe('done')
+    expect((await savedOrder()).nick).toBe('Rafa2')
+    await wait()
+    expect(console.error).not.toHaveBeenCalled()
+  })
+
+  it('is corrected all the same with Discord down', async () => {
+    await newOrder('paid')
+    discord.closeAllConnections()
+    await new Promise((resolve) => discord.close(resolve))
+    expect(await correct('Rafa2')).toBe('done')
+    expect((await savedOrder()).nick).toBe('Rafa2')
+    await expect
+      .poll(() => vi.mocked(console.error).mock.calls, { timeout: 10_000 })
+      .toHaveLength(1)
+  })
+
+  it('does not wait for a Discord that never answers', async () => {
+    await newOrder('paid')
+    answers = false
+    expect(await correct('Rafa2')).toBe('done')
+    await expect.poll(() => notices, { timeout: 10_000 }).toHaveLength(1)
+    expect(console.error).not.toHaveBeenCalled()
+  })
 })

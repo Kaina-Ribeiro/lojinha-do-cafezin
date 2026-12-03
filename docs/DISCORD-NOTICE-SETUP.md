@@ -20,6 +20,15 @@ Abrir o pedido 1187
 
 "Abrir o pedido 1187" leva para o pedido no site, e a imagem do item aparece do lado. O e-mail de quem comprou nunca vai na mensagem, e ninguém é marcado (`@`).
 
+Se a Café corrigir o nick de um pedido pago e ainda não enviado, chega um segundo aviso:
+
+```text
+✏️ Nick corrigido no pedido 1187: agora é Rafa_DD2
+
+Envie para o nick Rafa_DD2. O aviso anterior dizia Rafa_DD.
+Abrir o pedido 1187
+```
+
 ## Passo 1 · Criar o canal (Café, no computador)
 
 1. No servidor do Discord, crie um canal de texto só para isso. Sugestão de nome: `pedidos-do-site`.
@@ -67,7 +76,7 @@ Para o itodev e para o seu computador, use um webhook de um canal **seu** de tes
 | ----------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
 | O site não sobe e o log diz "must be the address of a Discord webhook"  | O texto colado não é o endereço do webhook (por exemplo, é o link do canal)                      |
 | O log diz "the seller was not told about order …: Discord answered 404" | O webhook foi apagado no Discord: crie outro e troque a variável                                 |
-| O log diz "… TimeoutError" ou "… TypeError"                             | O Discord não respondeu. O pedido está pago do mesmo jeito; o aviso daquela venda não é repetido |
+| O log diz "… TimeoutError" ou "… TypeError"                             | O Discord não respondeu. O pedido está certo no site do mesmo jeito; aquele aviso não é repetido |
 | O endereço vazou                                                        | No Discord, apague o webhook e crie outro. O antigo para de funcionar na hora                    |
 
 ## O que foi conferido
