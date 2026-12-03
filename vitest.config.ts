@@ -32,7 +32,7 @@ export default defineConfig({
         test: {
           name: 'integration',
           include: ['src/**/*.int.test.ts'],
-          // Recreates `lojinha_test`, migrates it and sets DATABASE_URL (see the file).
+          // Recreates this checkout's test database, migrates it and sets DATABASE_URL (see the file).
           globalSetup: ['src/test/integration-setup.ts'],
           // Files share one database: run them one after another.
           fileParallelism: false,

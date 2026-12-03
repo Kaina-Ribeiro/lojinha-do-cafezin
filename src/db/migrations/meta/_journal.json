@@ -64,6 +64,27 @@
       "when": 1796277466870,
       "tag": "0008_yielding_slipstream",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1796285938345,
+      "tag": "0009_greedy_iron_patriot",
+      "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1796285941766,
+      "tag": "0010_misty_multiple_man",
+      "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1796287764939,
+      "tag": "0011_handy_thunderbolt",
+      "breakpoints": true
     }
   ]
 }

@@ -70,11 +70,12 @@ export const getHomeRanking = cache(async (gameServerId: number): Promise<HomeRa
     asc(items.rankingPosition),
     asc(items.id),
   ])
-  const entries = rows.map((row) => {
+  const entries = rows.map((row, index) => {
     const { week } = itemNumbers(row.card.slug)
     return {
       ...row.card,
-      position: row.rankingPosition!,
+      // A pick that is not on sale now leaves no empty place.
+      position: index + 1,
       weeklySales: week?.sales ?? null,
       movement: week?.movement ?? null,
     }

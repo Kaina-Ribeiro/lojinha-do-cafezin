@@ -1,5 +1,6 @@
 // The item and kit forms of the panel (pure): what they ask for, the words of each error and what is
 // stored. The screen may run these rules while the person types; the server runs them on what arrives.
+import { fieldReader, oneLine, wholeNumber, type Read } from '@/lib/form-fields'
 import { formatBRL, parseBRL } from '@/lib/money'
 import type { Attribute, PieceRole, Quality } from './card'
 
@@ -81,15 +82,6 @@ export const UNKNOWN_CATEGORY = 'Escolha a categoria.'
 const UNKNOWN_PRICE = 'Escreva um preço, como 6,00.'
 const UNKNOWN_STOCK = 'Escreva quantas unidades você tem, como 10.'
 
-type Read<Value> = { value: Value } | { error: string }
-
-/** One line of text: no control characters, single spaces. */
-const line = (text: string) => text.replace(/[\p{Cc}\s]+/gu, ' ').trim()
-
-/** A whole number from 0 up, also as "1.000", or null. */
-const whole = (text: string) =>
-  /^(\d{1,9}|\d{1,3}(\.\d{3})+)$/.test(text.trim()) ? Number(text.replaceAll('.', '')) : null
-
 /** The id of an item, or 0, which no item has. Nine digits always fit the column. */
 const itemId = (text: string) => (/^\d{1,9}$/.test(text) ? Number(text) : 0)
 
@@ -105,14 +97,14 @@ export function parsePrice(typed: string): Read<number> {
 
 /** The units of an item; 0 is sold out. */
 export function parseStock(typed: string): Read<number> {
-  const units = whole(typed)
+  const units = wholeNumber(typed)
   if (units === null) return { error: UNKNOWN_STOCK }
   if (units > MAX_STOCK) return { error: 'O estoque vai até 99.999.' }
   return { value: units }
 }
 
 function parseName(typed: string, what: 'item' | 'kit'): Read<string> {
-  const name = line(typed)
+  const name = oneLine(typed)
   // The address is made of its letters and numbers.
   if (itemSlug(name) === '') return { error: `Escreva o nome do ${what}.` }
   if (name.length > MAX_NAME_LENGTH) return { error: `O nome vai até ${MAX_NAME_LENGTH} letras.` }
@@ -124,13 +116,13 @@ const parseQuality = (typed: string): Read<Quality> =>
 
 function parseLevel(typed: string): Read<number | null> {
   if (typed.trim() === '') return { value: null }
-  const level = whole(typed)
+  const level = wholeNumber(typed)
   if (!level || level > MAX_LEVEL) return { error: `O nível é um número de 1 a ${MAX_LEVEL}.` }
   return { value: level }
 }
 
 function parseSaleUnit(typed: string): Read<string | null> {
-  const unit = line(typed)
+  const unit = oneLine(typed)
   if (unit.length > MAX_SALE_UNIT_LENGTH)
     return { error: `Use até ${MAX_SALE_UNIT_LENGTH} letras.` }
   return { value: unit || null }
@@ -139,7 +131,7 @@ function parseSaleUnit(typed: string): Read<string | null> {
 /** The lines that were left empty are dropped. */
 function parseAttributes(typed: readonly Attribute[]): Read<Attribute[]> {
   const attributes = typed
-    .map(({ label, value }) => ({ label: line(label), value: line(value) }))
+    .map(({ label, value }) => ({ label: oneLine(label), value: oneLine(value) }))
     .filter(({ label, value }) => label || value)
   if (attributes.some(({ label, value }) => !label || !value)) {
     return { error: 'Preencha o nome e o valor de cada atributo, ou tire a linha.' }
@@ -170,21 +162,9 @@ function parsePieces(typed: KitForm['pieces']): Read<KitValues['pieces']> {
   return { value: pieces }
 }
 
-/** Reads the fields one by one and keeps the sentence of each one that could not be read. */
-function reader<Field extends string>() {
-  const errors: Partial<Record<Field, string>> = {}
-  const read = <Value>(field: Field, result: Read<Value>): Value => {
-    if ('value' in result) return result.value
-    errors[field] = result.error
-    // Never used: with an error, the form gives no values.
-    return undefined as Value
-  }
-  return { errors, read }
-}
-
 /** The item to store, or what is wrong with the form. */
 export function checkItemForm(form: ItemForm): { values: ItemValues } | { errors: ItemFormErrors } {
-  const { errors, read } = reader<keyof ItemForm>()
+  const { errors, read } = fieldReader<keyof ItemForm>()
   const values: ItemValues = {
     name: read('name', parseName(form.name, 'item')),
     category: form.category,
@@ -201,7 +181,7 @@ export function checkItemForm(form: ItemForm): { values: ItemValues } | { errors
 
 /** The kit to store, or what is wrong with the form. */
 export function checkKitForm(form: KitForm): { values: KitValues } | { errors: KitFormErrors } {
-  const { errors, read } = reader<keyof KitForm>()
+  const { errors, read } = fieldReader<keyof KitForm>()
   const values: KitValues = {
     name: read('name', parseName(form.name, 'kit')),
     quality: read('quality', parseQuality(form.quality)),

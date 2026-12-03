@@ -15,6 +15,7 @@ import {
   type ItemFormErrors,
   type KitFormErrors,
 } from '../domain/item-form'
+import { MAX_RANKING } from '../domain/panel-items'
 import {
   changePrice,
   changeStock,
@@ -24,6 +25,7 @@ import {
   type Change,
   type SavedItem,
 } from './edit-items'
+import { saveRanking } from './ranking'
 
 /** What a form shows after it was sent: the item is saved, or what is wrong with each field. */
 export type FormAnswer<Errors> = { saved: SavedItem } | { errors: Errors; alert: string }
@@ -144,4 +146,13 @@ export async function updateStock(
 export async function updateShown(id: number, shown: boolean): Promise<Change<boolean>> {
   const [item, active] = [itemId.parse(id), z.boolean().parse(shown)]
   return changed(showInStore(await getCurrentUser(), item, active))
+}
+
+/**
+ * The owner's best sellers, the whole list in its order, to add, remove or move an item. "Desfazer" sends
+ * the `before` of the answer.
+ */
+export async function updateRanking(ids: number[]): Promise<Change<number[]>> {
+  const list = z.array(itemId).max(MAX_RANKING).parse(ids)
+  return changed(saveRanking(await getCurrentUser(), list))
 }

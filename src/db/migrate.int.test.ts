@@ -4,10 +4,10 @@ import fs from 'node:fs'
 import path from 'node:path'
 import pg from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { adminUrl, databaseUrl } from '@/test/database'
+import { adminUrl, checkoutId, databaseUrl } from '@/test/database'
 import { runMigrations } from './migrate'
 
-const name = 'lojinha_migrate_test'
+const name = `lojinha_migrate_test_${checkoutId}`
 const url = databaseUrl(name)
 
 /** Runs one SQL statement on the maintenance database. */

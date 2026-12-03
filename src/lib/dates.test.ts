@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { dateText, dayText, hourOf, isSameDay, timeText } from './dates'
+import { dateText, dayStart, dayText, hourOf, isSameDay, timeText } from './dates'
 
 // 2026-12-04 02:30 UTC is still the 3rd, 23:30, in São Paulo.
 const lateEvening = '2026-12-04T02:30:00Z'
@@ -23,4 +23,10 @@ it('gives the hour of the day, from 0 to 23', () => {
   expect(hourOf('2026-12-03T03:59:59Z')).toBe(0)
   expect(hourOf('2026-12-03T12:00:00Z')).toBe(9)
   expect(hourOf(lateEvening)).toBe(23)
+})
+
+it('knows when the day began', () => {
+  expect(dayStart(lateEvening).toISOString()).toBe('2026-12-03T03:00:00.000Z')
+  expect(dayStart('2026-12-03T03:00:00Z').toISOString()).toBe('2026-12-03T03:00:00.000Z')
+  expect(dayStart('2026-12-03T02:59:59.999Z').toISOString()).toBe('2026-12-02T03:00:00.000Z')
 })

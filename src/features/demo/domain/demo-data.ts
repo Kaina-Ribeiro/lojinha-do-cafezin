@@ -499,15 +499,12 @@ export const demoOrderSteps = {
  * prototype's provisional ones; the version of the terms lets people buy in local and itodev.
  */
 export const demoSettings = {
-  deliveryTimeText:
-    'Entrega em até 30 minutos, das 9h às 23h. Fora desse horário, a partir das 9h.',
   minOrderCents: 500,
   pixExpiryMinutes: 15,
   autoConfirmDays: 3,
-  businessHours: 'todos os dias, das 9h às 23h',
+  deliveryMinutes: 30,
   opensAtHour: 9,
   closesAtHour: 23,
-  offHoursNotice: 'Respondemos a partir das 9h',
   whatsappUrl: null,
   discordUrl: null,
   legalName: '50.154.862 IGOR CARVALHO DE LIMA',

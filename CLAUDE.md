@@ -46,6 +46,11 @@ Rules for AI coding sessions in this repository. Details: [README.md](README.md)
   screens: `panel-actions.ts`). A stock edit is never a plain value: the screen also sends the stock it was
   showing, and `stockAfter()` puts the difference on the stock of now. An item's `slug` never changes, and
   an item is hidden, never deleted.
+- People: a role, `users.deactivatedAt` and the seller profile of an account change only through
+  `src/features/auth/server/people.ts`, which keeps at least one owner.
+- The `settings` row: `saveStore()` (`src/features/settings/server/edit-settings.ts`) writes the store's data and
+  `publishText()` (`src/features/legal/server/publish-text.ts`) the legal texts, with version and date. The
+  owner's best sellers (`items.rankingPosition`): only `saveRanking()` (`src/features/catalog/server/ranking.ts`).
 - Images: only through `saveImage` / `imageUrl` (`src/features/media/server/images.ts`).
   Pages load them from this site (`/imagens/<id>/<size>.webp`), never from a storage URL.
 - Photos of the order chat are private: only `sendPhoto()` (`src/features/orders/server/messages.ts`) stores one, and
@@ -56,6 +61,8 @@ Rules for AI coding sessions in this repository. Details: [README.md](README.md)
 - Styles: global CSS in `src/styles/` with the prototype's class names; `tokens.css` is generated
   by `pnpm tokens` from `prototipo/design-system/tokens.json` (never edit it by hand). Header,
   footer and theme button live in `src/features/shell/`; store values come from `getSettings()`.
+- Delivery time and hours: numbers in `settings` (`deliveryMinutes`, `opensAtHour`, `closesAtHour`). The
+  sentences, "send by" and "late" come only from `src/features/settings/domain/store-hours.ts`.
 - Legal pages: Markdown of `settings` (`termsText`, `refundText`, `privacyText`), drawn only through
   `parseLegalText()` (`src/features/legal/domain/legal-text.ts`), never as HTML. Paths and titles:
   `legalPages` (`domain/legal-pages.ts`).
@@ -90,4 +97,7 @@ Use only stable options (no `experimental.*`).
 ## Tests
 
 Test first. Unit `*.test.ts` and integration `*.int.test.ts` sit next to the file; integration
-tests use the real Postgres, never SQLite or a mock.
+tests use the real Postgres, never SQLite or a mock. A test that makes calls meet at a lock uses `race()` or
+`whileLocked()` (`src/test/race.ts`), never its own `pool.connect()`; tables are
+emptied with `emptyTables()` (`src/test/empty-tables.ts`), never `TRUNCATE`. `pnpm test` may run in two worktrees at
+once; `pnpm e2e` may not.
