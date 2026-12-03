@@ -1,0 +1,117 @@
+// Unit tests of the access rules: the edge of each rule. The matrix "Quem vê o quê" of dia 0, line
+// by line, is in ../server/access-matrix.test.ts.
+import { describe, expect, it } from 'vitest'
+import {
+  canEditItem,
+  canEditNick,
+  canMarkDelivered,
+  canMarkShipped,
+  canReviewOrder,
+  canSeeOrder,
+  isBuyerOfOrder,
+  isOwner,
+  isSellerOfItem,
+  isSellerOfOrder,
+} from './access'
+
+const buyer = { id: 'rafa', role: 'buyer' as const }
+const seller = { id: 'neru', role: 'seller' as const }
+const owner = { id: 'cafe', role: 'owner' as const }
+const order = { buyerId: 'rafa', sellerUserId: 'neru', status: 'paid' }
+
+describe('isOwner', () => {
+  it('is only about the role', () => {
+    expect([null, buyer, seller, owner].map(isOwner)).toEqual([false, false, false, true])
+  })
+})
+
+describe('isSellerOfItem and isSellerOfOrder', () => {
+  it('match the login account of the seller profile', () => {
+    expect(isSellerOfItem(seller, { sellerUserId: 'neru' })).toBe(true)
+    expect(isSellerOfItem(seller, { sellerUserId: 'another-seller' })).toBe(false)
+    expect(isSellerOfOrder(seller, order)).toBe(true)
+    expect(isSellerOfOrder(seller, { sellerUserId: 'another-seller' })).toBe(false)
+  })
+
+  it('refuse everyone when the seller profile has no account', () => {
+    for (const user of [null, buyer, seller, owner]) {
+      expect(isSellerOfItem(user, { sellerUserId: null })).toBe(false)
+      expect(isSellerOfOrder(user, { sellerUserId: null })).toBe(false)
+    }
+  })
+
+  it('refuse an account that lost the seller role but is still linked to the profile', () => {
+    expect(isSellerOfItem({ id: 'neru', role: 'buyer' }, { sellerUserId: 'neru' })).toBe(false)
+    expect(isSellerOfOrder({ id: 'neru', role: 'buyer' }, order)).toBe(false)
+  })
+
+  it('accept an owner who also sells', () => {
+    expect(isSellerOfItem(owner, { sellerUserId: 'cafe' })).toBe(true)
+  })
+})
+
+describe('isBuyerOfOrder', () => {
+  it('is about who bought, whatever role the person has today', () => {
+    expect(isBuyerOfOrder(buyer, order)).toBe(true)
+    expect(isBuyerOfOrder({ id: 'rafa', role: 'seller' }, order)).toBe(true)
+    expect(isBuyerOfOrder({ id: 'bia', role: 'buyer' }, order)).toBe(false)
+    expect(isBuyerOfOrder(null, order)).toBe(false)
+  })
+})
+
+describe('canSeeOrder', () => {
+  it('hides a payment without stock from the seller, not from the buyer who paid', () => {
+    const outOfStock = { ...order, status: 'paid_out_of_stock' }
+    expect(canSeeOrder(seller, outOfStock)).toBe(false)
+    expect(canSeeOrder(buyer, outOfStock)).toBe(true)
+    expect(canSeeOrder(owner, outOfStock)).toBe(true)
+  })
+})
+
+describe('canEditNick', () => {
+  it.each([
+    ['awaiting_payment', true],
+    ['paid', false],
+    ['shipped', false],
+    ['delivered', false],
+    ['expired', false],
+    ['cancelled', false],
+    ['paid_out_of_stock', false],
+  ])('in %s, the buyer: %s; the owner: always', (status, allowed) => {
+    expect(canEditNick(buyer, { ...order, status })).toBe(allowed)
+    expect(canEditNick(owner, { ...order, status })).toBe(true)
+  })
+})
+
+describe('canReviewOrder', () => {
+  it.each(['awaiting_payment', 'paid', 'shipped', 'expired', 'cancelled', 'paid_out_of_stock'])(
+    'refuses an order in %s',
+    (status) => {
+      expect(canReviewOrder(buyer, { ...order, status })).toBe(false)
+    },
+  )
+
+  it('accepts only the person who bought a delivered order', () => {
+    const delivered = { ...order, status: 'delivered' }
+    expect(canReviewOrder(buyer, delivered)).toBe(true)
+    for (const user of [null, seller, owner, { id: 'bia', role: 'buyer' as const }]) {
+      expect(canReviewOrder(user, delivered)).toBe(false)
+    }
+  })
+})
+
+describe('order steps and items', () => {
+  it('the seller ships, the buyer confirms, neither does the other step', () => {
+    expect([canMarkShipped(seller, order), canMarkShipped(buyer, order)]).toEqual([true, false])
+    expect([canMarkDelivered(seller, order), canMarkDelivered(buyer, order)]).toEqual([false, true])
+  })
+
+  it('the seller cannot ship an order the seller cannot see', () => {
+    expect(canMarkShipped(seller, { ...order, status: 'paid_out_of_stock' })).toBe(false)
+  })
+
+  it('the owner edits an item of any seller, even one without an account', () => {
+    expect(canEditItem(owner, { sellerUserId: null })).toBe(true)
+    expect(canEditItem(seller, { sellerUserId: null })).toBe(false)
+  })
+})

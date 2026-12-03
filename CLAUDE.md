@@ -15,6 +15,9 @@ Rules for AI coding sessions in this repository. Details: [README.md](README.md)
 - Login: `getCurrentUser()` (`src/features/auth/server/session.ts`) says who is logged in; only
   `features/auth/server/` imports Better Auth. A link to the login is `loginHref(path)`. Discord and
   Google keys: [docs/LOGIN-SETUP.md](docs/LOGIN-SETUP.md); without keys a provider is not offered.
+- Access: every route and server action calls `requireRole(user, rolesThat.…)` or a rule of
+  `src/features/auth/domain/access.ts` before it reads or writes. A refusal is an `AccessError`; a
+  page or action answers it with `.catch((error) => answerAccessError(error, path))`.
 - Demo login, only with `DEMO_MODE=1`: `dona@lojinha.test` (owner), `neru@lojinha.test` (seller) and
   `comprador@lojinha.test` (buyer), password `DEMO_PASSWORD` (`.env.example`), at `/entrar`. Run
   `pnpm seed` after changing it.
