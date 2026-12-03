@@ -8,6 +8,9 @@
 :root {
   /* Field borders that reach 3:1; the site's --line-strong does not. */
   --pn-edge: color-mix(in srgb, var(--ink-3) 78%, transparent);
+  /* Wrong and right on the parchment, which is the same paper in both themes. */
+  --pn-bad: #8c3b2b;
+  --pn-good: #1f6b43;
   --pn-soft: 0 0 0 1px var(--item-border), 0 8px 20px rgba(90, 50, 30, 0.1);
   --pn-noise: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .42 0 0 0 0 .27 0 0 0 0 .10 0 0 0 .16 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
 }

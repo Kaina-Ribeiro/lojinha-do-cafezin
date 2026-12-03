@@ -525,7 +525,7 @@ input:placeholder-shown + .pn-bx {
 }
 .pn-ctl .is-out .pn-l,
 .pn-note.is-out {
-  color: #8c3b2b;
+  color: var(--pn-bad);
   font-weight: 800;
 }
 .pn-ctl .is-out .pn-step {
@@ -1016,7 +1016,7 @@ input:placeholder-shown + .pn-bx {
 /* a sentence about something that went wrong, on the parchment: it is the same paper in both themes */
 :is(.pn-sheet, .pn-photo) :is(.pn-err, .co-err) {
   margin: 12px 0 0;
-  color: #8c3b2b;
+  color: var(--pn-bad);
   font-size: 15px;
   line-height: 1.4;
 }

@@ -90,7 +90,8 @@
 .rs-hero {
   position: relative;
   height: var(--hero-height);
-  overflow: hidden;
+  overflow: hidden; /* browsers without clip */
+  overflow: clip; /* hidden lets the Tab key and the browser's search scroll it inside, and the title goes */
   color: var(--night-text);
 }
 .hm-sky {

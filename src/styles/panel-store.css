@@ -133,12 +133,12 @@
   border-color: transparent;
 }
 .pn-gap[aria-invalid='true'] {
-  color: #8c3b2b;
-  border-bottom: 3px solid #8c3b2b;
+  color: var(--pn-bad);
+  border-bottom: 3px solid var(--pn-bad);
 }
 .pn-promise .co-err {
   margin-top: 10px;
-  color: #8c3b2b;
+  color: var(--pn-bad);
 }
 .pn-where {
   margin: 14px 0 0;
@@ -585,7 +585,7 @@
 }
 @media (hover: hover) {
   .pn-team .pn-txt.is-soft:hover {
-    color: #8c3b2b;
+    color: var(--pn-bad);
   }
 }
 .pn-team .is-off > :not(.pn-badge-ft) {

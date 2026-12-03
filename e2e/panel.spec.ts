@@ -293,7 +293,7 @@ test('a Pix of an item that was gone is on top of the list of the owner, and onl
   const number = await numberOf('paid')
   await db.query(`UPDATE orders SET status = 'paid_out_of_stock' WHERE number = $1`, [number])
   await logIn(page, 'owner')
-  const card = page.getByRole('region', { name: 'Pix para devolver' })
+  const card = page.getByRole('region', { name: `Pix para devolver, pedido ${number}` })
   await expect(card).toContainText('Devolva R$ 25,00 para Rafa_DD')
   await expect(pile(page)).toContainText('Nada para enviar agora.')
 

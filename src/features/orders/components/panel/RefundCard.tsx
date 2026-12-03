@@ -15,7 +15,7 @@ export function RefundCard({ order }: { order: PanelOrder }) {
   const cancelled = order.status === 'cancelled'
   const Question = cancelled ? RefundedDialog : CancelDialog
   return (
-    <section className="pn-refund" aria-label="Pix para devolver">
+    <section className="pn-refund" aria-label={`Pix para devolver, pedido ${order.number}`}>
       <OrderSlot order={order} />
       <div>
         <h2>
