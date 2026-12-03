@@ -2,7 +2,7 @@
 // draws paid orders; the ones waiting for the Pix, expired or cancelled are lines like them [proposal].
 import Link from 'next/link'
 import { qualityClass } from '@/features/catalog/domain/card'
-import { dayText, isSameDay, timeText } from '@/lib/dates'
+import { dateText, isSameDay, timeText } from '@/lib/dates'
 import { CrumbArrow } from '@/lib/ui/icons'
 import { LineIcon, type LineIconName } from '@/lib/ui/LineIcon'
 import { Price } from '@/lib/ui/Price'
@@ -20,7 +20,6 @@ const promises: { icon: LineIconName; title: string; text: string }[] = [
 
 function PurchaseRow({ purchase, now }: { purchase: Purchase; now: string }) {
   const chip = statusChip(purchase.status)
-  const day = dayText(purchase.date, now)
   return (
     <li>
       <Link className="mc-row" href={orderHref(purchase.number, purchase.status)}>
@@ -35,7 +34,9 @@ function PurchaseRow({ purchase, now }: { purchase: Purchase; now: string }) {
         </span>
         <span className="mc-date">
           <span className="mc-k">Data</span>
-          {isSameDay(purchase.date, now) ? `${day}, ${timeText(purchase.date)}` : day}
+          {isSameDay(purchase.date, now)
+            ? `Hoje, ${timeText(purchase.date)}`
+            : dateText(purchase.date)}
         </span>
         <span className="mc-val">
           <span className="mc-k">Valor</span>

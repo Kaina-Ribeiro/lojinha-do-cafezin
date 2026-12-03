@@ -996,8 +996,14 @@
   font-size: 22px;
 }
 
-/* no artboard draws these [proposal]: a step that is no progress, the notice outside the store's hours, a
-   message that was not sent, and "Confirmar que recebi" on its way */
+/* no artboard draws these [proposal]: messages in a row of one person, a step that is no progress, the
+   notice outside the store's hours, what was not sent, and "Confirmar que recebi" on its way */
+.is-them > div {
+  align-items: flex-start;
+}
+.pd-bub + .pd-bub {
+  border-radius: 16px;
+}
 .pd-evt.is-plain {
   padding-left: 14px;
 }
@@ -1019,15 +1025,54 @@
   font-weight: 700;
   color: var(--move-down);
 }
-.pd-chat .pd-err {
-  margin: 0;
-  padding: 10px 20px;
-  border-top: 1px solid var(--line-soft);
-}
 .pd-err svg {
   flex: 0 0 auto;
 }
 .pd-btn[aria-disabled='true'] {
   opacity: 0.6;
   cursor: default;
+}
+
+.pd-fail {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0 4px;
+}
+.pd-fail p {
+  flex: 1 0 100%;
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  padding: 2px 4px 0;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.35;
+  color: var(--move-down);
+}
+.pd-fail svg {
+  flex: 0 0 auto;
+}
+.pd-fail button {
+  min-height: 44px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  font: inherit;
+  font-size: 14.5px;
+  font-weight: 700;
+  color: var(--violet);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.pd-fail button:hover {
+  background: var(--violet-tint);
+}
+.pd-fail button:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: -3px;
 }

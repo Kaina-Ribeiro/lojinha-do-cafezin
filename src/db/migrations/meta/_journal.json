@@ -50,6 +50,13 @@
       "when": 1796274450846,
       "tag": "0006_overjoyed_naoko",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1796275690419,
+      "tag": "0007_messages_request_key",
+      "breakpoints": true
     }
   ]
 }

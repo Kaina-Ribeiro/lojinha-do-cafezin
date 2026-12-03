@@ -33,9 +33,14 @@ export function isSameDay(a: DateValue, b: DateValue): boolean {
   return dateText(a) === dateText(b)
 }
 
-/** "Hoje", or the date. */
+const DAY_MS = 86_400_000
+
+/** "Hoje", "Ontem" or the date. */
 export function dayText(value: DateValue, now: DateValue): string {
-  return isSameDay(value, now) ? 'Hoje' : dateText(value)
+  if (isSameDay(value, now)) return 'Hoje'
+  // Every day of São Paulo has 24 hours: Brazil has had no daylight saving time since 2019.
+  const yesterday = new Date(new Date(now).getTime() - DAY_MS)
+  return isSameDay(value, yesterday) ? 'Ontem' : dateText(value)
 }
 
 /** The hour of the day, from 0 to 23. */

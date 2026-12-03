@@ -59,6 +59,7 @@ describe('mergeMessages and lastId', () => {
     author: 'buyer',
     mine: true,
     text: `${id}`,
+    requestKey: null,
     createdAt: '2026-12-03T17:02:00Z',
   })
   const ids = (list: ChatMessage[]) => list.map(({ id }) => id)

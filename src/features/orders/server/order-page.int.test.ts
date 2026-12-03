@@ -42,7 +42,10 @@ describe('getOrderPage', () => {
       quantity: 2,
     })
     await transitionOrder(order.id, 'paid', 'shipped')
-    await sendMessage(seller, order.number, 'Confere aí?')
+    await sendMessage(seller, order.number, {
+      text: 'Confere aí?',
+      requestKey: crypto.randomUUID(),
+    })
 
     const page = await getOrderPage(buyer, order.number)
     expect(page).toEqual({
@@ -74,7 +77,7 @@ describe('getOrderPage', () => {
 
   it("never carries the buyer's e-mail or anybody's id to the seller", async () => {
     const order = await createOrder(buyer.id, await createItem(base), { status: 'paid' })
-    await sendMessage(buyer, order.number, 'Oi')
+    await sendMessage(buyer, order.number, { text: 'Oi', requestKey: crypto.randomUUID() })
     const page = await getOrderPage(seller, order.number)
     expect(page.viewer).toBe('seller')
     expect(JSON.stringify(page)).not.toContain(buyer.email)

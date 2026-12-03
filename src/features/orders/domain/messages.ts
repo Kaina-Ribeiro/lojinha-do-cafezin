@@ -15,9 +15,14 @@ export type ChatMessage = {
   /** Written by the person who is reading. */
   mine: boolean
   text: string
+  /** The key its page made up, only for who wrote it: finds the message among the ones being sent. */
+  requestKey: string | null
   /** ISO date, in UTC. */
   createdAt: string
 }
+
+/** A message on its way to the server. */
+export type NewMessage = { text: string; requestKey: string }
 
 export const MAX_MESSAGE_LENGTH = 1000
 

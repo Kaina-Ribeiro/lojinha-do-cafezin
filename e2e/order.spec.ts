@@ -123,24 +123,171 @@ test('the buyer writes, the seller answers, and the buyer confirms the delivery'
   await seller.context().close()
 })
 
-test('a message that does not go stays in the field, with the reason', async ({
+/** Opens the demo order that was shipped, as its buyer. */
+async function openOrder(page: Page): Promise<number> {
+  await openPurchases(page, BUYER)
+  await page.getByRole('link', { name: PEARL }).click()
+  await expect(chip(page)).toHaveText('Enviado no correio do jogo')
+  return numberOf('shipped')
+}
+
+async function write(page: Page, text: string) {
+  await field(page).fill(text)
+  await field(page).press('Enter')
+}
+
+const bubble = (page: Page, text: string) => log(page).getByText(text, { exact: true })
+const problem = (page: Page) => log(page).getByRole('alert')
+const retry = (page: Page) => log(page).getByRole('button', { name: 'Tentar de novo' })
+const storedTexts = async (like: string): Promise<string[]> =>
+  (await db.query('SELECT text FROM messages WHERE text LIKE $1 ORDER BY id', [like])).rows.map(
+    (row) => row.text,
+  )
+/** The seller writes in the order's chat, as appendMessage does: one at a time. */
+const writeAsSeller = (number: number, text: string) =>
+  db.query(
+    `INSERT INTO messages (order_id, author, author_id, text)
+     SELECT orders.id, 'seller', sellers.user_id, $2
+     FROM orders JOIN sellers ON sellers.id = orders.seller_id WHERE number = $1`,
+    [number, text],
+  )
+
+test('a message that did not go stays on the screen until it goes or is given up', async ({
   page,
   context,
 }) => {
-  await openPurchases(page, BUYER)
-  await page.getByRole('link', { name: PEARL }).click()
-  await expect(field(page)).toBeVisible()
+  await openOrder(page)
   await context.setOffline(true)
-  await field(page).fill('Oi')
-  await field(page).press('Enter')
-  await expect(page.getByRole('main').getByRole('alert')).toHaveText(
-    'Não deu para enviar. Confira a internet e tente de novo.',
-  )
-  await expect(field(page)).toHaveValue('Oi')
+  await write(page, 'Recebi, obrigado!')
+  await expect(bubble(page, 'Recebi, obrigado!')).toBeVisible()
+  await expect(problem(page)).toHaveText('Não deu para enviar. Confira a internet e tente de novo.')
+  await expect(field(page)).toHaveValue('')
+  await expectToFit(page)
+
+  // Still without internet: it fails again and nothing is lost.
+  await retry(page).click()
+  await expect(problem(page)).toBeVisible()
   await context.setOffline(false)
-  await field(page).press('Enter')
-  await expect(log(page).getByText('Oi', { exact: true })).toHaveCount(1)
-  await expect(page.getByRole('main').getByRole('alert')).toHaveCount(0)
+
+  // Not even by reloading the page.
+  await page.reload()
+  await expect(problem(page)).toBeVisible()
+  await retry(page).click()
+  await expect(problem(page)).toHaveCount(0)
+  await expect(log(page)).toContainText(/Você · \d\d:\d\d/)
+  await expect(bubble(page, 'Recebi, obrigado!')).toHaveCount(1)
+  expect(await storedTexts('Recebi%')).toHaveLength(1)
+
+  await context.setOffline(true)
+  await write(page, 'Deixa pra lá')
+  await log(page).getByRole('button', { name: 'Descartar' }).click()
+  await expect(bubble(page, 'Deixa pra lá')).toHaveCount(0)
+  await context.setOffline(false)
+  await page.reload()
+  await expect(bubble(page, 'Recebi, obrigado!')).toHaveCount(1)
+  await expect(bubble(page, 'Deixa pra lá')).toHaveCount(0)
+})
+
+test('the message arrived but its answer was lost: trying again does not repeat it', async ({
+  page,
+}) => {
+  await openOrder(page)
+  let lose = true
+  await page.route('**/api/orders/*/messages*', async (route) => {
+    if (!lose) return route.continue()
+    if (route.request().method() === 'POST') await route.fetch()
+    await route.abort()
+  })
+  await write(page, 'Chegou?')
+  await expect(problem(page)).toBeVisible()
+  expect(await storedTexts('Chegou?')).toHaveLength(1)
+  lose = false
+  await retry(page).click()
+  await expect(problem(page)).toHaveCount(0)
+  await expect(log(page)).toContainText(/Você · \d\d:\d\d/)
+  await expect(bubble(page, 'Chegou?')).toHaveCount(1)
+  expect(await storedTexts('Chegou?')).toHaveLength(1)
+})
+
+test('a poll that brings the message before its own answer does not show it twice', async ({
+  page,
+}) => {
+  await openOrder(page)
+  let answer = () => {}
+  const held = new Promise<void>((resolve) => (answer = resolve))
+  await page.route('**/api/orders/*/messages', async (route) => {
+    const response = await route.fetch()
+    await held
+    await route.fulfill({ response })
+  })
+  await write(page, 'Vou ver agora')
+  await expect(log(page)).toContainText('Você · Enviando…')
+  // The poll has it: no longer on its way.
+  await expect(log(page)).not.toContainText('Enviando…', { timeout: 10_000 })
+  await expect(bubble(page, 'Vou ver agora')).toHaveCount(1)
+  answer()
+  await page.waitForTimeout(500)
+  await expect(bubble(page, 'Vou ver agora')).toHaveCount(1)
+})
+
+test('messages written one after the other arrive in that order, even on a slow line', async ({
+  page,
+}) => {
+  await openOrder(page)
+  let first = true
+  await page.route('**/api/orders/*/messages', async (route) => {
+    if (first) {
+      first = false
+      await new Promise((resolve) => setTimeout(resolve, 1_000))
+    }
+    await route.continue()
+  })
+  for (const text of ['seq 1', 'seq 2', 'seq 3']) await write(page, text)
+  await expect(log(page).locator('.pd-bub').filter({ hasText: 'seq' })).toHaveText([
+    'seq 1',
+    'seq 2',
+    'seq 3',
+  ])
+  await expect.poll(() => storedTexts('seq %')).toEqual(['seq 1', 'seq 2', 'seq 3'])
+})
+
+test('a new message pulls down only who is at the end of the chat', async ({ page }) => {
+  const number = await numberOf('shipped')
+  for (let line = 1; line <= 20; line += 1) await writeAsSeller(number, `linha ${line}`)
+  await openOrder(page)
+  const distance = () =>
+    log(page).evaluate((box) => box.scrollHeight - box.scrollTop - box.clientHeight)
+  const top = () => log(page).evaluate((box) => box.scrollTop)
+  expect(await distance()).toBeLessThan(2)
+
+  await log(page).evaluate((box) => (box.scrollTop = 120))
+  await writeAsSeller(number, 'chegou enquanto lia')
+  await expect(bubble(page, 'chegou enquanto lia')).toBeAttached({ timeout: 10_000 })
+  expect(await top()).toBe(120)
+
+  await log(page).evaluate((box) => (box.scrollTop = box.scrollHeight))
+  await writeAsSeller(number, 'chegou no fim')
+  await expect(bubble(page, 'chegou no fim')).toBeAttached({ timeout: 10_000 })
+  expect(await distance()).toBeLessThan(2)
+
+  // Who writes goes to the end, wherever they were.
+  await log(page).evaluate((box) => (box.scrollTop = 0))
+  await write(page, 'minha')
+  await expect(bubble(page, 'minha')).toBeVisible()
+  expect(await distance()).toBeLessThan(2)
+})
+
+test('with the keyboard open, the field and the last message are above it', async ({ page }) => {
+  await openOrder(page)
+  const size = page.viewportSize()!
+  // The worst place: the field at the bottom edge of the screen.
+  await field(page).evaluate((input) => input.scrollIntoView({ block: 'end' }))
+  await field(page).focus()
+  // What the keyboard does to the part of the page one can see.
+  await page.setViewportSize({ width: size.width, height: size.height - 340 })
+  await expect(page.getByRole('button', { name: 'Enviar mensagem' })).toBeInViewport({ ratio: 1 })
+  await expect(field(page)).toBeInViewport({ ratio: 1 })
+  await expect(bubble(page, 'Pronto, já está no correio. Confere aí?')).toBeInViewport({ ratio: 1 })
 })
 
 test('the chat asks for news only while the page is visible', async ({ page }) => {

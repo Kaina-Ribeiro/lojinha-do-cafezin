@@ -11,11 +11,12 @@ it('writes the hour and the day of São Paulo, whatever the clock of the machine
   expect(dateText(lateEvening)).toBe('03/12/2026')
 })
 
-it('knows today', () => {
+it('knows today and yesterday', () => {
   expect(isSameDay(lateEvening, '2026-12-03T12:00:00Z')).toBe(true)
   expect(isSameDay(lateEvening, '2026-12-04T12:00:00Z')).toBe(false)
   expect(dayText(lateEvening, '2026-12-03T12:00:00Z')).toBe('Hoje')
-  expect(dayText(lateEvening, '2026-12-04T12:00:00Z')).toBe('03/12/2026')
+  expect(dayText(lateEvening, '2026-12-04T12:00:00Z')).toBe('Ontem')
+  expect(dayText(lateEvening, '2026-12-05T12:00:00Z')).toBe('03/12/2026')
 })
 
 it('gives the hour of the day, from 0 to 23', () => {

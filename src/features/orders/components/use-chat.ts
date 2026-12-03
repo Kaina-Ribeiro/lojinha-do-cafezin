@@ -1,6 +1,6 @@
 'use client'
-// The chat of an open page: asks for what is new every 4 seconds while the page is visible, and sends
-// messages. The rules that keep it from losing one are in ../domain/messages.ts.
+// The messages the server has, on an open page: asks for what is new every 4 seconds while the page is
+// visible. The rules that keep it from losing one are in ../domain/messages.ts.
 import { useRouter } from 'next/navigation'
 import { useEffect, useEffectEvent, useState } from 'react'
 import { lastId, mergeMessages, type ChatMessage } from '../domain/messages'
@@ -10,25 +10,18 @@ const POLL_MS = 4_000
 /** A question without an answer is given up after this, and asked again. */
 const TIMEOUT_MS = 15_000
 
-/** Why a message was not sent [proposal], in the words of the checkout and the login. */
-const FAILED = 'Não deu para enviar. Confira a internet e tente de novo.'
-const TOO_MANY = 'Muitas mensagens seguidas. Espere um minuto e tente de novo.'
-
 /**
  * The messages of the order. `page` and `pageNow` are what the server drew the page with; a step of the
- * order that arrives in the chat draws the page again. `send` answers null, or why it did not go.
+ * order that arrives in the chat draws the page again.
  */
 export function useChat(order: number, page: ChatMessage[], pageNow: string) {
   const router = useRouter()
   const [polled, setPolled] = useState<ChatMessage[]>([])
-  const [sent, setSent] = useState<ChatMessage[]>([])
   const [polledNow, setPolledNow] = useState(pageNow)
-  const address = `/api/orders/${order}/messages`
 
   const ask = useEffectEvent(async (signal: AbortSignal) => {
-    const response = await fetch(`${address}?after=${lastId(page, polled)}`, {
-      signal: AbortSignal.any([signal, AbortSignal.timeout(TIMEOUT_MS)]),
-    })
+    const after = lastId(page, polled)
+    const response = await fetch(`/api/orders/${order}/messages?after=${after}`, { signal })
     // The login ended, or the account lost the order: the server draws what it may still see.
     if (response.status === 401 || response.status === 403) return router.refresh()
     if (!response.ok) return
@@ -41,23 +34,32 @@ export function useChat(order: number, page: ChatMessage[], pageNow: string) {
   })
 
   useEffect(() => {
+    let stopped = document.hidden
     let timer: ReturnType<typeof setTimeout> | undefined
     let running: AbortController | undefined
+
     function stop() {
+      stopped = true
       clearTimeout(timer)
       running?.abort()
     }
     async function run() {
       const own = (running = new AbortController())
+      const tooLong = setTimeout(() => own.abort(), TIMEOUT_MS)
       // Without a connection there is nothing to say: the next question brings what was missed.
       await ask(own.signal).catch(() => {})
-      if (!own.signal.aborted) timer = setTimeout(run, POLL_MS)
+      clearTimeout(tooLong)
+      // `own` is another one when the page was hidden and shown again meanwhile.
+      if (!stopped && running === own) timer = setTimeout(run, POLL_MS)
     }
     function onVisibility() {
       stop()
-      if (!document.hidden) void run()
+      if (document.hidden) return
+      stopped = false
+      void run()
     }
-    if (!document.hidden) timer = setTimeout(run, POLL_MS)
+
+    if (!stopped) timer = setTimeout(run, POLL_MS)
     document.addEventListener('visibilitychange', onVisibility)
     return () => {
       document.removeEventListener('visibilitychange', onVisibility)
@@ -65,29 +67,9 @@ export function useChat(order: number, page: ChatMessage[], pageNow: string) {
     }
   }, [])
 
-  async function send(text: string): Promise<string | null> {
-    try {
-      const response = await fetch(address, {
-        method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ text }),
-      })
-      if (response.status === 201) {
-        const { message } = (await response.json()) as { message: ChatMessage }
-        setSent((before) => [...before, message])
-        return null
-      }
-      if (response.status === 401 || response.status === 403) router.refresh()
-      return response.status === 429 ? TOO_MANY : FAILED
-    } catch {
-      return FAILED
-    }
-  }
-
   return {
-    messages: mergeMessages(page, polled, sent),
+    messages: mergeMessages(page, polled),
     /** The server's clock at the last answer. */
     now: polledNow > pageNow ? polledNow : pageNow,
-    send,
   }
 }

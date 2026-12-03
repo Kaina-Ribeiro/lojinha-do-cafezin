@@ -1,15 +1,18 @@
 'use client'
 // The chat of the order (pd-chat of Pedido.dc.html). The artboard is the buyer's side; the seller and the
 // owner get the same box with the buyer's name on it [proposal].
-import { Fragment, useLayoutEffect, useRef, useState, type FormEvent } from 'react'
+import { Fragment, useState, type FormEvent } from 'react'
 import { initialOf } from '@/features/auth/domain/account'
-import { dateText, dayText, timeText } from '@/lib/dates'
+import { timeText } from '@/lib/dates'
 import { CheckIcon } from '@/lib/ui/icons'
-import { cleanMessage, isGoodStep, MAX_MESSAGE_LENGTH, type ChatMessage } from '../domain/messages'
+import { chatDays, type ChatGroup, type ShownMessage } from '../domain/chat-view'
+import { cleanMessage, isGoodStep, MAX_MESSAGE_LENGTH } from '../domain/messages'
 import { isWithinHours } from '../domain/order-page'
 import type { OrderPage } from '../server/order-page'
 import { LockIcon, SendIcon, WarningIcon } from './icons'
+import { useOutbox } from './outbox'
 import { useChat } from './use-chat'
+import { useChatScroll } from './use-chat-scroll'
 
 const STORE = 'Lojinha do Cafezin'
 
@@ -23,30 +26,63 @@ function Avatar({ name, big, online }: { name: string; big?: boolean; online?: b
   )
 }
 
-function Message({ message, name }: { message: ChatMessage; name: string }) {
-  const time = timeText(message.createdAt)
-  if (message.author === 'system') {
-    const good = isGoodStep(message.text)
-    return (
-      <p className={good ? 'pd-evt' : 'pd-evt is-plain'}>
-        {good ? (
-          <span className="pd-evt-i">
-            <CheckIcon size={16} width={2.6} />
-          </span>
-        ) : null}
-        <strong>{message.text}</strong>
-        <span className="pd-time">{time}</span>
-      </p>
-    )
-  }
+/** A line of the system: a step of the order. */
+function Step({ step }: { step: ShownMessage }) {
+  const good = isGoodStep(step.text)
   return (
-    <div className={message.mine ? 'pd-msg is-me' : 'pd-msg is-them'}>
-      {message.mine ? null : <Avatar name={name} />}
+    <p className={good ? 'pd-evt' : 'pd-evt is-plain'}>
+      {good ? (
+        <span className="pd-evt-i">
+          <CheckIcon size={16} width={2.6} />
+        </span>
+      ) : null}
+      <strong>{step.text}</strong>
+      <span className="pd-time">{timeText(step.createdAt)}</span>
+    </p>
+  )
+}
+
+/** Messages in a row of one person, with the name and the time once, under the last one. */
+function Messages({
+  group,
+  name,
+  onRetry,
+  onDiscard,
+}: {
+  group: ChatGroup
+  name: string
+  onRetry: (key: string) => void
+  onDiscard: (key: string) => void
+}) {
+  const last = group.messages.at(-1)!
+  return (
+    <div className={group.mine ? 'pd-msg is-me' : 'pd-msg is-them'}>
+      {group.mine ? null : <Avatar name={name} />}
       <div>
-        <p className="pd-bub">{message.text}</p>
-        <p className="pd-meta">
-          {message.mine ? 'Você' : name} · {time}
-        </p>
+        {group.messages.map((message) => (
+          <p key={message.key} className="pd-bub">
+            {message.text}
+          </p>
+        ))}
+        {last.state === 'failed' ? (
+          <div className="pd-fail">
+            <p role="alert">
+              <WarningIcon />
+              {last.problem}
+            </p>
+            <button type="button" onClick={() => onRetry(last.key)}>
+              Tentar de novo
+            </button>
+            <button type="button" onClick={() => onDiscard(last.key)}>
+              Descartar
+            </button>
+          </div>
+        ) : (
+          <p className="pd-meta">
+            {group.mine ? 'Você' : name} ·{' '}
+            {last.state === 'sending' ? 'Enviando…' : timeText(last.createdAt)}
+          </p>
+        )}
       </div>
     </div>
   )
@@ -54,36 +90,28 @@ function Message({ message, name }: { message: ChatMessage; name: string }) {
 
 /** The chat; it keeps itself up to date while the page is open. */
 export function OrderChat({ order }: { order: OrderPage }) {
-  const { messages, now, send } = useChat(order.number, order.messages, order.now)
+  const { messages, now } = useChat(order.number, order.messages, order.now)
+  const { outbox, send, retry, discard } = useOutbox(order.number, order.viewer)
+  const { log, form, onScroll, followEnd } = useChatScroll()
   const [draft, setDraft] = useState('')
-  const [sending, setSending] = useState(false)
-  const [error, setError] = useState<string | null>(null)
-  const log = useRef<HTMLDivElement>(null)
-  /** Whoever scrolled up to read is not pulled down by a new message. */
-  const atEnd = useRef(true)
 
   const isBuyer = order.viewer === 'buyer'
   const other = isBuyer ? order.sellerName : order.buyerName
   const open = order.chatHours === null || isWithinHours(now, order.chatHours)
   const names = { buyer: order.buyerName, seller: order.sellerName, owner: STORE, system: '' }
-  const last = messages.at(-1)
+  const text = cleanMessage(draft)
 
-  useLayoutEffect(() => {
-    const box = log.current
-    if (box && atEnd.current) box.scrollTop = box.scrollHeight
-  }, [last?.id])
-
-  async function onSubmit(event: FormEvent<HTMLFormElement>) {
+  function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    const text = cleanMessage(draft)
-    if (text === null || sending) return
-    setSending(true)
-    atEnd.current = true
-    const problem = await send(text)
-    setSending(false)
-    setError(problem)
-    // What was typed while it was being sent stays.
-    if (!problem) setDraft((current) => (current === draft ? '' : current))
+    if (text === null) return
+    followEnd()
+    send(text)
+    setDraft('')
+  }
+  /** The button that was pressed is gone: the focus stays in the chat. */
+  function act(action: (key: string) => void, key: string) {
+    action(key)
+    log.current?.focus({ preventScroll: true })
   }
 
   return (
@@ -103,9 +131,7 @@ export function OrderChat({ order }: { order: OrderPage }) {
         aria-label={`Conversa do pedido ${order.number}`}
         tabIndex={0}
         ref={log}
-        onScroll={({ currentTarget: box }) => {
-          atEnd.current = box.scrollHeight - box.scrollTop - box.clientHeight < 40
-        }}
+        onScroll={onScroll}
       >
         <p className="pd-safe">
           <LockIcon />
@@ -114,29 +140,29 @@ export function OrderChat({ order }: { order: OrderPage }) {
           </span>
         </p>
         <p className="pd-sub">Cada passo do pedido aparece no mesmo lugar da conversa.</p>
-        {messages.map((message, index) => {
-          const before = messages[index - 1]
-          const newDay = !before || dateText(before.createdAt) !== dateText(message.createdAt)
-          return (
-            <Fragment key={message.id}>
-              {newDay ? (
-                <p className="pd-day">
-                  <span>{dayText(message.createdAt, now)}</span>
-                </p>
-              ) : null}
-              <Message message={message} name={names[message.author]} />
-            </Fragment>
-          )
-        })}
+        {chatDays(messages, outbox, order.viewer, now).map((day) => (
+          <Fragment key={day.label}>
+            <p className="pd-day">
+              <span>{day.label}</span>
+            </p>
+            {day.groups.map((group) =>
+              group.author === 'system' ? (
+                <Step key={group.messages[0]!.key} step={group.messages[0]!} />
+              ) : (
+                <Messages
+                  key={group.messages[0]!.key}
+                  group={group}
+                  name={names[group.author]}
+                  onRetry={(key) => act(retry, key)}
+                  onDiscard={(key) => act(discard, key)}
+                />
+              ),
+            )}
+          </Fragment>
+        ))}
       </div>
       {isBuyer && !open ? <p className="pd-off">{order.chatHours?.notice}</p> : null}
-      {error ? (
-        <p className="pd-err" role="alert">
-          <WarningIcon />
-          {error}
-        </p>
-      ) : null}
-      <form className="pd-form" onSubmit={onSubmit}>
+      <form className="pd-form" ref={form} onSubmit={onSubmit}>
         <label className="pd-sr" htmlFor="pd-in">
           {isBuyer ? 'Mensagem para o vendedor' : 'Mensagem para o comprador'}
         </label>
@@ -155,7 +181,9 @@ export function OrderChat({ order }: { order: OrderPage }) {
           type="submit"
           className="pd-send"
           aria-label="Enviar mensagem"
-          disabled={sending || cleanMessage(draft) === null}
+          disabled={text === null}
+          // The field keeps the focus, so the phone's keyboard stays open between two messages.
+          onMouseDown={(event) => event.preventDefault()}
         >
           <SendIcon />
         </button>

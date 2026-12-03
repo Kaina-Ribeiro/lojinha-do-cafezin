@@ -5,18 +5,23 @@ import 'server-only'
 // declares its own `RateLimit` constants next to the action they protect.
 import { sql } from 'drizzle-orm'
 import { headers } from 'next/headers'
-import { db } from '@/db/client'
+import { db, type Transaction } from '@/db/client'
 
 /** A named limit: at most `max` attempts per visitor every `windowSec` seconds. */
 export type RateLimit = { name: string; max: number; windowSec: number }
 
 /**
  * Counts one attempt by `who` (usually the client IP) and says whether it is still within the
- * limit: `true` = allowed. A finished window starts over at 1.
+ * limit: `true` = allowed. A finished window starts over at 1. Inside a transaction (`tx`) the counter
+ * stays locked until it ends, so count last.
  */
-export async function hit(limit: RateLimit, who: string): Promise<boolean> {
+export async function hit(
+  limit: RateLimit,
+  who: string,
+  tx: Transaction | typeof db = db,
+): Promise<boolean> {
   const key = `${limit.name}:${who}`
-  const { rows } = await db.execute<{ hits: number }>(sql`
+  const { rows } = await tx.execute<{ hits: number }>(sql`
     INSERT INTO rate_limits (key, hits, reset_at, updated_at)
     VALUES (${key}, 1, now() + make_interval(secs => ${limit.windowSec}), now())
     ON CONFLICT (key) DO UPDATE SET

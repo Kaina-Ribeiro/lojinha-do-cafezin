@@ -91,7 +91,7 @@ export function OrderPage({ order, itemCard }: { order: Order; itemCard: ReactNo
           </section>
         ) : null}
         <div className="fl-grid pd-grid">
-          <OrderChat order={order} />
+          <OrderChat key={order.number} order={order} />
           <aside className="fl-side pd-side" aria-labelledby="h-sum">
             <div className="fl-sum">
               <h2 className="fl-sh" id="h-sum">
