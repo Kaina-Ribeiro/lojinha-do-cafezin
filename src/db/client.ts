@@ -21,6 +21,9 @@ export const pool: Pool =
     max: 10,
     // Fail fast when Postgres is unreachable instead of queueing requests forever.
     connectionTimeoutMillis: 5_000,
+    // Notice a connection whose other end is gone. Without it a query could wait forever, and with
+    // it the routine that expires the orders (features/orders/server/expire.ts).
+    keepAlive: true,
   })
 
 if (!globalForDb.lojinhaPool) {

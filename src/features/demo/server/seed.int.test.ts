@@ -10,13 +10,16 @@ import {
   gameServers,
   items,
   kitPieces,
+  orders,
   sellers,
   settings,
   users,
 } from '@/db/schema'
 import { findItemBySlug } from '@/features/catalog/server/queries'
+import { expireOrders } from '@/features/orders/server/expire'
 import { env } from '@/lib/env'
 import { resetCatalog } from '@/test/catalog'
+import { createOrder } from '@/test/orders'
 import { ensureTestBucket } from '@/test/storage'
 import { demoGameServer, demoKit, demoSettings } from '../domain/demo-data'
 import { seedDemo } from './seed'
@@ -165,6 +168,20 @@ describe('seedDemo run again', () => {
 
     await seedDemo()
     expect(await findItemBySlug(gameServerId, demoKit.slug)).toMatchObject({ availableStock: 1 })
+  }, 60_000)
+
+  it('leaves out of the stock what an unpaid order holds, so its expiry invents nothing', async () => {
+    const pearl = eq(items.slug, 'perola-de-dano-nivel-4')
+    const [item] = await db.select().from(items).where(pearl)
+    const [buyer] = await db.select().from(users).where(eq(users.email, 'comprador@lojinha.test'))
+    await createOrder(buyer!.id, item!, { quantity: 2, expiresAt: new Date(Date.now() - 1000) })
+    const stock = async () => (await db.select().from(items).where(pearl))[0]!.stock
+
+    await seedDemo()
+    expect(await stock()).toBe(item!.stock - 2)
+    await expireOrders()
+    expect(await stock()).toBe(item!.stock)
+    await db.delete(orders)
   }, 60_000)
 })
 
