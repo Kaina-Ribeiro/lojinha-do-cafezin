@@ -356,7 +356,7 @@ Os nomes que as outras fases usam são estes (em inglês, decisão 28); não mud
   - **estoque ao cancelar:** volta só de `paid`. Enviado não volta, porque o item está com o comprador; `paid_out_of_stock` nunca tirou;
   - **reembolso:** `paid_out_of_stock` ou `cancelled` sem `refundedAt` é um Pix a devolver. "Já devolvi" grava quem e quando, uma vez, e fecha o pedido que estava `paid_out_of_stock`. A 3.4 decide se o Mercado Pago devolve sozinho;
   - **"Mensagem nova"** é por pessoa (`order_reads`) e some quando ela abre o chat. Conta o que qualquer outra pessoa escreveu, não os passos do pedido. ⚠️ O link para o pedido não pode ter `prefetch={true}`: marcaria como lido sem abrir;
-  - ⚠️ o nick corrigido depois do Pix não muda o aviso que já saiu no Discord (4.4), que continua com o errado: o certo é o do painel e o da linha do chat. Falta decidir se a correção manda outro aviso;
+  - o nick corrigido depois do Pix e antes do envio manda um segundo aviso no Discord (decisão 64). O texto é [proposta];
   - ⚠️ um pedido entregue não pode ser cancelado nem reembolsado pelo painel: o diagrama do dia 0 não tem essa seta;
   - sem prancheta [proposta]: as linhas do chat "Pix devolvido" e "Nick corrigido de MestreYury para MestreYuri"; "Todos" não mostra pedido que nunca foi pago.
 - **Feito na 4.3b** (só o servidor, sem telas), itens e kits: o que as telas chamam. As regras estão em `docs/ARCHITECTURE.md`, "Items and kits in the panel":
@@ -386,7 +386,7 @@ Os nomes que as outras fases usam são estes (em inglês, decisão 28); não mud
 - **Feito na 4.4**, o que a 3.4 e a 4.3 precisam saber:
   - só `payOrder()` (`features/orders/server/pay.ts`) leva um pedido a `paid`, e é ela que avisa, depois do commit e uma vez só. O webhook do Mercado Pago chama `payOrder`; o pagamento tardio (`expired` → `paid`) entra no mesmo arquivo;
   - `paid_out_of_stock` não avisa a Neru: quem resolve é a dona;
-  - o link vai para `/pedido/<numero>` e é montado só em `features/notifications/domain/paid-notice.ts`: a 4.3 troca ali se o painel tiver endereço próprio;
+  - o link vai para `/pedido/<numero>` e é montado só em `orderLink()` (`features/notifications/domain/paid-notice.ts`), para os dois avisos: a 4.3 troca ali se o painel tiver endereço próprio;
   - uma tentativa só: se o Discord falhar, fica uma linha no log e o aviso daquela venda não é repetido.
 
 ## Fase 5 · Avaliações e textos

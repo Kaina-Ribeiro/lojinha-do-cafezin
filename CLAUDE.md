@@ -36,6 +36,7 @@ Rules for AI coding sessions in this repository. Details: [README.md](README.md)
   `DISCORD_WEBHOOK_PEDIDOS` is a secret and optional (docs/DISCORD-NOTICE-SETUP.md): never log it, and
   a test never calls the real Discord. The words and the link are in
   `features/notifications/domain/paid-notice.ts`; any text a person typed goes through `plainText()`.
+  `fixNick()` tells her again (`notifyNickFixed()`) when the nick of a `paid` order changes.
 - Order pages: `/pedido/<number>` (chat, "Confirmar que recebi") and `/minhas-compras`. A link to an
   order is `orderHref(number, status)`: while it waits for the Pix, or expired, its page is the Pix page.
 - Chat: `messages` is inserted only by `appendMessage()` (`src/features/orders/server/messages.ts`),

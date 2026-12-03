@@ -3,7 +3,7 @@ import { createServer, type Server } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { env } from '@/lib/env'
-import { notifySeller } from './notify-seller'
+import { notifyNickFixed, notifySeller } from './notify-seller'
 
 const order = { number: 1187, itemName: 'Espada', quantity: 1, nick: 'Rafa_DD', itemImageKey: null }
 const secret = 'a-secret-token'
@@ -79,6 +79,27 @@ describe('notifySeller', () => {
     server.closeAllConnections()
     await new Promise((resolve) => server.close(resolve))
     await notifySeller(order)
+    expect(logged).toContain('order 1187')
+    expect(logged).not.toContain(secret)
+  })
+})
+
+describe('notifyNickFixed', () => {
+  const fixed = { number: 1187, oldNick: 'Rafa', nick: 'Rafa2' }
+
+  it('posts one message', async () => {
+    await notifyNickFixed(fixed)
+    expect(received).toHaveLength(1)
+    expect(received[0]).toMatchObject({ method: 'POST', type: 'application/json' })
+    const message = JSON.parse(received[0]!.body)
+    expect(message.content).toContain('pedido 1187: agora é Rafa2')
+    expect(message.embeds[0].description).toContain(`${env.siteUrl}/pedido/1187`)
+    expect(logged).toBe('')
+  })
+
+  it('a failure only leaves a line in the log, without the address', async () => {
+    status = 404
+    await notifyNickFixed(fixed)
     expect(logged).toContain('order 1187')
     expect(logged).not.toContain(secret)
   })

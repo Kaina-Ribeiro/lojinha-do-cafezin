@@ -294,6 +294,7 @@ O que quebra primeiro:
 | 53 | O apontamento do domínio na HostGator é feito pela Café, com um passo a passo do Gabriel (pergunta 28A). Ninguém passa a senha da HostGator | — | Café | 2026-12-01 | — |
 | 54 | Print no chat do pedido: só foto (JPEG, PNG ou WebP), colada com Ctrl+V ou escolhida no celular. Sem PDF e sem vídeo. A foto é privada: só o comprador do pedido, a vendedora dele e a dona abrem, nunca pelo endereço público `/imagens`. O tipo é conferido pelos bytes do arquivo, não pelo nome | O print do correio do jogo resolve a maior parte das dúvidas de entrega | Gabriel | 2026-12-03 | — |
 | 55 | No chat do pedido ninguém edita, apaga, reage ou responde citando. As mensagens só se acumulam | A conversa é a prova numa disputa | Gabriel | 2026-12-03 | — |
+| 64 | O nick corrigido num pedido pago e ainda não enviado manda um segundo aviso no Discord da Neru, com o nick novo e o antigo. Antes do Pix não manda: o primeiro aviso já sai certo. Depois do envio o nick não muda mais | O primeiro aviso já saiu com o nick errado, e a Neru poderia mandar o item para ele (completa as decisões 24 e 34) | Claude, por delegação do Gabriel | 2026-12-03 | — |
 
 ## A confirmar
 | Suposição | Quem confirma | O que fica bloqueado |
