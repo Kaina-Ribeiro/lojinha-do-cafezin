@@ -386,7 +386,8 @@ panel: the owner has more sections and more buttons.
 - **Styles:** `panel.css` (base), `panel-fields.css` (forms), `panel-save.css` (the paper of a form and
   the bar that saves) and one file per section (`panel-orders.css`, `panel-items.css`,
   `panel-store.css`). A new
-  section brings its own file, at the end of `index.css`.
+  section brings its own file, at the end of `panel-index.css`, which only the layout of `/painel` imports: who buys
+  does not download the panel's CSS.
 - **"Para enviar"** is a pile of letters with one open. What is on the screen comes from the server each time; the pile
   only keeps which one is open, and which one is leaving, so that it is seen to go.
 - **"Todos"** grows in place: the address has `paginas`, and the page reads them all again, so going back to it or a new
@@ -551,7 +552,8 @@ an order says which version was accepted, and the words of an older version are 
   `:has(input:focus-visible)`. `e2e/focus.spec.ts` counts the rings of every field.
 - **Classes:** the prototype's own class names, split by component in `src/styles/` (`base`,
   `motion`, `buttons`, `item`, `ranking`, `kit`, `showcase`, `home`, `item-page`, `kit-page`,
-  `catalog`, `login`, `checkout`, `orders`, `reviews`, `legal`, `materials`, `shell`, `panel*`) and imported once through `src/styles/index.css` by the root layout. A rule can be found in the artboard by its name.
+  `catalog`, `login`, `checkout`, `orders`, `reviews`, `legal`, `materials`, `shell`) and imported once through `src/styles/index.css` by the root layout; the panel's (`panel*`) come through
+  `panel-index.css`, in its own layout. A rule can be found in the artboard by its name.
   Page-only rules of an artboard go with the task that builds that page.
 - **Materials of the inner pages:** `materials.css` has the store's two materials as classes.
   `mt-night` is the sky of the home, one per page, where the money is (the checkout's payment, the
@@ -560,6 +562,13 @@ an order says which version was accepted, and the words of an older version are 
   colours. `src/lib/ui/SkyShot.tsx` draws the dotted shot of the mark for an empty sky.
 - **Contrast:** text has 4.5:1 and the border of what people fill in (`--line-field`) 3:1, in both themes,
   on the peach top of the page too. `--line*` are for separating, never for a field.
+- **Light pages:** a page that is still, or only scrolls, barely uses the graphics card. `light-scroll.test.ts` reads the
+  CSS and guards it. Nothing that scrolls has `backdrop-filter`. An endless animation moves only `transform`, `opacity`
+  or `offset-distance`; a dot pulses by a disc that grows behind it, not by a shadow. What moves slowly moves in steps
+  (`steps()`, or `--ease-12` of `motion.css`): the screen rests between them. The hero of the home and the kit stop when
+  they leave the screen (`PauseOffScreen`, `KitStage`). `:hover` waits for the page to stop scrolling: write it as always,
+  `postcss-still-hover.mjs` adds the condition in the build, with the mark of `scrollBootScript` on `<html>`.
+- **Pictures** wait until they are near the screen (`Slot`); the one that opens a page is `first`.
 - **Font:** Plus Jakarta Sans through `next/font/google`, downloaded at build time and served from
   this site; `--font-sans` names its CSS variable first.
 - **Theme:** the site opens light (`data-theme="light"` on `<html>`). The sun/moon button

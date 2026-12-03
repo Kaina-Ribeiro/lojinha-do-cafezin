@@ -70,7 +70,7 @@ export function KitDetail({
               <KitStage className="kitb kit1 kwood kt-kitb">
                 <div className="k-grid" aria-hidden="true" />
                 <div className="k-light kt-light" aria-hidden="true" />
-                <KitScene kit={kit} fit="kt-fit" />
+                <KitScene kit={kit} fit="kt-fit" first />
               </KitStage>
               <LeatherFrame />
             </div>

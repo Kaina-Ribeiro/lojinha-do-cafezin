@@ -33,7 +33,7 @@ export function CategoryButtons({
           >
             <span className="islot hm-s-cat">
               <span className="in">
-                {category.icon ? <img src={category.icon} alt="" /> : null}
+                {category.icon ? <img src={category.icon} alt="" loading="lazy" /> : null}
               </span>
             </span>
             <strong>{category.name}</strong>

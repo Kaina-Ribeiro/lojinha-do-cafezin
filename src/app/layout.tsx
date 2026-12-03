@@ -3,6 +3,7 @@
 import type { Metadata } from 'next'
 import { Plus_Jakarta_Sans } from 'next/font/google'
 import type { ReactNode } from 'react'
+import { scrollBootScript } from '@/features/shell/domain/scrolling'
 import { themeBootScript } from '@/features/shell/domain/theme'
 import '@/styles/index.css'
 
@@ -38,6 +39,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
     >
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeBootScript }} />
+        <script dangerouslySetInnerHTML={{ __html: scrollBootScript }} />
       </head>
       <body>{children}</body>
     </html>

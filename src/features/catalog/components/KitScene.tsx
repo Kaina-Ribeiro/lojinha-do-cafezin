@@ -39,10 +39,13 @@ const SPARKS: [number, number][] = [
 export function KitScene({
   kit,
   fit,
+  first = false,
 }: {
   kit: SceneKit
   /** The class that sizes the scene on its page: `rs-ks` on the home, `kt-fit` on the kit page. */
   fit: string
+  /** The kit's picture opens the page: it is downloaded right away. */
+  first?: boolean
 }) {
   const pieces = kit.pieces.slice(0, SLOTS.length)
   return (
@@ -70,7 +73,7 @@ export function KitScene({
           )
         })}
         <span className="k-prev">
-          <Slot size="s-prev" tone="mg" src={kit.image?.full} alt={kit.name}>
+          <Slot size="s-prev" tone="mg" src={kit.image?.full} alt={kit.name} first={first}>
             <span className="k-sheen" aria-hidden="true" />
           </Slot>
           <span className="k-ring" aria-hidden="true" />

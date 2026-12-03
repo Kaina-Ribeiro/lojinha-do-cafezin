@@ -61,7 +61,7 @@ export function ItemDetail({
                 <span className="it-ring r1" aria-hidden="true" />
                 <span className="it-ring r2" aria-hidden="true" />
                 <span className="it-floor" aria-hidden="true" />
-                <Slot size="it-slot" tone="br" src={item.image?.full} />
+                <Slot size="it-slot" tone="br" src={item.image?.full} first />
               </div>
               <LeatherFrame />
             </div>

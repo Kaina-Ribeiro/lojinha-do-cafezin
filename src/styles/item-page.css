@@ -180,7 +180,7 @@
   width: 520px;
   height: 520px;
   border-style: dashed;
-  animation: it-spin 90s linear infinite;
+  animation: it-spin 90s steps(2700) infinite; /* 30 a second: nobody sees the steps, and the screen rests */
 }
 @keyframes it-spin {
   to {
