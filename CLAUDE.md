@@ -23,12 +23,17 @@ Rules for AI coding sessions in this repository. Details: [README.md](README.md)
   `pnpm seed` after changing it.
 - Before every push: `pnpm check` (lint + typecheck + format check + unit and integration tests;
   needs `pnpm db:up`). End to end: `pnpm e2e` (boots on an empty database, then seeds it; a second
-  server of the same build runs with `DEMO_MODE=1` for the login tests).
+  server of the same build runs with `DEMO_MODE=1` for the login and purchase tests).
 - New table: one file in `src/db/schema/`, re-exported by its `index.ts`, then `pnpm db:generate`;
   never hand-edit generated SQL.
 - Orders: `orders.status` is written only by `transitionOrder()`
   (`src/features/orders/server/transition.ts`). What must happen once (give the stock back, notify)
-  happens only when it returned `true`.
+  happens only when it returned `true`. It takes a transaction, so stock and state change together.
+- Buying: only `createOrder()` (`src/features/orders/server/create-order.ts`) inserts an order, and a
+  sale changes `items.stock` only through `reserveStock` / `releaseStock`
+  (`src/features/catalog/server/stock.ts`), given the order's `stockItemIds`. Unpaid orders expire by a
+  routine inside the app, every 60 s (`server/expire.ts`). Nobody can buy while `settings.terms_version`
+  is empty; `pnpm seed` sets it to 1.
 - Images: only through `saveImage` / `imageUrl` (`src/features/media/server/images.ts`).
   Pages load them from this site (`/imagens/<id>/<size>.webp`), never from a storage URL.
 - Styles: global CSS in `src/styles/` with the prototype's class names; `tokens.css` is generated

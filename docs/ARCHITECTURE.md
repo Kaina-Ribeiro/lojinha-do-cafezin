@@ -15,6 +15,7 @@ src/
 │  ├─ imagens/[id]/[file]/  GET /imagens/<id>/<size>.webp: storage images, served by this site
 │  ├─ page.tsx          the home (task 1.5)
 │  ├─ itens/, item/[slug]/, kit/[slug]/  the catalog, an item and a kit (task 1.6)
+│  ├─ comprar/[slug]/, pedido/[numero]/pix/  the checkout and the order's Pix page (task 3.3)
 │  └─ not-found.tsx, error.tsx  the 404 and error pages, inside the site's header and footer
 ├─ features/<feature>/  ONE FOLDER PER SUBJECT (created by the phase that needs it)
 │  ├─ components/       React components (+ CSS Modules when needed)
@@ -22,7 +23,8 @@ src/
 │  └─ server/           server-only: queries.ts (reads), actions.ts (writes)
 │  (today: catalog → items and kits: the home (server/home.ts), the catalog (server/catalog.ts)
 │   and the item page (server/item-page.ts) queries, the address filters (domain/filters.ts), and
-│   the card, catalog, item and kit components;
+│   the card, catalog, item and kit components, and the only writes of the stock by a sale
+│   (server/stock.ts);
 │   game-servers → getCurrentGameServer() (null before `pnpm seed`);
 │   home → the home's sections, category filter and FAQ;
 │   media → saveImage / imageUrl / readImage, storage.ts private;
@@ -30,15 +32,16 @@ src/
 │   auth → the login: getCurrentUser() and requireRole() (server/session.ts), the access rules
 │   (domain/access.ts), the login and logout actions, the return path (domain/return-path.ts) and
 │   the login page;
-│   orders → the order states and transitionOrder() (no screens yet);
+│   orders → the order states and transitionOrder(), createOrder(), the expiry (server/expire.ts),
+│   the checkout and the order's Pix page;
 │   settings → getSettings(); shell → site header, footer, theme button, theme script and the
 │   body of the 404 and error pages)
 ├─ db/                  Drizzle client (client.ts), schema/ (one file per table), migrations/
 ├─ lib/                 SHARED AND SMALL: env, money, rate-limit, health, security-headers
-│  └─ ui/               presentational pieces two features draw: price, slot, stock, frame, icons
+│  └─ ui/               presentational pieces two features draw: price, slot, stock, quantity, steps, icons
 ├─ styles/              GLOBAL CSS: tokens.css (generated), then one file per prototype component
 ├─ test/                test helpers (vitest setup, throwaway database URLs)
-├─ instrumentation.ts   server start hook → instrumentation-node.ts (boot checks)
+├─ instrumentation.ts   server start hook → instrumentation-node.ts (boot checks, routines)
 ├─ proxy.ts             runs before every request: adds HSTS from the runtime APP_ENV
 e2e/                    Playwright tests
 scripts/                migrate, seed, storage setup, design tokens, standalone assets, Docker smoke test
@@ -142,7 +145,7 @@ still refuses: the error is thrown before the write.
 Table `orders` (`src/db/schema/orders.ts`), states and arrows in
 `src/features/orders/domain/order-status.ts`, moves in `server/transition.ts`.
 
-- **One way to change state:** `transitionOrder(id, from, to, extra?)` is one
+- **One way to change state:** `transitionOrder(id, from, to, extra?, tx?)` is one
   `UPDATE … WHERE id = … AND status = from`. Two calls at the same time never both get `true`: the
   second waits for the row and no longer finds it in `from`. `false` means nothing was written: no
   such arrow, too late, or no such order.
@@ -156,6 +159,39 @@ Table `orders` (`src/db/schema/orders.ts`), states and arrows in
   leaves a gap in the numbers.
 - **The payment provider** is only `provider` and `providerPaymentId`; `qrCode` and `copyPasteCode`
   exist in any Pix.
+
+### Creating an order
+
+`createOrder()` (`server/create-order.ts`) is the only insert, called by the action of the checkout
+(`placeOrder`). The browser says which item, how many and for which character; price, name, seller,
+stock and total are read from the database. In one transaction:
+
+1. **Lock the buyer's `users` row.** One purchase per buyer at a time: a double click waits here.
+2. **Look for the same purchase:** the page makes a new `checkoutKey` each time it is drawn. Same key
+   with the same item, quantity and nick is the same order, so a resent form or a lost answer gets
+   the order that already exists. The unique index `orders_checkout_unique` guards it too.
+3. **Count the unpaid orders:** at most `MAX_UNPAID_ORDERS` (3) per account, or one account could hold
+   the whole shop without paying.
+4. **Take the stock** with `reserveStock(tx, stockItemIds, quantity)`
+   (`features/catalog/server/stock.ts`): every item in the list or none, never below zero. For a kit
+   the list is its pieces.
+5. **Insert the order** with that list in `stockItemIds`, and keep the nick in `last_nicks`, which
+   fills in the next purchase on the same game server.
+
+A refusal (`soldOut`, `notEnough`, `belowMinimum`…) is a value, not an error, and writes nothing.
+Without `settings.termsVersion` nobody can buy: the order has to say which terms were accepted.
+
+**Lock order**, for any new code that touches these rows: the buyer, then the order, then the items in
+id order (`reserveStock` and `releaseStock` already do the last part).
+
+### Expiry
+
+`startOrderExpiry()` runs when the server starts and again every 60 s. `expireOrders()` takes each
+unpaid order past `expiresAt` (by the database's clock) and, in a transaction of its own, moves it to
+`expired` and gives back `stockItemIds`. The stock goes back only after `transitionOrder` answers
+`true`, so several copies of the app, or a payment at the same moment, never give it back twice. One
+order that fails is logged and tried again the next minute. The Pix page says the time is over on the
+second, without waiting for the routine.
 
 ## How to add a feature
 
@@ -183,7 +219,7 @@ Table `orders` (`src/db/schema/orders.ts`), states and arrows in
   from the JSON. Use the tokens (`var(--ink)`), not hex values, in new CSS.
 - **Classes:** the prototype's own class names, split by component in `src/styles/` (`base`,
   `motion`, `buttons`, `item`, `ranking`, `kit`, `showcase`, `home`, `item-page`, `kit-page`,
-  `catalog`, `shell`) and imported once through `src/styles/index.css` by the root layout. A rule can be found in the artboard by its name.
+  `catalog`, `login`, `checkout`, `shell`) and imported once through `src/styles/index.css` by the root layout. A rule can be found in the artboard by its name.
   Page-only rules of an artboard go with the task that builds that page.
 - **Font:** Plus Jakarta Sans through `next/font/google`, downloaded at build time and served from
   this site; `--font-sans` names its CSS variable first.
@@ -208,6 +244,9 @@ Table `orders` (`src/db/schema/orders.ts`), states and arrows in
   `q-ex` or `q-ep`. A component two features need never crosses features: plain pieces go to
   `src/lib/ui/`, and the page in `src/app/` passes the rest as nodes (the home's cards and kit
   scene come from `features/catalog/components`).
+- **Checkout and Pix (task 3.3):** `checkout.css` has both, with the artboards' class names (`co-`,
+  `px-` and the shared `fl-`). The form checks itself with the same pure rules the server runs
+  (`features/orders/domain/checkout.ts`). The Pix page has only what needs no charge yet.
 - **Catalog filters:** the address is the only state. `parseFilters` reads it (an unknown value is
   ignored, never an error), `getCatalog` filters and orders in SQL, `catalogHref` writes every
   link. The controls are real links and a real form, so they work without JavaScript.
@@ -260,7 +299,7 @@ Table `orders` (`src/db/schema/orders.ts`), states and arrows in
 | `getUsuarioAtual()` · `exigirPapel(u, papeis)`                                                | `getCurrentUser()` · `requireRole(user, roles)`                                                                                                      | `features/auth/server/session.ts`                |
 | `souDona`, `souVendedorDoItem`, `souVendedorDoPedido`, `souCompradorDoPedido`                 | `isOwner`, `isSellerOfItem`, `isSellerOfOrder`, `isBuyerOfOrder`                                                                                     | `features/auth/domain/access.ts`                 |
 | `salvarImagem(arquivo)` · `urlDaImagem(chave, tamanho)`                                       | `saveImage(file)` · `imageUrl(key, size)`                                                                                                            | `features/media/server/images.ts`                |
-| `reservar(itemId, qtd)` · `devolver(itemId, qtd)`                                             | `reserveStock(itemId, qty)` · `releaseStock(itemId, qty)`                                                                                            | `features/catalog/server/stock.ts`               |
+| `reservar(itemId, qtd)` · `devolver(itemId, qtd)`                                             | `reserveStock(tx, itemIds, quantity)` · `releaseStock(tx, itemIds, quantity)`                                                                        | `features/catalog/server/stock.ts`               |
 | `criarPix(pedido)` · `buscarPagamento(id)`                                                    | `createPixCharge(order)` · `fetchPayment(id)`                                                                                                        | `features/payments/server/`                      |
 | `avisarVendedor(pedido)`                                                                      | `notifySeller(order)`                                                                                                                                | `features/notifications/server/notify-seller.ts` |
 
@@ -310,13 +349,13 @@ Server actions and route handlers are public endpoints, whoever the page was mea
 
 ## Tests
 
-| Kind         | Files                        | Runs against                                                                                       | Command          |
-| ------------ | ---------------------------- | -------------------------------------------------------------------------------------------------- | ---------------- |
-| Unit         | `*.test.ts` next to the file | nothing (pure code)                                                                                | `pnpm test:unit` |
-| Integration  | `*.int.test.ts` next to file | real Postgres, database `lojinha_test` (recreated and migrated by `src/test/integration-setup.ts`) | `pnpm test`      |
-| Architecture | `tests/architecture.test.ts` | ESLint API + file system                                                                           | `pnpm test:unit` |
-| End to end   | `e2e/*.spec.ts`              | the production build booted on an empty `lojinha_e2e` database, at 375 and 1440 px                 | `pnpm e2e`       |
-| Image        | `scripts/docker-smoke.sh`    | the Docker image                                                                                   | CI job `docker`  |
+| Kind         | Files                        | Runs against                                                                                                                                             | Command          |
+| ------------ | ---------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------- |
+| Unit         | `*.test.ts` next to the file | nothing (pure code)                                                                                                                                      | `pnpm test:unit` |
+| Integration  | `*.int.test.ts` next to file | real Postgres, database `lojinha_test` (recreated and migrated by `src/test/integration-setup.ts`)                                                       | `pnpm test`      |
+| Architecture | `tests/architecture.test.ts` | ESLint API + file system                                                                                                                                 | `pnpm test:unit` |
+| End to end   | `e2e/*.spec.ts`              | the production build booted on an empty `lojinha_e2e` database, at 375 and 1440 px; `checkout.spec.ts` runs last and alone, because it changes the stock | `pnpm e2e`       |
+| Image        | `scripts/docker-smoke.sh`    | the Docker image                                                                                                                                         | CI job `docker`  |
 
 Integration tests that store images use the local storage container (bucket `lojinha-test`, set by
 `src/test/integration-setup.ts`); CI runs the same RustFS image as a service. Catalog test rows
