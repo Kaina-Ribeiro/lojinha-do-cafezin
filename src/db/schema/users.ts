@@ -2,7 +2,7 @@
 // model plus `role`; the linked Discord and Google accounts are in `accounts`, the logins in
 // `sessions`.
 import { sql } from 'drizzle-orm'
-import { boolean, pgEnum, pgTable, text } from 'drizzle-orm/pg-core'
+import { boolean, pgEnum, pgTable, text, timestamp } from 'drizzle-orm/pg-core'
 import { timestamps } from './columns'
 
 /** Who the account is: `buyer` (default), `seller` (Neru) or `owner` (the store owner). */
@@ -22,5 +22,7 @@ export const users = pgTable('users', {
   emailVerified: boolean().notNull().default(false),
   image: text(),
   role: userRole().notNull().default('buyer'),
+  /** When the owner deactivated the account: it has no login until it is reactivated. Nobody is deleted. */
+  deactivatedAt: timestamp({ withTimezone: true }),
   ...timestamps,
 })

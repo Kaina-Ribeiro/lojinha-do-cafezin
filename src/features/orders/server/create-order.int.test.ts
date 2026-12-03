@@ -4,7 +4,7 @@ import { randomUUID } from 'node:crypto'
 import { asc, eq } from 'drizzle-orm'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { db } from '@/db/client'
-import { items, lastNicks, orders, settings } from '@/db/schema'
+import { items, lastNicks, orders, settings, users } from '@/db/schema'
 import type { User } from '@/features/auth/domain/account'
 import { demoSettings } from '@/features/demo/domain/demo-data'
 import {
@@ -56,6 +56,14 @@ async function kitOf(...stocks: [number, number, number]) {
   )
   return { kit, pieces }
 }
+
+it('an account deactivated a moment ago buys nothing', async () => {
+  const item = await createItem(base, { stock: 3 })
+  await db.update(users).set({ deactivatedAt: new Date() }).where(eq(users.id, buyer.id))
+  await expect(createOrder(buyer, request(item.slug))).rejects.toMatchObject({ status: 401 })
+  expect(await allOrders()).toEqual([])
+  expect(await stockOf(item.id)).toBe(3)
+})
 
 describe('a purchase', () => {
   it('takes the stock and copies the item of the database into the order', async () => {

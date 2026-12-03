@@ -1,6 +1,6 @@
 // Unit tests for `?voltar=`: only a path of this site is accepted, everything else goes home.
 import { describe, expect, it } from 'vitest'
-import { loginHref, safeReturnPath } from './return-path'
+import { loginErrorOf, loginHref, safeReturnPath } from './return-path'
 
 describe('safeReturnPath', () => {
   it.each([
@@ -66,4 +66,19 @@ describe('loginHref', () => {
     expect(loginHref('/itens', 'limite')).toBe('/entrar?voltar=%2Fitens&erro=limite')
     expect(loginHref('/', 'limite')).toBe('/entrar?erro=limite')
   })
+})
+
+describe('loginErrorOf', () => {
+  it.each([
+    [{}, null],
+    [{ erro: '' }, null],
+    [{ erro: 'limite' }, 'limite'],
+    [{ erro: 'senha' }, 'senha'],
+    [{ erro: 'desativada' }, 'desativada'],
+    // Better Auth adds its code to the address the failed login goes to.
+    [{ erro: 'falhou', error: 'desativada' }, 'desativada'],
+    [{ erro: 'falhou', error: 'access_denied' }, 'falhou'],
+    [{ error: 'state_mismatch' }, 'falhou'],
+    [{ erro: ['limite', 'senha'] }, 'falhou'],
+  ])('%j is %s', (query, error) => expect(loginErrorOf(query)).toBe(error))
 })

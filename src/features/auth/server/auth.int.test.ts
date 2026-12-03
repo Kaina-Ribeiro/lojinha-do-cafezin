@@ -16,6 +16,7 @@ import {
   testAuth,
   testSite,
 } from '@/test/auth'
+import { loginErrorOf } from '../domain/return-path'
 import { handleAuthRequest } from './handler'
 
 beforeEach(resetAuth)
@@ -71,6 +72,29 @@ describe('first login', () => {
     expect(await db.$count(sessions)).toBe(2)
     const [account] = await db.select().from(accounts)
     expect(account).toMatchObject({ accessToken: null, refreshToken: null, idToken: null })
+  })
+})
+
+describe('a deactivated account', () => {
+  it('gets no session, and the login page says why', async () => {
+    await logIn('discord', discordProfile())
+    await db.delete(sessions)
+    await db.update(users).set({ deactivatedAt: new Date() })
+    const response = await logIn('discord', discordProfile(), '/itens')
+    const address = new URL(response.headers.get('location')!)
+    expect(address.pathname).toBe('/entrar')
+    expect(loginErrorOf(Object.fromEntries(address.searchParams))).toBe('desativada')
+    expect(response.headers.getSetCookie().join()).not.toMatch(/session_token=[^;]/)
+    expect(await db.$count(sessions)).toBe(0)
+  })
+
+  it('logs in again after it is reactivated', async () => {
+    await logIn('discord', discordProfile())
+    await db.update(users).set({ deactivatedAt: new Date() })
+    await db.update(users).set({ deactivatedAt: null })
+    const response = await logIn('discord', discordProfile(), '/itens')
+    expect(response.headers.get('location')).toBe(`${testSite}/itens`)
+    expect(await db.$count(sessions)).toBe(2)
   })
 })
 

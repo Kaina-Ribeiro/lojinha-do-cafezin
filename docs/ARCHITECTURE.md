@@ -107,6 +107,9 @@ configures it). Only `features/auth/server/` imports it; everyone else calls `ge
   address that cannot receive mail (`domain/profile.ts`): whoever sends notices must skip it.
 - **Session:** a row in `sessions` for 30 days and an httpOnly, SameSite=Lax cookie (Secure outside
   local). Logging out deletes the row. The user, with the role, is read on every request.
+- **Deactivated account** (`users.deactivatedAt`): `getCurrentUser()` answers null, and every login is refused
+  where the session is created, whatever the provider. The login page says "Essa conta foi desativada pela
+  loja." (`?erro=desativada`, or `?error=` from Better Auth: `loginErrorOf`).
 - **Not stored:** provider tokens, IP address and browser of the session.
 - **Return path:** always through `safeReturnPath()` and `loginHref()` (`domain/return-path.ts`),
   which accept only paths of this site.
@@ -142,6 +145,21 @@ still refuses: the error is thrown before the write.
 - **The seller is matched by account and role:** an account that goes back to `buyer` loses the items
   and orders at once, even if `sellers.userId` still points to it.
 - **The buyer's e-mail** is selected only after `canSeeBuyerEmail(user)` (decision 44).
+
+### People
+
+`getPeople`, `changeRole` and `setDeactivated` (`features/auth/server/people.ts`), for the owner only. The
+buttons call `people-actions.ts`.
+
+- **There is always an owner:** nobody changes the own role or account, so whoever asks stays one. The rows of
+  the owners, of who asks and of the person are locked in id order, and who asks must still be an active owner:
+  two owners who take each other out at the same time leave one.
+- **The seller profile follows the account:** who becomes a seller gets a `sellers` row; who goes back to buyer
+  or is deactivated has it stopped (`active = false`), and it comes back with the role or the account. An owner
+  keeps the profile from when they sold.
+- **Nothing is deleted:** the items of who stopped stay in the shop and the orders go on, with the owner.
+- **Deactivating** ends that person's sessions. Reactivating gives the account back with the role it had.
+- **The first owner** of an empty production database has no way in yet: every new account is a buyer.
 
 ## Orders
 
@@ -368,6 +386,20 @@ are of task 4.3.
 - **The shop changes at once:** every page reads the database at each visit, so an action only calls
   `refresh()` for the panel's own page.
 
+## Store data and best sellers
+
+For the owner only. The screens are of task 4.3.
+
+- **Store data:** `saveStore` (`features/settings/server/edit-settings.ts`, action `submitStore`) writes the whole
+  form "Dados da loja", with the rules and words of `domain/store-form.ts`, and never the legal texts of the same
+  row. The links go only to WhatsApp and Discord. A CNPJ has its check digits checked, also the ones with letters.
+- **What an order already made follows:** its price, minimum and Pix time are of when it was made. The delivery
+  time and the days until it confirms itself are read now, so a change counts for it too.
+- **Best sellers** (decision 52): `saveRanking(user, itemIds)` (`features/catalog/server/ranking.ts`, action
+  `updateRanking`) replaces the whole list, up to 8 items of the game server, in one transaction with the game
+  server's row locked. One call adds, removes or moves, and its `before` undoes it. An item hidden or sold out
+  keeps its place in the list, and the home closes the gap.
+
 ## Legal texts
 
 `/termos`, `/reembolso` and `/privacidade` show `termsText`, `refundText` and `privacyText` of the
@@ -384,8 +416,13 @@ owner types; `parseLegalText()` (`src/features/legal/domain/legal-text.ts`) turn
 - an empty text shows "Este texto ainda não foi publicado.".
 
 `marked` (no dependencies of its own) only reads the Markdown; its HTML output is never used. The date on
-the page is `…UpdatedAt`: who saves a text sets it and raises `…Version`, which for the terms is what an
-order records as accepted. The demo texts are in `src/features/demo/domain/demo-legal-texts.ts`.
+the page is `…UpdatedAt`. The demo texts are in `src/features/demo/domain/demo-legal-texts.ts`.
+
+`publishText` (`features/legal/server/publish-text.ts`, action `submitText`) is the only writer, for the owner:
+it sets the date and raises `…Version`, which for the terms is what an order records as accepted. So new terms
+ask who is in the checkout to accept them again. The same text is no new version. The screen sends the version it
+was opened with, and a text someone else changed meanwhile is never written over. Only the text of now is kept:
+an order says which version was accepted, and the words of an older version are not stored.
 
 ## How to add a feature
 

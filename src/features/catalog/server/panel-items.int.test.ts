@@ -65,6 +65,7 @@ describe('the list', () => {
       priceCents: 1000,
       availableStock: 2,
       active: true,
+      rankingPosition: null,
       image: null,
     })
     expect(kit).toMatchObject({ kind: 'kit', name: 'Kit', priceCents: 1500, availableStock: 2 })

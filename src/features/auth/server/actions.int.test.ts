@@ -73,6 +73,16 @@ describe('logInWithPassword in demo mode', () => {
     expect(await redirectOf(logInWithPassword(form(credentials)))).toContain('erro=senha')
   })
 
+  it('tells a deactivated account so, only with the right password', async () => {
+    await db.update(users).set({ deactivatedAt: new Date() })
+    expect(await redirectOf(logInWithPassword(form(credentials)))).toBe(
+      '/entrar?voltar=%2Fitens%3Fq%3Da&erro=desativada',
+    )
+    const wrong = { ...credentials, senha: 'another-password' }
+    expect(await redirectOf(logInWithPassword(form(wrong)))).toContain('erro=senha')
+    expect(await db.$count(sessions)).toBe(0)
+  })
+
   it('stops a visitor after 20 attempts, even with the right password', async () => {
     requestHeaders.current = new Headers({ 'x-real-ip': '10.0.0.7' })
     const wrong = { ...credentials, senha: 'another-password' }
@@ -148,6 +158,12 @@ describe('the logged-in person', () => {
     })
     await db.update(users).set({ role: 'seller' })
     expect((await getCurrentUser())?.role).toBe('seller')
+  })
+
+  it('is null once the account is deactivated, even with a session left over', async () => {
+    await beLoggedIn()
+    await db.update(users).set({ deactivatedAt: new Date() })
+    expect(await getCurrentUser()).toBeNull()
   })
 
   it('is summed up for the header', async () => {

@@ -15,6 +15,7 @@ const errorText: Record<LoginError, string> = {
   falhou: 'Não deu para entrar. Tente de novo.',
   limite: 'Muitas tentativas seguidas. Espere alguns minutos e tente de novo.',
   senha: 'E-mail ou senha incorretos.',
+  desativada: 'Essa conta foi desativada pela loja.',
 }
 
 /** The login page. */

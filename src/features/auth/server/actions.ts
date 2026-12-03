@@ -11,7 +11,7 @@ import { redirect } from 'next/navigation'
 import { z } from 'zod'
 import { env } from '@/lib/env'
 import { clientIpFrom, hit } from '@/lib/rate-limit'
-import { loginHref, safeReturnPath } from '../domain/return-path'
+import { loginHref, safeReturnPath, type LoginError } from '../domain/return-path'
 import { auth } from './auth'
 import { passwordLimit, startLoginLimit } from './limits'
 import { configuredProviders, providerLogin } from './provider-login'
@@ -50,21 +50,22 @@ export async function logInWithPassword(form: FormData): Promise<void> {
     redirect(loginHref(returnPath, 'limite'))
   }
   const credentials = credentialsSchema.safeParse(Object.fromEntries(form))
-  const loggedIn =
-    credentials.success &&
-    (await auth.api
-      .signInEmail({
-        body: { email: credentials.data.email, password: credentials.data.senha },
-        headers: requestHeaders,
-      })
-      .then(
-        () => true,
-        (error: { statusCode?: number }) => {
-          if (error.statusCode === 401) return false
-          throw error
-        },
-      ))
-  if (!loggedIn) redirect(loginHref(returnPath, 'senha'))
+  const refused: LoginError | null = !credentials.success
+    ? 'senha'
+    : await auth.api
+        .signInEmail({
+          body: { email: credentials.data.email, password: credentials.data.senha },
+          headers: requestHeaders,
+        })
+        .then(
+          () => null,
+          (error: { statusCode?: number; body?: { code?: string } }) => {
+            if (error.statusCode === 401) return 'senha'
+            if (error.body?.code === 'desativada') return 'desativada'
+            throw error
+          },
+        )
+  if (refused) redirect(loginHref(returnPath, refused))
   redirect(returnPath as Route)
 }
 

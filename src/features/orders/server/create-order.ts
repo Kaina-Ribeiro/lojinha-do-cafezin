@@ -6,7 +6,7 @@ import 'server-only'
 import { and, eq, min, sql, inArray } from 'drizzle-orm'
 import { db, type Transaction } from '@/db/client'
 import { items, lastNicks, orders, users } from '@/db/schema'
-import { rolesThat } from '@/features/auth/domain/access'
+import { AccessError, rolesThat } from '@/features/auth/domain/access'
 import type { User } from '@/features/auth/domain/account'
 import { requireRole } from '@/features/auth/server/session'
 import { reserveStock, stockItemIdsOf } from '@/features/catalog/server/stock'
@@ -53,7 +53,13 @@ export async function createOrder(
   return db.transaction(async (tx) => {
     // One purchase of this buyer at a time: a double click waits here and finds the order of the
     // first one, and the count of unpaid orders cannot be passed by forms that arrive together.
-    await tx.select({ id: users.id }).from(users).where(eq(users.id, buyer.id)).for('no key update')
+    const [account] = await tx
+      .select({ deactivatedAt: users.deactivatedAt })
+      .from(users)
+      .where(eq(users.id, buyer.id))
+      .for('no key update')
+    // Deactivated since the request began: to the store, nobody is logged in.
+    if (!account || account.deactivatedAt) throw new AccessError(401)
 
     const [item] = await tx
       .select({
