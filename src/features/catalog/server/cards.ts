@@ -27,7 +27,7 @@ export type CatalogCard = {
   priceCents: number
   /** Units that can be bought now (a kit: its scarcest piece). Always above 0 here. */
   availableStock: number
-  /** A kit's pieces bought one by one; null for an item. */
+  /** A kit's pieces bought one by one, when they cost more than the kit; null otherwise. */
   separatePriceCents: number | null
   category: { slug: string; name: string }
   sellerName: string
@@ -100,7 +100,9 @@ export async function readCards(where: SQL | undefined, orderBy: SQL[], limit?: 
       attributes: row.attributes,
       priceCents: row.priceCents,
       availableStock: row.availableStock,
-      separatePriceCents: row.separatePriceCents,
+      // The card strikes it through, as the price before the kit's.
+      separatePriceCents:
+        (row.separatePriceCents ?? 0) > row.priceCents ? row.separatePriceCents : null,
       category: { slug: row.categorySlug, name: row.categoryName },
       sellerName: row.sellerName,
       pieceRoles: roles.get(row.id) ?? [],

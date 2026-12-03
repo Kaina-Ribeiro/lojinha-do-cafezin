@@ -44,7 +44,7 @@
 | 4 | 4.1 Tabela `messages`, API do chat e mensagens de sistema | ✅ |
 | 4 | 4.2 Tela do Pedido com chat e "Confirmar que recebi"; Minhas compras | ✅ |
 | 4 | 4.5 Print no chat (decisão 54) | ✅ |
-| 4 | 4.3 Painel da vendedora e da dona (um painel só) | ⏳ lado do servidor dos pedidos feito (4.3a); faltam itens, dados da loja e as telas |
+| 4 | 4.3 Painel da vendedora e da dona (um painel só) | ⏳ lado do servidor dos pedidos (4.3a) e dos itens e kits (4.3b) feito; faltam os dados da loja e as telas |
 | 4 | 4.4 Aviso no Discord da Neru quando o pedido fica pago | ✅ (falta a Café criar o webhook: `docs/DISCORD-NOTICE-SETUP.md`; o primeiro aviso de verdade sai com o Pix da 3.4) |
 | 5 | 5.1 Avaliações: avaliar no pedido, estrelas na página do item | ⏳ |
 | 5 | 5.2 Textos editáveis: termos, reembolso, privacidade, rodapé, prazos | ⏳ parte pública feita (as três páginas e os links); falta o editor com pré-visualização, que vai com a 4.3 |
@@ -356,6 +356,16 @@ Os nomes que as outras fases usam são estes (em inglês, decisão 28); não mud
   - **"Mensagem nova"** é por pessoa (`order_reads`) e some quando ela abre o chat. Conta o que qualquer outra pessoa escreveu, não os passos do pedido. ⚠️ O link para o pedido não pode ter `prefetch={true}`: marcaria como lido sem abrir;
   - ⚠️ um pedido entregue não pode ser cancelado nem reembolsado pelo painel: o diagrama do dia 0 não tem essa seta;
   - sem prancheta [proposta]: as linhas do chat "Pix devolvido" e "Nick corrigido de MestreYury para MestreYuri"; "Todos" não mostra pedido que nunca foi pago.
+- **Feito na 4.3b** (só o servidor, sem telas), itens e kits: o que as telas chamam. As regras estão em `docs/ARCHITECTURE.md`, "Items and kits in the panel":
+  - ler, em `src/features/catalog/server/panel-items.ts`: `getPanelItems(user): Promise<PanelItem[]>` (a lista) · `getPanelItem(user, id): Promise<PanelItemPage>` (editar item ou kit; traz as peças, o preço separado e `inKits`) · `getItemFormOptions(user)` → `{ categories, sellers }` (`sellers` só para a dona) · `getPieceOptions(user, sellerId?)` (o "Trocar" das peças; ao editar um kit, passe o `sellerId` dele);
+  - contar, filtrar e buscar enquanto a pessoa digita, em `domain/panel-items.ts` (a lista toda já está na página): `itemState(item)` (`onSale`, `low`, `soldOut`, `hidden`) · `countItems(items)` · `filterItems(items, { state, search })`;
+  - gravar, em `server/panel-actions.ts` (ações do servidor; os nomes dos campos estão no comentário de cada uma): `submitItem(anterior, formData)` e `submitKit(anterior, formData)` → `{ saved: { id, slug } }` ou `{ errors, alert }` · `updatePrice(id, digitado)`, `updateStock(id, visto, digitado)` → `{ before, after }` ou `{ error }` · `updateShown(id, naLoja)` → `{ before, after }`;
+  - "Desfazer": `updatePrice(id, brlInput(before))`, `updateStock(id, after, String(before))`, `updateShown(id, before)`. Use o `before` da resposta, não o número que estava na tela: pode ter havido uma venda no meio;
+  - foto: `POST /api/items/photos` com o arquivo no corpo → 201 `{ key, thumb, full }` (401, 403, 413 acima de 12 MB, 415 não é JPEG, PNG nem WebP, 422 não abre, 429 muitas). A `key` vai no campo `foto` do formulário; vazia, fica a que já tinha;
+  - preço digitado: `parseBRL("6,00")` e `brlInput(600)` em `src/lib/money.ts`; os limites de cada campo em `domain/item-form.ts`;
+  - desligue o botão enquanto salva: dois envios de um item novo são dois itens;
+  - sem desenho [proposta]: kit de 2 ou 3 peças, uma por lugar; preço até R$ 10.000,00 e estoque até 99.999; estoque 0 vale como "não tenho mais nenhum", mesmo que um pedido vencido tenha devolvido unidades; "acabando" a partir de 5, como na loja; o card só risca o preço separado do kit quando ele é maior; a dona escolhe quem vende o item novo; e todas as frases de erro de `domain/item-form.ts`, "Escolha quem vende este item.", "Essa foto não está mais guardada. Escolha de novo." e "Confira 2 campos antes de salvar.";
+  - fica para depois: se o preço muda com alguém no checkout, o pedido sai com o preço novo, que a pessoa vê na tela do Pix antes de pagar. Avisar antes, no próprio checkout, entra com a 3.4.
 
 **4.4 Aviso no Discord** (decisão 24):
 - quando o pedido vai para `paid`, `notifySeller` manda uma mensagem no canal da Neru pelo webhook `DISCORD_WEBHOOK_PEDIDOS`, com o número do pedido, o item, a quantidade e o link do painel. O texto é [proposta];

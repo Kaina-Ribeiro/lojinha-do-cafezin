@@ -2,11 +2,14 @@
 // is accepted by its first bytes, never by its name or declared type, and every stored image gets
 // a key the server generates, so a caller can never choose where a file lands.
 
-/** Largest upload accepted, in bytes (5 MB). Checked before the file is read. */
-export const IMAGE_MAX_BYTES = 5 * 1024 * 1024
+/**
+ * Largest upload accepted, in bytes: 12 MB, like a photo of the order chat, so the store says one limit.
+ * Checked before the file is read.
+ */
+export const IMAGE_MAX_BYTES = 12 * 1024 * 1024
 
-/** Largest picture accepted, in pixels (25 megapixels), so a tiny file cannot expand into GBs. */
-export const IMAGE_MAX_PIXELS = 25_000_000
+/** Largest picture accepted, in pixels (50 megapixels), so a tiny file cannot expand into GBs. */
+export const IMAGE_MAX_PIXELS = 50_000_000
 
 /** Longest side of each stored size, in pixels. Smaller uploads are never enlarged. */
 export const IMAGE_SIZES = { full: 1024, thumb: 256 } as const
@@ -14,7 +17,10 @@ export const IMAGE_SIZES = { full: 1024, thumb: 256 } as const
 /** A stored size: `full` for the item page, `thumb` for cards and lists. */
 export type ImageSize = keyof typeof IMAGE_SIZES
 
-/** Formats accepted on upload. SVG is not one of them: it can carry scripts. */
+/**
+ * Formats recognised. Only JPEG, PNG and WebP are accepted; a GIF is named to be refused. SVG can carry
+ * scripts, so it is not even one of them.
+ */
 export type ImageFormat = 'jpeg' | 'png' | 'gif' | 'webp'
 
 /** Why an upload was refused; the panel turns it into a message. */
@@ -41,8 +47,8 @@ function startsWith(file: Uint8Array, signature: string | number[], offset = 0):
 }
 
 /**
- * The image format announced by the file's first bytes, or `null` when it is not one of the
- * accepted formats (SVG, HTML, PDF, anything else).
+ * The image format announced by the file's first bytes, or `null` when it is none of these
+ * formats (SVG, HTML, PDF, anything else).
  */
 export function sniffImageFormat(file: Uint8Array): ImageFormat | null {
   if (startsWith(file, [0xff, 0xd8, 0xff])) return 'jpeg'

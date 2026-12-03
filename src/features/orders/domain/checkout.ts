@@ -1,5 +1,6 @@
 // The checkout form (pure): what it asks for, the words of each error and its address. The page runs
 // these rules while the person types and the server action runs them again on what arrives.
+import { formAlert } from '@/lib/form-alert'
 
 /** What the form asks for, as typed. */
 export type CheckoutForm = { nick: string; nickAgain: string; level20: boolean; terms: boolean }
@@ -46,9 +47,7 @@ export function checkForm(form: CheckoutForm): CheckoutErrors {
 
 /** The line over the button that counts the errors, or null without any. */
 export function alertText(errors: CheckoutErrors): string | null {
-  const count = Object.keys(errors).length
-  if (count === 0) return null
-  return `Confira ${count} ${count === 1 ? 'campo' : 'campos'} antes de pagar.`
+  return formAlert(errors, 'pagar')
 }
 
 /** A quantity from the address or the form: a whole number from 1 up, or null. */
