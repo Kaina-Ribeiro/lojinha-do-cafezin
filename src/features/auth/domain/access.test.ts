@@ -1,6 +1,7 @@
 // Unit tests of the access rules: the edge of each rule. The matrix "Quem vê o quê" of dia 0, line
 // by line, is in ../server/access-matrix.test.ts.
 import { describe, expect, it } from 'vitest'
+import { orderStatuses } from '@/features/orders/domain/order-status'
 import {
   canEditItem,
   canEditNick,
@@ -17,7 +18,7 @@ import {
 const buyer = { id: 'rafa', role: 'buyer' as const }
 const seller = { id: 'neru', role: 'seller' as const }
 const owner = { id: 'cafe', role: 'owner' as const }
-const order = { buyerId: 'rafa', sellerUserId: 'neru', status: 'paid' }
+const order = { buyerId: 'rafa', sellerUserId: 'neru', status: 'paid' as const }
 
 describe('isOwner', () => {
   it('is only about the role', () => {
@@ -61,7 +62,7 @@ describe('isBuyerOfOrder', () => {
 
 describe('canSeeOrder', () => {
   it('hides a payment without stock from the seller, not from the buyer who paid', () => {
-    const outOfStock = { ...order, status: 'paid_out_of_stock' }
+    const outOfStock = { ...order, status: 'paid_out_of_stock' as const }
     expect(canSeeOrder(seller, outOfStock)).toBe(false)
     expect(canSeeOrder(buyer, outOfStock)).toBe(true)
     expect(canSeeOrder(owner, outOfStock)).toBe(true)
@@ -69,30 +70,22 @@ describe('canSeeOrder', () => {
 })
 
 describe('canEditNick', () => {
-  it.each([
-    ['awaiting_payment', true],
-    ['paid', false],
-    ['shipped', false],
-    ['delivered', false],
-    ['expired', false],
-    ['cancelled', false],
-    ['paid_out_of_stock', false],
-  ])('in %s, the buyer: %s; the owner: always', (status, allowed) => {
-    expect(canEditNick(buyer, { ...order, status })).toBe(allowed)
-    expect(canEditNick(owner, { ...order, status })).toBe(true)
+  it('is the buyer until paying, and the owner always', () => {
+    const canEdit = (user: typeof buyer | typeof owner) =>
+      orderStatuses.filter((status) => canEditNick(user, { ...order, status }))
+    expect(canEdit(buyer)).toEqual(['awaiting_payment'])
+    expect(canEdit(owner)).toEqual(orderStatuses)
   })
 })
 
 describe('canReviewOrder', () => {
-  it.each(['awaiting_payment', 'paid', 'shipped', 'expired', 'cancelled', 'paid_out_of_stock'])(
-    'refuses an order in %s',
-    (status) => {
-      expect(canReviewOrder(buyer, { ...order, status })).toBe(false)
-    },
-  )
+  it('opens only when the order is delivered', () => {
+    const open = orderStatuses.filter((status) => canReviewOrder(buyer, { ...order, status }))
+    expect(open).toEqual(['delivered'])
+  })
 
   it('accepts only the person who bought a delivered order', () => {
-    const delivered = { ...order, status: 'delivered' }
+    const delivered = { ...order, status: 'delivered' as const }
     expect(canReviewOrder(buyer, delivered)).toBe(true)
     for (const user of [null, seller, owner, { id: 'bia', role: 'buyer' as const }]) {
       expect(canReviewOrder(user, delivered)).toBe(false)

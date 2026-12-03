@@ -38,7 +38,7 @@
 | 2 | 2.2 Login Discord e Google (Better Auth), sessão, tela Entrar, cabeçalho logado, login de teste por e-mail e senha das contas do seed (`DEMO_MODE=1`) | ✅ (falta testar Discord e Google com as chaves reais da 2.1) |
 | 2 | 2.3 Papéis e acesso (`requireRole`, `features/auth/domain/access.ts`), testes da matriz "Quem vê o quê" | ✅ |
 | 3 | 3.1 Checklist do Gabriel: termos do Mercado Pago lidos e conta sandbox | ⏳ |
-| 3 | 3.2 Tabela `orders`, estados e `transitionOrder` | ⏳ |
+| 3 | 3.2 Tabela `orders`, estados e `transitionOrder` | ✅ |
 | 3 | 3.3 Checkout (nick 2×, nível 20, termos, quantidade) e reserva de estoque | ⏳ |
 | 3 | 3.4 Pix do Mercado Pago, tela do Pix, webhook idempotente, expiração | ⏳ |
 | 4 | 4.1 Tabela `messages`, API do chat e mensagens de sistema | ⏳ |
@@ -129,7 +129,7 @@ Os nomes que as outras fases usam são estes (em inglês, decisão 28); não mud
 | `src/features/auth/server/session.ts` | `getCurrentUser(): Promise<User \| null>` · `requireRole(user: User \| null, roles: readonly Role[]): User` (lança `AccessError` 401/403) · `answerAccessError(error, path): never` (a resposta de uma página ou ação: 401 vai para o login e volta, 403 vira a página 404) | sessão do comprador, da vendedora e da dona (Better Auth por baixo) |
 | `src/features/auth/domain/access.ts` | `isOwner(user)`, `isSellerOfItem(user, item)`, `isSellerOfOrder(user, order)`, `isBuyerOfOrder(user, order)`, `canSeeOrder`, `canSeeBuyerEmail`, `canEditItem`, `canEditNick`, `canMarkShipped`, `canMarkDelivered`, `canReviewOrder` e as listas `rolesThat` | funções puras de acesso, usadas por toda rota e ação do servidor |
 | `src/features/media/server/images.ts` | `saveImage(file): Promise<{ key, width, height }>` · `imageUrl(key, size)` | envia para o armazenamento S3 e gera as miniaturas com sharp |
-| `src/features/orders/domain/order-status.ts` · `src/features/orders/server/transition.ts` | `type OrderStatus = 'awaiting_payment' \| 'paid' \| 'paid_out_of_stock' \| 'shipped' \| 'delivered' \| 'expired' \| 'cancelled'` · `transitionOrder(orderId: number, from: OrderStatus, to: OrderStatus, extra?: Partial<Order>): Promise<boolean>` (UPDATE condicional; `true` se mudou; cria a mensagem de sistema) | base de `order-moves.ts` da Checkpoint Geek |
+| `src/features/orders/domain/order-status.ts` · `src/features/orders/server/transition.ts` | `type OrderStatus = 'awaiting_payment' \| 'paid' \| 'paid_out_of_stock' \| 'shipped' \| 'delivered' \| 'expired' \| 'cancelled'` · `transitionOrder(orderId: number, from: OrderStatus, to: OrderStatus, extra?: OrderChanges): Promise<boolean>` (UPDATE condicional; `true` se mudou; `extra` são só as colunas do pagamento e as datas; grava a data do passo; a mensagem de sistema entra na 4.1, com a tabela `messages`) | base de `order-moves.ts` da Checkpoint Geek |
 | `src/features/catalog/server/stock.ts` | `reserveStock(itemId: number, qty: number): Promise<boolean>` · `releaseStock(itemId: number, qty: number): Promise<void>` | UPDATE `stock = stock - qty WHERE stock >= qty`; base de `stock.ts` |
 | `src/features/payments/server/index.ts` | `createPixCharge(order): Promise<{ provider, providerPaymentId, qrCode, copyPasteCode, expiresAt }>` · `fetchPayment(providerPaymentId)` | a peça trocável do Pix (decisão 23). A única implementação na v1 é `features/payments/server/mercadopago.ts`, portada da Checkpoint Geek |
 | `src/features/notifications/server/notify-seller.ts` | `notifySeller(order): Promise<void>` | manda a mensagem no Discord da Neru (`DISCORD_WEBHOOK_PEDIDOS`); uma falha aqui nunca desfaz o pagamento |
@@ -242,6 +242,11 @@ Os nomes que as outras fases usam são estes (em inglês, decisão 28); não mud
 - tabela `orders` (campos do dia 0, com a cópia do nome, preço e imagem do item, o `gameServerId` copiado do item, e `provider` + `providerPaymentId` no pagamento) e número sequencial a partir de 1001;
 - `features/orders/domain/order-status.ts` com o diagrama do dia 0, mais `paid_out_of_stock`.
 - **Teste:** cada transição válida muda; cada transição inválida devolve `false` sem mudar.
+- **Feito na 3.2**, o que as próximas tarefas precisam saber:
+  - `orders.stockItemIds` guarda de quais itens o pedido tirou estoque (o próprio item, ou as peças do kit naquele dia). A 3.3 preenche e reserva por essa lista, e copia a vendedora, o servidor do jogo, o nome, o preço e a imagem da linha do item lida na mesma transação (o banco não confere essas cópias); a 3.4 devolve por ela, nunca por `kit_pieces`;
+  - ⚠️ estoque e estado mudam juntos: na 3.4, `transitionOrder` precisa rodar na mesma transação de `reserveStock` / `releaseStock` (hoje usa a conexão `db`; receber a transação é um parâmetro a mais, que entra com o primeiro uso);
+  - `paid_out_of_stock` → `cancelled` não está no diagrama do dia 0 e foi incluída [proposta]: é como a dona fecha o pedido depois de reembolsar;
+  - as vendas da semana e o ranking de verdade (decisões 40 e 52) não entraram: precisam de pedidos pagos (3.4) e das regras que estão em "A confirmar" no dia 0.
 
 **3.3 Checkout** (pranchetas `Checkout` e `CheckoutCelular`, rota `/comprar/[slug]`, exige login):
 - valida o valor mínimo pela configuração, os dois nicks, a caixa do nível 20 e os termos (guarda a versão);

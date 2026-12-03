@@ -26,6 +26,9 @@ Rules for AI coding sessions in this repository. Details: [README.md](README.md)
   server of the same build runs with `DEMO_MODE=1` for the login tests).
 - New table: one file in `src/db/schema/`, re-exported by its `index.ts`, then `pnpm db:generate`;
   never hand-edit generated SQL.
+- Orders: `orders.status` is written only by `transitionOrder()`
+  (`src/features/orders/server/transition.ts`). What must happen once (give the stock back, notify)
+  happens only when it returned `true`.
 - Images: only through `saveImage` / `imageUrl` (`src/features/media/server/images.ts`).
   Pages load them from this site (`/imagens/<id>/<size>.webp`), never from a storage URL.
 - Styles: global CSS in `src/styles/` with the prototype's class names; `tokens.css` is generated
