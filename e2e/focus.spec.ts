@@ -43,14 +43,13 @@ async function expectOneRing(control: Locator, box: string) {
 
 const search = (page: Page) => page.getByRole('searchbox', { name: 'Buscar itens' })
 
-test('the search of the home and of the catalog has one ring, on the pill', async ({ page }) => {
+test('the searches and the sort box have one ring, on the box the visitor sees', async ({ page }) => {
   const isPhone = (page.viewportSize()?.width ?? 0) < 1000
   await page.goto('/')
   await expectOneRing(search(page), 'hm-search')
   await page.goto('/itens')
   await expectOneRing(search(page), isPhone ? 'ct-search' : 'ct-find')
-  await expect(page.getByLabel('Ordenar por')).toBeVisible()
-  expect(await rings(page.getByLabel('Ordenar por'))).toHaveLength(1)
+  await expectOneRing(page.getByLabel('Ordenar por'), 'ct-sel')
 })
 
 test('the button inside the pill has its own ring, and the pill has none', async ({ page }) => {
