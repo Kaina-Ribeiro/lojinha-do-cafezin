@@ -10,6 +10,7 @@ import {
   gameServers,
   items,
   kitPieces,
+  messages,
   orders,
   sellers,
   settings,
@@ -181,6 +182,7 @@ describe('seedDemo run again', () => {
     expect(await stock()).toBe(item!.stock - 2)
     await expireOrders()
     expect(await stock()).toBe(item!.stock)
+    await db.delete(messages)
     await db.delete(orders)
   }, 60_000)
 })

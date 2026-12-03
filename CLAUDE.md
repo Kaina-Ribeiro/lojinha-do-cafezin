@@ -28,7 +28,11 @@ Rules for AI coding sessions in this repository. Details: [README.md](README.md)
   never hand-edit generated SQL.
 - Orders: `orders.status` is written only by `transitionOrder()`
   (`src/features/orders/server/transition.ts`). What must happen once (give the stock back, notify)
-  happens only when it returned `true`. It takes a transaction, so stock and state change together.
+  happens only when it returned `true`. It takes a transaction, so stock and state change together. It
+  also writes the step's line in the order's chat.
+- Chat: `messages` is inserted only by `appendMessage()` (`src/features/orders/server/messages.ts`),
+  which locks the order, so `GET /api/orders/<number>/messages?after=<id>` never loses one. A route
+  handler that writes checks `isSameOrigin(request)` (`src/lib/same-origin.ts`).
 - Buying: only `createOrder()` (`src/features/orders/server/create-order.ts`) inserts an order, and a
   sale changes `items.stock` only through `reserveStock` / `releaseStock`
   (`src/features/catalog/server/stock.ts`), given the order's `stockItemIds`. Unpaid orders expire by a

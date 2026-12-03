@@ -5,6 +5,7 @@ import { notFound } from 'next/navigation'
 import { answerAccessError, getCurrentUser } from '@/features/auth/server/session'
 import { PurchaseItem } from '@/features/catalog/components/PurchaseItem'
 import { PixPage } from '@/features/orders/components/PixPage'
+import { parseOrderNumber } from '@/features/orders/domain/order-number'
 import { getPixPage } from '@/features/orders/server/queries'
 
 export const metadata: Metadata = { title: 'Pague com Pix', robots: { index: false } }
@@ -12,8 +13,9 @@ export const metadata: Metadata = { title: 'Pague com Pix', robots: { index: fal
 /** The Pix page. */
 export default async function PixRoute({ params }: PageProps<'/pedido/[numero]/pix'>) {
   const { numero } = await params
-  if (!/^[1-9]\d{0,8}$/.test(numero)) notFound()
-  const order = await getPixPage(await getCurrentUser(), Number(numero)).catch((error) =>
+  const number = parseOrderNumber(numero)
+  if (number === null) notFound()
+  const order = await getPixPage(await getCurrentUser(), number).catch((error) =>
     answerAccessError(error, `/pedido/${numero}/pix`),
   )
   // "Pix aprovado" and what comes after it have no screen yet (tasks 3.4 and 4.2), and nothing pays an

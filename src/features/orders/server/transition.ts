@@ -5,7 +5,9 @@ import 'server-only'
 import { and, eq } from 'drizzle-orm'
 import { db, type Transaction } from '@/db/client'
 import { orders } from '@/db/schema'
+import { stepTexts } from '../domain/messages'
 import { canMove, type OrderStatus } from '../domain/order-status'
+import { appendMessage } from './messages'
 
 /** A whole row of `orders`. Never send it to the browser: select the columns a page needs. */
 export type Order = typeof orders.$inferSelect
@@ -37,11 +39,12 @@ function stepDates(to: OrderStatus, extra: OrderChanges): OrderChanges {
 }
 
 /**
- * Moves the order from one state to another, with its date and the `extra` columns. Returns whether
- * this call moved it: `false` (and nothing written) when the diagram has no such move, when the order
- * is no longer in `from`, or when it does not exist. Two calls at the same time never both get `true`:
- * Postgres makes the second wait for the row and look at the state again. So whatever must happen
- * once (give the stock back, tell the seller) happens only after a `true`.
+ * Moves the order from one state to another, with its date, the `extra` columns and the step's line in
+ * the order's chat: all of it or nothing. Returns whether this call moved it: `false` (and nothing
+ * written) when the diagram has no such move, when the order is no longer in `from`, or when it does not
+ * exist. Two calls at the same time never both get `true`: Postgres makes the second wait for the row and
+ * look at the state again. So whatever must happen once (give the stock back, tell the seller) happens
+ * only after a `true`.
  *
  * When stock changes with the state, give the transaction both run in: one never stays without the
  * other.
@@ -54,13 +57,17 @@ export async function transitionOrder(
   from: OrderStatus,
   to: OrderStatus,
   extra: OrderChanges = {},
-  tx: Transaction | typeof db = db,
+  tx?: Transaction,
 ): Promise<boolean> {
-  if (!canMove(from, to)) return false
+  // Nothing moves to `awaiting_payment`: an order begins there.
+  if (!canMove(from, to) || to === 'awaiting_payment') return false
+  if (!tx) return db.transaction((own) => transitionOrder(orderId, from, to, extra, own))
   const moved = await tx
     .update(orders)
     .set({ ...extra, ...stepDates(to, extra), status: to })
     .where(and(eq(orders.id, orderId), eq(orders.status, from)))
     .returning({ id: orders.id })
-  return moved.length === 1
+  if (moved.length === 0) return false
+  await appendMessage(tx, orderId, { author: 'system', text: stepTexts[to] })
+  return true
 }

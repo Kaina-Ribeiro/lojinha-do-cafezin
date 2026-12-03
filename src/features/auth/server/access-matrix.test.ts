@@ -1,6 +1,6 @@
 // The matrix "Quem vê o quê" of dia 0: one test per line, with everything that person may do. The
-// orders, chat, reviews and panel do not exist yet: here are their rules, and docs/plans/site-v1.md
-// (task 2.3) says which task wires each one.
+// reviews and the panel do not exist yet: here are their rules, and docs/plans/site-v1.md (task 2.3)
+// says which task wires each one.
 import { expect, it } from 'vitest'
 import type { Role } from '../domain/account'
 import {
