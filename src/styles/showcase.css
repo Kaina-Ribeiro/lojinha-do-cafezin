@@ -75,8 +75,10 @@
   object-fit: cover;
   background: var(--slot-well-warm);
 }
-.vchip:hover {
-  border-color: var(--peach);
+@media (hover: hover) {
+  .vchip:hover {
+    border-color: var(--peach);
+  }
 }
 .vchip[aria-pressed='true'] {
   background: var(--ink);
@@ -118,12 +120,18 @@
     transform 0.2s ease,
     box-shadow 0.2s ease;
 }
-.icard:hover {
-  transform: translateY(-4px);
+@media (hover: hover) {
+  .icard:hover {
+    transform: translateY(-4px);
+  }
 }
-.icard:hover,
 .icard:focus-visible {
   z-index: 6;
+}
+@media (hover: hover) {
+  .icard:hover {
+    z-index: 6;
+  }
 }
 .itip {
   position: absolute;
@@ -151,11 +159,17 @@
     visibility 0.16s;
   pointer-events: none;
 }
-.icard:hover .itip,
 .icard:focus-visible .itip {
   opacity: 1;
   visibility: visible;
   transform: none;
+}
+@media (hover: hover) {
+  .icard:hover .itip {
+    opacity: 1;
+    visibility: visible;
+    transform: none;
+  }
 }
 .vgrid .icard:nth-child(4n) .itip {
   left: auto;
@@ -200,8 +214,10 @@
 .islot.br .in {
   background: var(--slot-well-warm);
 }
-.icard:hover .islot img {
-  transform: scale(1.07);
+@media (hover: hover) {
+  .icard:hover .islot img {
+    transform: scale(1.07);
+  }
 }
 .vr {
   padding: 8px;
@@ -210,9 +226,11 @@
   border: 1px solid var(--item-border);
   box-shadow: var(--shadow-item);
 }
-.vr:hover {
-  border-color: var(--item-border-hover);
-  box-shadow: var(--shadow-item-hover);
+@media (hover: hover) {
+  .vr:hover {
+    border-color: var(--item-border-hover);
+    box-shadow: var(--shadow-item-hover);
+  }
 }
 .vr .vr-tile {
   position: relative;
@@ -273,6 +291,32 @@
   color: var(--item-tag);
   background: linear-gradient(180deg, var(--item-tag-1), var(--item-tag-2));
   box-shadow: inset 0 0 0 1px rgba(242, 196, 90, 0.55);
+}
+/* In a narrow tile the two badges have the size of the phone's, or they meet. */
+.vr .vr-tile {
+  container-type: inline-size;
+}
+@container (max-width: 212px) {
+  .vr .vr-q,
+  .vr .vr-tag {
+    top: 6px;
+    height: 22px;
+    padding: 0 6px;
+    font-size: 11px;
+    letter-spacing: -0.01em;
+  }
+  .vr .vr-q {
+    left: 6px;
+    gap: 4px;
+  }
+  .vr .vr-q i {
+    width: 7px;
+    height: 7px;
+  }
+  .vr .vr-tag {
+    right: 6px;
+    line-height: 22px;
+  }
 }
 .vr .vr-body {
   display: flex;
@@ -347,9 +391,24 @@
   gap: 5px;
   font-size: 12px;
   color: var(--ink-3);
+  white-space: nowrap;
 }
 .vr .vr-body {
   margin-top: 0;
+  container-type: inline-size;
+}
+/* In a narrow card the price and the delivery do not fit side by side: one under the other, in every
+   card of the row, so their lines match. */
+@container (max-width: 205px) {
+  .vr .of-foot {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+  }
+  .vr .of-side {
+    align-items: flex-start;
+    gap: 3px;
+  }
 }
 .vgrid .vr {
   min-height: 100%;
@@ -398,8 +457,19 @@
   color: var(--ink-inverse);
   cursor: pointer;
 }
-.vpill :is(button, a):hover {
-  background: var(--pill-button-hover);
+/* a finger needs more than the small circle */
+.vpill :is(button, a) {
+  position: relative;
+}
+.vpill :is(button, a)::after {
+  content: '';
+  position: absolute;
+  inset: -9px;
+}
+@media (hover: hover) {
+  .vpill :is(button, a):hover {
+    background: var(--pill-button-hover);
+  }
 }
 .vmorebar {
   display: flex;
@@ -424,11 +494,13 @@
     border-color 0.15s ease,
     box-shadow 0.15s ease;
 }
-.vmore:hover {
-  border-color: var(--item-border-hover);
-  box-shadow:
-    0 0 0 3px rgba(232, 174, 68, 0.26),
-    0 8px 20px rgba(74, 44, 16, 0.1);
+@media (hover: hover) {
+  .vmore:hover {
+    border-color: var(--item-border-hover);
+    box-shadow:
+      0 0 0 3px rgba(232, 174, 68, 0.26),
+      0 8px 20px rgba(74, 44, 16, 0.1);
+  }
 }
 .vmore:focus-visible {
   outline: 3px solid var(--orange-ink);

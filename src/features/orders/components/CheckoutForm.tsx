@@ -232,7 +232,7 @@ export function CheckoutForm({
           </label>
           <FieldError id="co-e4" text={errors.terms} />
         </section>
-        <div className="co-pay">
+        <div className="co-pay mt-night">
           <p className="co-alert" role="alert" hidden={!alert}>
             <WarningIcon />
             <span>{alert}</span>

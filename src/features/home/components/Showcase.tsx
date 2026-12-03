@@ -32,8 +32,11 @@ export function Showcase({
         <div>
           <h2 className="hm-h2">Itens à venda</h2>
           <p className="hm-sub">
-            Escolha uma categoria acima para filtrar. Passe o mouse sobre um item para ver qualidade
-            e atributos.
+            Escolha uma categoria acima para filtrar.
+            <span className="ct-mouse">
+              {' '}
+              Passe o mouse sobre um item para ver qualidade e atributos.
+            </span>
           </p>
         </div>
         <div className="vright">

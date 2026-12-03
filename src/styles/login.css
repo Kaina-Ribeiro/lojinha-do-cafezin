@@ -12,6 +12,8 @@
   right: 0;
   top: 0;
   height: 520px;
+  /* a page shorter than this must not cover the footer */
+  max-height: 100%;
   background: linear-gradient(
     180deg,
     var(--sky-ground) 0%,
@@ -139,6 +141,7 @@
   line-height: 1.2;
   letter-spacing: -0.01em;
   color: var(--qd);
+  text-wrap: balance;
 }
 .fl-imeta {
   display: flex;
@@ -178,6 +181,7 @@
 .fl-iby {
   text-wrap: balance;
   margin: 0;
+  text-wrap: balance;
   font-size: 13.5px;
   color: var(--ink-3);
 }
@@ -227,6 +231,10 @@
   background: #ffffff;
   animation: twinkle 4.2s ease-in-out infinite;
 }
+/* the star that falls on "Você está comprando" */
+.en-sky:has(.en-kick) .it-star:nth-child(4) {
+  display: none;
+}
 .en-kick {
   margin: 0;
   font-size: 15px;
@@ -248,7 +256,7 @@
   --surface-card: #ffffff;
   --ink: #17163a;
   --ink-2: #4d4a6b;
-  --ink-3: #6b6788;
+  --ink-3: #605c7d;
   --line-soft: #eeebf5;
   --quality-common-text: #6b6356;
   --quality-rare-text: #2457c5;
@@ -279,16 +287,17 @@
   gap: 8px;
 }
 .en-trust li {
+  text-wrap: balance;
   display: flex;
   flex-direction: column;
   gap: 6px;
   padding: 12px 12px 11px;
   border-radius: var(--radius-md);
-  background: rgba(10, 11, 38, 0.38);
-  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(10, 11, 38, 0.66);
+  border: 1px solid rgba(255, 255, 255, 0.16);
   font-size: 13.5px;
   line-height: 1.3;
-  color: var(--night-text-2);
+  color: #dedaf4;
   backdrop-filter: blur(4px);
 }
 .en-trust li svg {
@@ -298,6 +307,12 @@
   display: block;
   font-size: 16px;
   color: var(--white);
+}
+/* nothing being bought: the shot of the mark fills the sky [proposal] */
+.en-shot {
+  width: 100%;
+  max-width: 400px;
+  margin: auto;
 }
 /* the login half */
 .en-form {
@@ -334,15 +349,19 @@
   color: #ffffff;
   box-shadow: 0 10px 24px rgba(88, 101, 242, 0.3);
 }
-.en-dc:hover {
-  background: #4752c4;
+@media (hover: hover) {
+  .en-dc:hover {
+    background: #4752c4;
+  }
 }
 .en-gg {
   padding: 0 18px;
 }
-.en-gg:hover {
-  border-color: var(--line-hover);
-  background: var(--surface-button-hover);
+@media (hover: hover) {
+  .en-gg:hover {
+    border-color: var(--line-hover);
+    background: var(--surface-button-hover);
+  }
 }
 .en-or {
   display: flex;
@@ -360,6 +379,7 @@
   border-top: 1px solid var(--line);
 }
 .en-safe {
+  text-wrap: balance;
   display: flex;
   gap: 14px;
   align-items: center;
@@ -397,6 +417,12 @@
   font-size: 14px;
   line-height: 1.55;
   color: var(--ink-3);
+}
+/* four equal parts are narrower than the first name */
+@media (min-width: 1100px) and (max-width: 1239px) {
+  .fl-steps ol {
+    grid-template-columns: repeat(4, auto);
+  }
 }
 @media (max-width: 1099px) {
   .fl-steps .fl-st {
@@ -451,6 +477,9 @@
   }
   .en-sky {
     order: 2;
+  }
+  .en-shot {
+    display: none;
   }
   .en-trust {
     grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -539,6 +568,9 @@
   .en-glass {
     padding: 14px;
   }
+  .en-glass .mt-tray {
+    margin: -6px;
+  }
   .en-trust {
     gap: 6px;
   }
@@ -591,7 +623,7 @@
   box-sizing: border-box;
   height: 56px;
   padding: 0 18px;
-  border: 1.5px solid var(--line-strong);
+  border: 1.5px solid var(--line-field);
   border-radius: 14px;
   background: var(--surface-card);
   color: var(--ink);
@@ -608,8 +640,14 @@
   font-weight: 500;
   letter-spacing: 0;
 }
-.co-in:hover {
-  border-color: var(--line-hover);
+/* With an error the page goes to the field: its label stays in sight. */
+.co-in {
+  scroll-margin-top: 96px;
+}
+@media (hover: hover) {
+  .co-in:hover {
+    border-color: var(--ink-3);
+  }
 }
 .co-in:focus {
   outline: none;

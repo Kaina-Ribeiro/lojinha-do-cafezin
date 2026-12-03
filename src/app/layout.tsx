@@ -51,8 +51,13 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
       </head>
       <body>
         <SitePage>
+          <a href="#conteudo" className="it-skip">
+            Pular para o conteúdo
+          </a>
           <SiteHeader account={account} />
-          <main>{children}</main>
+          <main id="conteudo" tabIndex={-1}>
+            {children}
+          </main>
           <SiteFooter settings={settings} />
         </SitePage>
       </body>

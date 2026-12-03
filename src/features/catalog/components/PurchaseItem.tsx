@@ -13,7 +13,7 @@ export function PurchaseItem({
   }
 }) {
   return (
-    <div className={`fl-item ${qualityClass(item.quality)}`}>
+    <div className={`fl-item mt-tray ${qualityClass(item.quality)}`}>
       <Slot size="fl-slot" tone="br" src={item.image?.thumb} />
       <div className="fl-itx">
         <p className="fl-iname">{unbrokenName(item.name)}</p>

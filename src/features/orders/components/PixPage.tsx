@@ -3,6 +3,7 @@
 // "Gerar novo Pix", and the sentences that speak of them.
 import Link from 'next/link'
 import type { ReactNode } from 'react'
+import { LineIcon } from '@/lib/ui/LineIcon'
 import { Price } from '@/lib/ui/Price'
 import { PurchaseSteps } from '@/lib/ui/PurchaseSteps'
 import type { PixPage as Order } from '../server/queries'
@@ -40,7 +41,7 @@ export function PixPage({ order, itemCard }: { order: Order; itemCard: ReactNode
               </section>
             ) : (
               <section className="fl-card px-card" aria-labelledby="h-pix">
-                <div className="px-top">
+                <div className="px-top mt-night">
                   <div>
                     <p className="px-status" role="status">
                       <i aria-hidden="true" />
@@ -56,6 +57,7 @@ export function PixPage({ order, itemCard }: { order: Order; itemCard: ReactNode
                   </div>
                 </div>
                 <div className="px-timer">
+                  <LineIcon name="clock" size={24} />
                   <span>
                     Pague em até <Countdown order={order.number} seconds={order.secondsLeft} />
                   </span>

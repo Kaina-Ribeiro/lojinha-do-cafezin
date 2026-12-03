@@ -284,7 +284,7 @@
   max-height: 260px;
   padding: 10px 14px;
   border-radius: 14px;
-  border: 1.5px solid var(--line-control);
+  border: 1.5px solid var(--line-field);
   background: var(--surface-card);
   color: var(--ink);
   font: inherit;
@@ -294,11 +294,6 @@
 .pd-rta::placeholder {
   color: var(--ink-3);
   opacity: 1;
-}
-@media (hover: hover) {
-  .pd-rta:hover {
-    border-color: var(--line-hover);
-  }
 }
 .pd-rta:focus {
   outline: none;
@@ -327,10 +322,15 @@
   font-size: 15px;
 }
 /* No star yet: it looks like the artboard's disabled button, but says what is missing. */
-.pd-btn.is-off,
-.pd-btn.is-off:hover {
+.pd-btn.is-off {
   background: var(--violet-tint);
   color: var(--violet);
+}
+@media (hover: hover) {
+  .pd-btn.is-off:hover {
+    background: var(--violet-tint);
+    color: var(--violet);
+  }
 }
 [data-theme='dark'] .pd-btn.is-off {
   color: #9c99c6;

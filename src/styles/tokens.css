@@ -11,9 +11,9 @@
   --surface-footer: #08091f;
   --ink: #17163a;
   --ink-2: #4d4a6b;
-  --ink-3: #6b6788;
+  --ink-3: #605c7d;
   --ink-strong: #1c1a48;
-  --ink-old: #6b6788;
+  --ink-old: #605c7d;
   --ink-faint: #8c89b8;
   --ink-inverse: #ffffff;
   --ink-night: #1c1a48;
@@ -22,6 +22,7 @@
   --line-strong: #d9d2f0;
   --line-hover: #cfc8ea;
   --line-control: #e4e0ef;
+  --line-field: #8d88ab;
   --orange: #ff8a3d;
   --orange-hover: #ff9a55;
   --on-orange: #24120a;
@@ -36,9 +37,9 @@
   --navy: #1c1a48;
   --focus: #8e7be0;
   --avatar-a: #5b449c;
-  --avatar-b: #ff8a3d;
+  --avatar-b: #d9661c;
   --online: #22c55e;
-  --star: #e0701f;
+  --star: #d0620f;
   --sky-1: #0a0b26;
   --sky-2: #13134a;
   --sky-3: #2b2470;
@@ -66,7 +67,7 @@
   --move-up-bg: #e3f3ea;
   --move-down: #8c3b2b;
   --move-down-bg: #fbebe6;
-  --move-same: #6b6788;
+  --move-same: #605c7d;
   --move-same-bg: #f0eef6;
   --move-new: #4b3390;
   --move-new-bg: #efeafb;
@@ -120,7 +121,7 @@
   --parch-edge: #a9783c;
   --parch-stitch: rgba(138,88,34,0.55);
   --parch-ink: #3a1f0c;
-  --parch-ink-2: #7a5532;
+  --parch-ink-2: #6b4829;
   --parch-active: #8a4a10;
   --parch-focus: #8a5420;
   --item-border: #ece2cf;
@@ -257,6 +258,7 @@
   --line-strong: rgba(255,255,255,0.18);
   --line-hover: rgba(255,255,255,0.24);
   --line-control: rgba(255,255,255,0.12);
+  --line-field: rgba(255,255,255,0.42);
   --orange-ink: #ffb070;
   --orange-tint: rgba(255,138,61,0.14);
   --orange-tint-strong: rgba(255,138,61,0.18);

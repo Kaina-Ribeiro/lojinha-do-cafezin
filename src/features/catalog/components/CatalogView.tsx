@@ -1,7 +1,8 @@
 // The catalog page (Catalogo.dc.html from 600 px, CatalogoCelular.dc.html below; catalog.css).
 import Link from 'next/link'
-import { CrumbArrow } from '@/lib/ui/icons'
+import { CrumbArrow, SearchIcon } from '@/lib/ui/icons'
 import { LeatherFrame } from '@/lib/ui/LeatherFrame'
+import { Slot } from '@/lib/ui/Slot'
 import { countLabel } from '../domain/card'
 import type { CatalogFilters } from '../domain/filters'
 import type { CatalogCard } from '../server/cards'
@@ -61,7 +62,7 @@ export function CatalogView({
           <section id="todos" className="vit ct-vit" aria-label="Itens à venda">
             <CatalogBar />
             <div className="ct-status">
-              <span className="vcount" aria-live="polite">
+              <span id="contagem" className="vcount" aria-live="polite" tabIndex={-1}>
                 {countLabel(cards.length)}
               </span>
               <CatalogPills
@@ -78,13 +79,20 @@ export function CatalogView({
               </CardGrid>
             ) : (
               <div className="vempty ct-empty">
-                <strong>
-                  {onlySearch
-                    ? 'Nenhum item com esse nome à venda agora.'
-                    : 'Nenhum item desse tipo à venda agora.'}
-                </strong>
-                <span>Os vendedores repõem o estoque toda semana.</span>
-                <CatalogReset />
+                <span className="mt-tray ct-etile" aria-hidden="true">
+                  <Slot size="s-card" tone="br">
+                    <SearchIcon />
+                  </Slot>
+                </span>
+                <div className="ct-etx">
+                  <strong>
+                    {onlySearch
+                      ? 'Nenhum item com esse nome à venda agora.'
+                      : 'Nenhum item desse tipo à venda agora.'}
+                  </strong>
+                  <span>Os vendedores repõem o estoque toda semana.</span>
+                  <CatalogReset />
+                </div>
               </div>
             )}
           </section>

@@ -46,6 +46,19 @@
 .pd-chip.is-live i {
   animation: pd-pulse 1.8s ease-in-out infinite;
 }
+/* waiting for the buyer, and over without a purchase [proposal] */
+.pd-chip.is-wait {
+  background: var(--orange-tint-strong);
+  color: var(--on-orange-tint);
+}
+.pd-chip.is-wait i {
+  background: var(--stock-low-dot);
+  animation: px-pulse 1.6s ease-in-out infinite;
+}
+.pd-chip.is-off {
+  background: var(--move-same-bg);
+  color: var(--move-same);
+}
 .pd-chip.is-done {
   background: var(--move-up-bg);
   color: var(--move-up);
@@ -463,7 +476,7 @@
   box-sizing: border-box;
   padding: 0 18px;
   border-radius: 999px;
-  border: 1.5px solid var(--line-control);
+  border: 1.5px solid var(--line-field);
   background: var(--surface-page);
   color: var(--ink);
   font: inherit;
@@ -697,6 +710,16 @@
   column-gap: 18px;
   padding: 0 22px;
 }
+/* the order that waits for the buyer comes out of the list */
+.mc-row:has(.is-wait) {
+  background: linear-gradient(90deg, var(--orange-tint) 0%, transparent 62%);
+}
+.mc-row:has(.is-off) .mc-slot {
+  opacity: 0.62;
+}
+.mc-st .is-live i {
+  animation: none;
+}
 .mc-cols {
   height: 44px;
   font-size: 13.5px;
@@ -718,7 +741,15 @@
 }
 @media (hover: hover) {
   .mc-row:hover {
-    background: var(--surface-hover);
+    background-color: var(--surface-hover);
+  }
+}
+.mc-go svg {
+  transition: transform 0.15s ease;
+}
+@media (hover: hover) {
+  .mc-row:hover .mc-go svg {
+    transform: translateX(3px);
   }
 }
 .mc-row:focus-visible {
@@ -736,6 +767,7 @@
   flex: 0 0 auto;
 }
 .mc-itx {
+  text-wrap: balance;
   display: flex;
   flex-direction: column;
   gap: 3px;

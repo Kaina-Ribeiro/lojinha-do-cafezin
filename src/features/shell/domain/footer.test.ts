@@ -1,33 +1,39 @@
 // What the footer shows from the store settings: the legal line only with filled values, and a
 // contact link only when it is a real web address.
 import { describe, expect, it } from 'vitest'
-import { copyrightYear, legalLine, safeExternalUrl } from './footer'
+import { copyrightYear, legalParts, safeExternalUrl } from './footer'
 
 const empty = { legalName: null, legalTaxId: null, legalCity: null, legalEmail: null }
 
-describe('legalLine', () => {
-  it('joins the four values in the artboard order, with "CNPJ" before the number', () => {
+describe('legalParts', () => {
+  it('lists the four values in the artboard order, with "CNPJ" before the number', () => {
     expect(
-      legalLine({
+      legalParts({
         legalName: '50.154.862 IGOR CARVALHO DE LIMA',
         legalTaxId: '50.154.862/0001-47',
         legalCity: 'Rio de Janeiro',
         legalEmail: 'equipe@lojinhadocafezin.com.br',
       }),
-    ).toBe(
-      '50.154.862 IGOR CARVALHO DE LIMA · CNPJ 50.154.862/0001-47 · Rio de Janeiro · equipe@lojinhadocafezin.com.br',
-    )
+    ).toEqual([
+      '50.154.862 IGOR CARVALHO DE LIMA',
+      'CNPJ 50.154.862/0001-47',
+      'Rio de Janeiro',
+      'equipe@lojinhadocafezin.com.br',
+    ])
   })
 
   it('skips the values that are empty', () => {
-    expect(legalLine({ ...empty, legalName: 'Café', legalEmail: 'a@b.com' })).toBe('Café · a@b.com')
-    expect(legalLine({ ...empty, legalTaxId: ' 1/0001-00 ', legalCity: '  ' })).toBe(
+    expect(legalParts({ ...empty, legalName: 'Café', legalEmail: 'a@b.com' })).toEqual([
+      'Café',
+      'a@b.com',
+    ])
+    expect(legalParts({ ...empty, legalTaxId: ' 1/0001-00 ', legalCity: '  ' })).toEqual([
       'CNPJ 1/0001-00',
-    )
+    ])
   })
 
-  it('is null when nothing is filled, so the line is not rendered', () => {
-    expect(legalLine(empty)).toBeNull()
+  it('is empty when nothing is filled, so the line is not rendered', () => {
+    expect(legalParts(empty)).toEqual([])
   })
 })
 

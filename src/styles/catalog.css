@@ -73,7 +73,7 @@
   color: var(--ink-3);
 }
 .ct-q::-webkit-search-cancel-button {
-  -webkit-appearance: none;
+  display: none;
 }
 .ct-find:has(input:focus-visible) {
   border-color: var(--violet);
@@ -93,6 +93,13 @@
 }
 .ct-go svg {
   display: none;
+}
+/* the search box of the home was drawn for the night: here its shadow dirtied the dawn */
+.ct-main {
+  --shadow-search: 0 16px 36px rgba(84, 42, 70, 0.17);
+}
+[data-theme='dark'] .ct-main {
+  --shadow-search: 0 18px 40px rgba(5, 4, 20, 0.35);
 }
 .ct-hot {
   grid-column: 2;
@@ -124,9 +131,11 @@
     border-color 0.15s ease,
     background-color 0.15s ease;
 }
-.ct-chip:hover {
-  border-color: var(--peach);
-  color: var(--ink);
+@media (hover: hover) {
+  .ct-chip:hover {
+    border-color: var(--peach);
+    color: var(--ink);
+  }
 }
 .ct-chip:focus-visible,
 .ct-qb:focus-visible,
@@ -179,6 +188,7 @@
   color: var(--parch-ink);
 }
 .ct-cath span {
+  text-wrap: balance;
   font-size: 15px;
   color: var(--parch-ink-2);
 }
@@ -202,6 +212,8 @@
   margin-top: 28px;
 }
 .ct-bar {
+  /* over the shadow of the leather window */
+  position: relative;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -257,8 +269,10 @@
   background: var(--qr);
   box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.12);
 }
-.ct-qb:hover {
-  border-color: var(--peach);
+@media (hover: hover) {
+  .ct-qb:hover {
+    border-color: var(--peach);
+  }
 }
 .ct-qb[aria-current='true'] {
   background: var(--ink);
@@ -277,8 +291,10 @@
   border: 1px solid var(--line-soft);
   cursor: pointer;
 }
-.ct-sel:hover {
-  border-color: var(--peach);
+@media (hover: hover) {
+  .ct-sel:hover {
+    border-color: var(--peach);
+  }
 }
 .ct-sel span {
   font-size: 13.5px;
@@ -327,15 +343,77 @@
   min-height: 36px;
   margin-top: 20px;
 }
+/* It takes the focus only for a screen reader to say it, and nothing can be done with it: no ring. */
 .ct-status .vcount {
   margin-right: 4px;
+  outline: none;
 }
 .ct-grid {
   margin-top: 16px;
 }
+/* nothing found: an empty slot on the parchment of the cards [proposal] */
 .ct-empty {
+  flex-direction: row;
+  align-items: center;
+  gap: 24px;
   margin-top: 16px;
+  padding: 18px;
+  border: 1px solid var(--item-border);
   background: var(--surface-card);
+  box-shadow: var(--shadow-item);
+}
+.ct-etile {
+  --qg: transparent;
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 232px;
+  height: 156px;
+}
+.ct-etile .in {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--item-tag);
+}
+.ct-etile svg {
+  width: 32px;
+  height: 32px;
+  opacity: 0.6;
+}
+.ct-etx {
+  text-wrap: balance;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+}
+.ct-etx strong {
+  font-size: 19px;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+}
+.ct-etx .vchip {
+  margin-top: 8px;
+}
+@media (max-width: 599px) {
+  .ct-hot .ct-chip {
+    height: 40px;
+  }
+  .ct-empty {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 16px;
+    padding: 8px 8px 20px;
+  }
+  .ct-etile {
+    width: 100%;
+    height: 132px;
+  }
+  .ct-etx {
+    padding: 0 10px;
+  }
 }
 .ct-empty strong {
   color: var(--ink);
@@ -383,6 +461,11 @@
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
+@media (hover: none) {
+  .ct-mouse {
+    display: none;
+  }
+}
 @media (max-width: 899px) {
   .ct-mouse {
     display: none;
@@ -390,8 +473,10 @@
   .ct-grid .itip {
     display: none;
   }
-  .ct-grid .icard:hover {
-    transform: none;
+  @media (hover: hover) {
+    .ct-grid .icard:hover {
+      transform: none;
+    }
   }
   .ct-parch {
     position: relative;
@@ -407,7 +492,9 @@
     overflow-x: auto;
     scroll-snap-type: x mandatory;
     scroll-padding: 0 20px;
-    padding: 2px 20px 10px;
+    /* 10px above, 8 of them given back: the row cuts what leaves it, and the focus ring leaves the tile */
+    margin-top: -8px;
+    padding: 10px 40px 10px 20px;
     scrollbar-width: none;
   }
   .ct-cats::-webkit-scrollbar {
@@ -433,9 +520,19 @@
   }
   .ct-qs {
     overflow-x: auto;
-    max-width: 100%;
-    padding: 2px;
+    /* room for the focus ring, which the row would cut */
+    max-width: calc(100% + 8px);
+    margin: -4px;
+    padding: 6px;
     scrollbar-width: none;
+  }
+  @media (max-width: 559px) {
+    .ct-qs {
+      width: calc(100% + 4px);
+      margin-right: 0;
+      padding-right: 34px;
+      mask-image: linear-gradient(90deg, #000 calc(100% - 34px), transparent);
+    }
   }
   .ct-qs::-webkit-scrollbar {
     display: none;
@@ -449,6 +546,59 @@
     text-align-last: right;
     /* Under 16px the iPhone zooms the page in on the focus. */
     font-size: 16px;
+  }
+}
+/* Nine fit in one row of a tablet; on a phone the row scrolls, and fades where it goes on. */
+@media (min-width: 700px) and (max-width: 899px) {
+  .ct-cats {
+    display: grid;
+    gap: 2px;
+    margin-top: 0;
+    padding: 2px 14px 10px;
+    overflow: visible;
+  }
+  .ct-cats .catb .islot {
+    width: 58px;
+    height: 58px;
+  }
+  .ct-cats .catb strong {
+    font-size: 13px;
+  }
+}
+@media (max-width: 767px) {
+  .ct-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+/* The row fades where it goes on and always cuts a tile in the middle, so it never looks complete:
+   --cats-seen is how many fit. The 40px after the last one keep it out of the fade. */
+@media (max-width: 699px) {
+  .ct-cats {
+    --cats-seen: 6.5;
+    mask-image: linear-gradient(90deg, #000 calc(100% - 34px), transparent);
+  }
+  .ct-cats .catb {
+    flex: 0 0 calc((100% + 40px) / var(--cats-seen) - 6px);
+  }
+}
+@media (max-width: 599px) {
+  .ct-cats {
+    --cats-seen: 5.5;
+  }
+}
+@media (max-width: 519px) {
+  .ct-cats {
+    --cats-seen: 4.5;
+  }
+}
+@media (max-width: 429px) {
+  .ct-cats {
+    --cats-seen: 3.5;
+  }
+}
+@media (max-width: 339px) {
+  .ct-cats {
+    --cats-seen: 2.5;
   }
 }
 @media (max-width: 599px) {
@@ -535,10 +685,7 @@
   }
   .ct-cats {
     scroll-padding: 0 18px;
-    padding: 2px 18px 10px;
-  }
-  .ct-cats .catb {
-    flex: 0 0 74px;
+    padding: 10px 40px 10px 18px;
   }
   .ct-cats .catb .islot {
     width: 62px;
@@ -627,9 +774,6 @@
   }
   .ct-grid .vr .pr {
     font-size: 23px;
-  }
-  .ct-empty {
-    padding: 22px;
   }
   .ct-reset {
     width: 100%;

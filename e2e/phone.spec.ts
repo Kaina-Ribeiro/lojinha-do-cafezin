@@ -82,12 +82,42 @@ test('the menu opens, leads to a section and closes, by touch', async ({ page })
   await expect(menu).toBeHidden()
 })
 
+test('a touch leaves nothing as if a mouse were over it', async ({ page }) => {
+  // On its side the phone is wide enough for the tip of the cards, which is for a mouse.
+  const upright = page.viewportSize()!
+  await page.setViewportSize({ width: upright.height, height: upright.width })
+  for (const path of ['/', '/itens']) {
+    await page.goto(path)
+    const card = page.locator('a.icard:visible').first()
+    await card.evaluate((link) => link.addEventListener('click', (event) => event.preventDefault()))
+    const border = await card.evaluate((link) => getComputedStyle(link).borderColor)
+    await card.tap()
+    await expect(card.locator('.itip')).toBeHidden()
+    expect(await card.evaluate((link) => getComputedStyle(link).borderColor)).toBe(border)
+  }
+  await page.setViewportSize(upright)
+  await page.goto('/itens')
+  await expect(page.getByText('Passe o mouse')).toBeHidden()
+
+  await page.goto(`/item/${PEARL}`)
+  const more = page.getByRole('button', { name: 'Aumentar a quantidade' })
+  const background = await more.evaluate((button) => getComputedStyle(button).backgroundColor)
+  await more.tap()
+  await page.waitForTimeout(400) // longer than the transition of the button
+  expect(await more.evaluate((button) => getComputedStyle(button).backgroundColor)).toBe(background)
+})
+
 test('from the search of the home to the Pix, by touch', async ({ page }) => {
   await page.goto('/')
   await page.getByRole('searchbox').tap()
   await page.getByRole('searchbox').fill('perola dano')
   await page.locator('main').getByRole('button', { name: 'Buscar' }).tap()
   await expect(page).toHaveURL(/\/itens\?q=/)
+  // On a phone the results are under the fold: the page goes to them, and a screen reader says how many.
+  const found = page.locator('.vcount')
+  await expect(found).toBeInViewport()
+  await expect(found).toBeFocused()
+  await expect(page.locator('.ct-grid a.icard').first()).toBeInViewport({ ratio: 0.9 })
   await page.locator('.ct-grid a.icard').filter({ hasText: 'Pérola de Dano nível 4' }).tap()
   await expect(page).toHaveURL(`/item/${PEARL}`)
 

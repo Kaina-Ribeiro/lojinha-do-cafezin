@@ -1,9 +1,10 @@
 // The body of the not-found and error pages (texts approved by the owner on 2026-12-02): a title,
-// one line of text and one button, centered inside the page shell. There is no artboard for it,
-// so it uses only the design system's existing classes (sec-title, sec-lead, btn-cta) and tokens.
+// one line of text and one button. There is no artboard for it, so it is the card of the purchase pages
+// under the sky of the home, where the shot missed (SkyShot.tsx, materials.css) [proposal].
 import type { ReactNode } from 'react'
+import { SkyMiss } from '@/lib/ui/SkyShot'
 
-/** A centered title, text and action; `action` is the page's one button. */
+/** A title, text and action; `action` is the page's one button. */
 export function StatusMessage({
   title,
   text,
@@ -14,17 +15,18 @@ export function StatusMessage({
   action: ReactNode
 }) {
   return (
-    <section
-      style={{
-        maxWidth: 'var(--container)',
-        margin: '0 auto',
-        padding: '120px 20px',
-        textAlign: 'center',
-      }}
-    >
-      <h1 className="sec-title">{title}</h1>
-      <p className="sec-lead">{text}</p>
-      <div style={{ marginTop: 28 }}>{action}</div>
-    </section>
+    <div className="fl-main">
+      <div className="fl-band" aria-hidden="true" />
+      <div className="it-wrap st-wrap">
+        <section className="fl-card st-card">
+          <SkyMiss />
+          <div className="st-msg">
+            <h1 className="fl-h1">{title}</h1>
+            <p className="fl-lead">{text}</p>
+            <div className="st-act">{action}</div>
+          </div>
+        </section>
+      </div>
+    </div>
   )
 }
