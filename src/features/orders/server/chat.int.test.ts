@@ -56,6 +56,7 @@ function get(user: User | null, after?: number | string, number = String(order.n
   return readChat(new Request(url(after === undefined ? '' : `?after=${after}`)), number)
 }
 
+/** Sends `body` with a new request key, unless it brings its own or is not an object. */
 function post(
   user: User | null,
   body: unknown,
@@ -66,7 +67,10 @@ function post(
     new Request(url(), {
       method: 'POST',
       headers: { 'sec-fetch-site': 'same-origin', 'content-type': 'application/json', ...headers },
-      body: typeof body === 'string' ? body : JSON.stringify(body),
+      body:
+        typeof body === 'string'
+          ? body
+          : JSON.stringify({ requestKey: crypto.randomUUID(), ...(body as object) }),
     }),
     number,
   )
@@ -87,7 +91,10 @@ describe('who reads and writes', () => {
     const read = await get(people[who])
     expect(read.status).toBe(200)
     expect(read.headers.get('cache-control')).toBe('no-store')
-    expect(await list(read)).toEqual([sent.message])
+    const answered = (await read.json()) as { messages: ChatMessage[]; now: string }
+    expect(answered.messages).toEqual([sent.message])
+    // The server's clock: the page says "Hoje" and the store's hours by it.
+    expect(Math.abs(Date.now() - Date.parse(answered.now))).toBeLessThan(10_000)
     expect(await stored()).toMatchObject([{ author: who, authorId: people[who].id }])
   })
 
@@ -138,6 +145,8 @@ describe('what is written', () => {
       author: 'buyer',
       mine: false,
       text: 'Oi',
+      // Only its author gets the key back.
+      requestKey: null,
       createdAt: expect.stringMatching(/^\d{4}-\d\d-\d\dT.*Z$/),
     })
   })
@@ -153,6 +162,8 @@ describe('what is written', () => {
     ['more than 1,000 characters', { text: 'a'.repeat(1001) }],
     ['a text that is not text', { text: ['oi'] }],
     ['no text', {}],
+    ['no request key', { text: 'oi', requestKey: undefined }],
+    ['a request key that is not a uuid', { text: 'oi', requestKey: '1' }],
     ['null', 'null'],
     ['a body that is not JSON', 'text=oi'],
   ])('400 for %s', async (_name, body) => {
@@ -185,6 +196,62 @@ describe('a POST from another site', () => {
     const headers = { 'content-type': 'text/plain' }
     expect((await post(people.buyer, { text: 'Oi' }, { headers })).status).toBe(415)
     expect(await stored()).toEqual([])
+  })
+})
+
+describe('the same message sent again', () => {
+  const requestKey = '3f8a3a52-58a3-4ad5-9f0c-0a7d3c9f1b11'
+  const answered = async (response: Response) =>
+    ((await response.json()) as { message: ChatMessage }).message
+
+  it('is one message: the second answer is the first message', async () => {
+    const first = await post(people.buyer, { text: 'Oi', requestKey })
+    const again = await post(people.buyer, { text: 'Oi', requestKey })
+    expect([first.status, again.status]).toEqual([201, 201])
+    const message = await answered(first)
+    expect(message).toMatchObject({ text: 'Oi', requestKey })
+    expect(await answered(again)).toEqual(message)
+    expect(await list(await get(people.buyer))).toEqual([message])
+  })
+
+  it('is one message when both arrive at the same time, and counts once', async () => {
+    const answers = await Promise.all(
+      Array.from({ length: 8 }, () => post(people.buyer, { text: 'Oi', requestKey })),
+    )
+    const ids = await Promise.all(answers.map(async (answer) => (await answered(answer)).id))
+    expect(new Set(ids).size).toBe(1)
+    expect(await stored()).toHaveLength(1)
+    expect(await db.select({ hits: rateLimits.hits }).from(rateLimits)).toEqual([{ hits: 1 }])
+  })
+
+  it('is not refused by the limit when the message is already there', async () => {
+    const first = await answered(await post(people.buyer, { text: 'Oi', requestKey }))
+    for (let sent = 1; sent < 20; sent += 1) await post(people.buyer, { text: `${sent}` })
+    expect((await post(people.buyer, { text: 'mais uma' })).status).toBe(429)
+    const again = await post(people.buyer, { text: 'Oi', requestKey })
+    expect(again.status).toBe(201)
+    expect(await answered(again)).toEqual(first)
+  })
+
+  it('a message refused by the limit goes later with the same key', async () => {
+    for (let sent = 0; sent < 20; sent += 1) await post(people.buyer, { text: `${sent}` })
+    expect((await post(people.buyer, { text: 'Oi', requestKey })).status).toBe(429)
+    await db.delete(rateLimits)
+    expect((await post(people.buyer, { text: 'Oi', requestKey })).status).toBe(201)
+  })
+
+  it('the key says nothing about another person or another order', async () => {
+    const item = await createItem(await createCatalogBase())
+    const other = await createOrder(people.buyer.id, item, { status: 'paid' })
+    await post(people.buyer, { text: 'do comprador', requestKey })
+    expect((await post(people.seller, { text: 'da vendedora', requestKey })).status).toBe(201)
+    const number = String(other.number)
+    expect((await post(people.buyer, { text: 'noutro', requestKey }, { number })).status).toBe(201)
+    expect((await stored()).map((row) => row.text)).toEqual([
+      'do comprador',
+      'da vendedora',
+      'noutro',
+    ])
   })
 })
 
@@ -291,7 +358,10 @@ describe('asking for what is new', () => {
       seen.push(...fresh.map((message) => message.id))
     }
     const writes = Array.from({ length: 30 }, (_, index) =>
-      sendMessage(index % 2 ? people.buyer : people.seller, order.number, `${index}`),
+      sendMessage(index % 2 ? people.buyer : people.seller, order.number, {
+        text: `${index}`,
+        requestKey: crypto.randomUUID(),
+      }),
     )
     let writing = true
     const done = Promise.all(writes).finally(() => (writing = false))

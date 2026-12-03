@@ -3,9 +3,6 @@
 // account (AccountMenu.tsx) for who is logged in. The three-line button opens the menu: a dropdown
 // on the home from 431 to 999 px, a list under the header on phones and inner screens (shell.css
 // decides by width and page).
-//
-// "Minhas compras" is an <a> without href, HTML's placeholder link, until its page exists: it looks
-// the same, is not focusable and leads nowhere (typedRoutes refuses a link to a missing route).
 import Link from 'next/link'
 import { usePathname, useSearchParams } from 'next/navigation'
 import { useCallback, useId, useRef, useState } from 'react'
@@ -42,6 +39,7 @@ export function SiteHeader({ account }: { account: AccountSummary | null }) {
   const close = useCallback(() => setOpen(false), [])
   useDismiss(open, close, headerRef, buttonRef)
   const loginLink = useLoginHref()
+  const onPurchases = usePathname() === '/minhas-compras' ? 'page' : undefined
 
   return (
     <header className="it-hd" ref={headerRef}>
@@ -59,7 +57,9 @@ export function SiteHeader({ account }: { account: AccountSummary | null }) {
         </nav>
         <span className="it-sp" />
         <ThemeButton />
-        <a className="lnk it-hd-wide">Minhas compras</a>
+        <Link href="/minhas-compras" className="lnk it-hd-wide" aria-current={onPurchases}>
+          Minhas compras
+        </Link>
         {account ? (
           <AccountChip account={account} onOpen={close} />
         ) : (
@@ -88,7 +88,9 @@ export function SiteHeader({ account }: { account: AccountSummary | null }) {
             {section.label}
           </Link>
         ))}
-        <a className="it-mx">Minhas compras</a>
+        <Link href="/minhas-compras" className="it-mx" aria-current={onPurchases} onClick={close}>
+          Minhas compras
+        </Link>
         {account ? (
           <AccountRows account={account} />
         ) : (

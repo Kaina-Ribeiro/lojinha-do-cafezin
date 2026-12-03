@@ -1,5 +1,14 @@
 import { describe, expect, it } from 'vitest'
-import { authorOf, cleanMessage, MAX_MESSAGE_LENGTH } from './messages'
+import {
+  authorOf,
+  autoDeliveredText,
+  cleanMessage,
+  isGoodStep,
+  lastId,
+  MAX_MESSAGE_LENGTH,
+  mergeMessages,
+  type ChatMessage,
+} from './messages'
 
 describe('cleanMessage', () => {
   it('keeps what was typed, without the spaces at the ends', () => {
@@ -41,5 +50,44 @@ describe('authorOf', () => {
     ['an owner who sells it, as the seller', 'neru', 'owner', 'seller'],
   ] as const)('%s', (_name, id, role, author) => {
     expect(authorOf({ id, role }, order)).toBe(author)
+  })
+})
+
+describe('mergeMessages and lastId', () => {
+  const message = (id: number): ChatMessage => ({
+    id,
+    author: 'buyer',
+    mine: true,
+    text: `${id}`,
+    requestKey: null,
+    createdAt: '2026-12-03T17:02:00Z',
+  })
+  const ids = (list: ChatMessage[]) => list.map(({ id }) => id)
+
+  it('puts what came from the page, the polls and the own sending in order, each once', () => {
+    const page = [message(1), message(2)]
+    const polled = [message(2), message(5), message(7)]
+    const sent = [message(7), message(6)]
+    expect(ids(mergeMessages(page, polled, sent))).toEqual([1, 2, 5, 6, 7])
+  })
+
+  it('asks for what comes after the last one read, or for everything', () => {
+    expect(lastId([message(1)], [message(4), message(9)])).toBe(9)
+    expect(lastId([message(3)], [])).toBe(3)
+    expect(lastId([], [])).toBe(0)
+  })
+})
+
+describe('the lines of the steps', () => {
+  it('say when the order was delivered by itself', () => {
+    expect(autoDeliveredText(3)).toBe('Entregue automaticamente, 3 dias depois do envio')
+    expect(autoDeliveredText(1)).toBe('Entregue automaticamente, 1 dia depois do envio')
+  })
+
+  it('have the green tick, except the ones that are no progress', () => {
+    const good = ['Pix aprovado', 'Enviado no correio do jogo', 'Entregue', autoDeliveredText(3)]
+    expect(good.every(isGoodStep)).toBe(true)
+    const bad = ['Pedido cancelado', 'O prazo para pagar acabou']
+    expect(bad.some(isGoodStep)).toBe(false)
   })
 })

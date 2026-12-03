@@ -1,8 +1,9 @@
 // Playwright end-to-end tests (e2e/): builds the app, boots it like production against an
 // empty database (it migrates itself), then writes the demo data (e2e/seed-database.ts) and
 // checks it at a phone width (375 px) and a desktop width (1440 px). A second server of the same
-// build and database runs in demo mode, for the demo login (e2e/login.spec.ts). The purchases
-// (e2e/checkout.spec.ts) change the stock, so they run last, one width after the other.
+// build and database runs in demo mode, for the demo login (e2e/login.spec.ts). The order pages
+// (e2e/order.spec.ts) and the purchases (e2e/checkout.spec.ts) write orders and stock, so they run last,
+// one width after the other.
 import { defineConfig, devices } from '@playwright/test'
 
 const port = 3100
@@ -28,7 +29,9 @@ const serverEnv = (serverPort: number) => ({
 
 const phone = { ...devices['Desktop Chrome'], viewport: { width: 375, height: 812 } }
 const desktop = { ...devices['Desktop Chrome'], viewport: { width: 1440, height: 900 } }
+const orderPages = /order\.spec\.ts/
 const purchases = /checkout\.spec\.ts/
+const inTurn = [orderPages, purchases]
 
 export default defineConfig({
   testDir: 'e2e',
@@ -39,12 +42,24 @@ export default defineConfig({
   reporter: process.env.CI ? [['list'], ['html', { open: 'never' }]] : 'list',
   use: { baseURL: `http://127.0.0.1:${port}` },
   projects: [
-    { name: 'mobile', testIgnore: purchases, use: phone },
-    { name: 'desktop', testIgnore: purchases, use: desktop },
+    { name: 'mobile', testIgnore: inTurn, use: phone },
+    { name: 'desktop', testIgnore: inTurn, use: desktop },
+    {
+      name: 'order-mobile',
+      testMatch: orderPages,
+      dependencies: ['mobile', 'desktop'],
+      use: phone,
+    },
+    {
+      name: 'order-desktop',
+      testMatch: orderPages,
+      dependencies: ['order-mobile'],
+      use: desktop,
+    },
     {
       name: 'checkout-mobile',
       testMatch: purchases,
-      dependencies: ['mobile', 'desktop'],
+      dependencies: ['order-desktop'],
       use: phone,
     },
     {

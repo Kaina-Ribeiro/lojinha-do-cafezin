@@ -42,7 +42,8 @@
 | 3 | 3.3 Checkout (nick 2×, nível 20, termos, quantidade), reserva de estoque e expiração que devolve o estoque | ✅ |
 | 3 | 3.4 Pix do Mercado Pago, resto da tela do Pix, webhook idempotente, `/api/cron` | ⏳ fica por último: o Gabriel adiou em 2026-12-03 ("deixa o mercado pago por ultimo"). Até lá não há provedor de teste: os pedidos pagos vêm do seed da demo e dos testes |
 | 4 | 4.1 Tabela `messages`, API do chat e mensagens de sistema | ✅ |
-| 4 | 4.2 Tela do Pedido com chat e "Confirmar que recebi"; Minhas compras | ⏳ |
+| 4 | 4.2 Tela do Pedido com chat e "Confirmar que recebi"; Minhas compras | ✅ |
+| 4 | 4.5 Print no chat (decisão 54) | ⏳ |
 | 4 | 4.3 Painel da vendedora e da dona (um painel só) | ⏳ |
 | 4 | 4.4 Aviso no Discord da Neru quando o pedido fica pago | ⏳ |
 | 5 | 5.1 Avaliações: avaliar no pedido, estrelas na página do item | ⏳ |
@@ -129,12 +130,15 @@ Os nomes que as outras fases usam são estes (em inglês, decisão 28); não mud
 | `src/features/auth/server/session.ts` | `getCurrentUser(): Promise<User \| null>` · `requireRole(user: User \| null, roles: readonly Role[]): User` (lança `AccessError` 401/403) · `answerAccessError(error, path): never` (a resposta de uma página ou ação: 401 vai para o login e volta, 403 vira a página 404) | sessão do comprador, da vendedora e da dona (Better Auth por baixo) |
 | `src/features/auth/domain/access.ts` | `isOwner(user)`, `isSellerOfItem(user, item)`, `isSellerOfOrder(user, order)`, `isBuyerOfOrder(user, order)`, `canSeeOrder`, `canSeeBuyerEmail`, `canEditItem`, `canEditNick`, `canMarkShipped`, `canMarkDelivered`, `canReviewOrder` e as listas `rolesThat` | funções puras de acesso, usadas por toda rota e ação do servidor |
 | `src/features/media/server/images.ts` | `saveImage(file): Promise<{ key, width, height }>` · `imageUrl(key, size)` | envia para o armazenamento S3 e gera as miniaturas com sharp |
-| `src/features/orders/domain/order-status.ts` · `src/features/orders/server/transition.ts` | `type OrderStatus = 'awaiting_payment' \| 'paid' \| 'paid_out_of_stock' \| 'shipped' \| 'delivered' \| 'expired' \| 'cancelled'` · `transitionOrder(orderId: number, from: OrderStatus, to: OrderStatus, extra?: OrderChanges, tx?: Transaction): Promise<boolean>` (UPDATE condicional; `true` se mudou; `extra` são só as colunas do pagamento e as datas; grava a data do passo e, na mesma transação, a linha do passo no chat) | base de `order-moves.ts` da Checkpoint Geek |
+| `src/features/orders/domain/order-status.ts` · `src/features/orders/server/transition.ts` | `type OrderStatus = 'awaiting_payment' \| 'paid' \| 'paid_out_of_stock' \| 'shipped' \| 'delivered' \| 'expired' \| 'cancelled'` · `transitionOrder(orderId: number, from: OrderStatus, to: OrderStatus, extra?: OrderChanges, tx?: Transaction, stepText?: string): Promise<boolean>` (UPDATE condicional; `true` se mudou; `extra` são só as colunas do pagamento e as datas; grava a data do passo e, na mesma transação, a linha do passo no chat; `stepText` troca o texto dessa linha) | base de `order-moves.ts` da Checkpoint Geek |
 | `src/features/catalog/server/stock.ts` | `reserveStock(tx: Transaction, itemIds: readonly number[], quantity: number): Promise<boolean>` · `releaseStock(tx, itemIds, quantity): Promise<void>` | UPDATE `stock = stock - quantity WHERE stock >= quantity`, tudo ou nada na lista (`orders.stockItemIds`), com as linhas travadas na ordem do id; sempre dentro da transação de quem chama |
 | `src/features/payments/server/index.ts` | `createPixCharge(order): Promise<{ provider, providerPaymentId, qrCode, copyPasteCode, expiresAt }>` · `fetchPayment(providerPaymentId)` | a peça trocável do Pix (decisão 23). A única implementação na v1 é `features/payments/server/mercadopago.ts`, portada da Checkpoint Geek |
 | `src/features/notifications/server/notify-seller.ts` | `notifySeller(order): Promise<void>` | manda a mensagem no Discord da Neru (`DISCORD_WEBHOOK_PEDIDOS`); uma falha aqui nunca desfaz o pagamento |
-| `src/app/api/orders/[number]/messages/route.ts` | `GET ?after=<id>` → `{ messages: ChatMessage[] }`, as que vieram depois daquele id, da mais antiga para a mais nova · `POST { text }` → 201 `{ message }` (400 texto inválido, 401 sem login, 403 quem não é do pedido ou outro site, 415 se não for JSON, 429 passou de 20 por minuto) | o chat consulta a cada 4 s com a página aberta. **O cursor é o id, não a hora** (mudou na 4.1): duas mensagens podem ter a mesma hora, ou aparecer fora da ordem da hora. Só o GET move o cursor, nunca a resposta do POST |
-| `src/features/orders/server/messages.ts` | `appendMessage(tx, orderId, { author, authorId?, text })` · `getMessages(user, number, after?)` · `sendMessage(user, number, text)` | o único lugar que grava em `messages`. `appendMessage` trava o pedido antes: assim os ids de um pedido saem na ordem em que as mensagens aparecem, e nenhuma se perde |
+| `src/app/api/orders/[number]/messages/route.ts` | `GET ?after=<id>` → `{ messages: ChatMessage[], now }` (`now` é a hora do servidor), as que vieram depois daquele id, da mais antiga para a mais nova · `POST { text, requestKey }` → 201 `{ message }` (400 texto ou chave inválidos, 401 sem login, 403 quem não é do pedido ou outro site, 415 se não for JSON, 429 passou de 20 por minuto) | o chat consulta a cada 4 s com a página aberta. **O cursor é o id, não a hora** (mudou na 4.1): duas mensagens podem ter a mesma hora, ou aparecer fora da ordem da hora. Só o GET move o cursor, nunca a resposta do POST. **`requestKey`** é um uuid que a página inventa por mensagem: a mesma chave, da mesma pessoa e no mesmo pedido, é uma mensagem só, e a segunda resposta devolve a primeira (entrou na 4.2) |
+| `src/features/orders/server/messages.ts` | `appendMessage(tx, orderId, { author, authorId?, text })` · `getMessages(user, number, after?)` · `sendMessage(user, number, { text, requestKey })` | o único lugar que grava em `messages`. `appendMessage` trava o pedido antes: assim os ids de um pedido saem na ordem em que as mensagens aparecem, e nenhuma se perde |
+| `src/features/orders/server/order-page.ts` | `getOrderPage(user, number): Promise<OrderPage>` · `getPurchases(user): Promise<{ purchases, now }>` (as compras da pessoa) | `OrderPage` já traz `viewer` (`buyer`, `seller` ou `owner`): o painel (4.3) pode abrir o mesmo `/pedido/<numero>` |
+| `src/features/orders/server/deliver.ts` · `routine.ts` | `deliverOrder(user, number)` · `deliverShippedOrders()` · `startOrderRoutine()` | "Confirmar que recebi", a entrega automática e a rotina de 60 s que também expira (no lugar de `startOrderExpiry`) |
+| `src/features/orders/domain/order-page.ts` | `orderHref(number, status)` · `statusChip(status)` · `progressOf(...)` · `isWithinHours(now, hours)` | o endereço, a etiqueta e o andamento de um pedido |
 | `src/app/api/cron/route.ts` | `POST` com `Authorization: Bearer <CRON_SECRET>` | expira Pix vencidos e marca como entregue o pedido enviado há 3 dias (decisão 50); também roda por uma rotina interna a cada 60 s (`src/instrumentation.ts`), segura em mais de uma cópia do app |
 | `src/app/api/health/route.ts` | `GET` → 200 `{ ok, db }` (503 sem banco) | "no ar e saudável" |
 ---
@@ -298,6 +302,25 @@ Os nomes que as outras fases usam são estes (em inglês, decisão 28); não mud
 - "Confirmar que recebi" leva de `shipped` para `delivered`; sem o clique, a rotina interna faz o mesmo 3 dias depois do envio (decisão 50), com uma mensagem de sistema no chat. **Teste:** `entrega automática` (enviado há 3 dias vira entregue uma vez só; enviado há 2 dias não muda);
 - o estado vazio de Minhas compras.
 - **Teste:** e2e do comprador mandando uma mensagem e vendo a resposta da vendedora.
+- **Feito na 4.2**, o que as próximas tarefas precisam saber:
+  - `/pedido/<numero>` serve aos três: comprador, vendedora e dona. Só o comprador vê "Confirmar que recebi". A vendedora ainda não tem de onde clicar: a lista de pedidos dela é do painel (4.3), e o link do aviso no Discord (4.4) pode ir direto para o pedido;
+  - "Marcar como enviado" (4.3) é `transitionOrder(id, 'paid', 'shipped')`: o chat e a tela do comprador mudam sozinhos, em até 4 s;
+  - pedido esperando o Pix ou vencido continua em `/pedido/<numero>/pix`, e um endereço leva ao outro conforme o estado. O "Pix aprovado" da prancheta do Pix é da 3.4: até lá, um pedido pago vai direto para a própria página;
+  - "Avaliar o item" (5.1) entra ao lado de "Item entregue no correio", na `pd-done-row`;
+  - envio confiável (pedido do Gabriel, 2026-12-03): a mensagem aparece na hora e, se não for, fica na tela com "Tentar de novo" e "Descartar", mesmo depois de recarregar a página (`components/outbox.ts`). Tentar de novo usa a mesma chave, então nunca repete;
+  - o chat junta as mensagens seguidas da mesma pessoa, separa os dias ("Hoje", "Ontem" ou a data), não puxa para o fim quem está lendo acima e deixa o campo acima do teclado do celular (`domain/chat-view.ts`, `components/use-chat-scroll.ts`). O painel (4.3) usa o mesmo `OrderChat`, sem outro chat;
+  - ninguém edita, apaga, reage ou cita (decisão 55);
+  - `settings` ganhou `opensAtHour` e `closesAtHour` (9 e 23): o texto do horário não servia para o código decidir. A dona edita os três juntos (4.3);
+  - `pnpm seed` cria quatro pedidos do comprador de teste (enviado, pago e dois entregues) e os devolve ao estado inicial quando roda de novo;
+  - sem prancheta [proposta]: "Entregue automaticamente, 3 dias depois do envio" no chat, a data por extenso em pedido de outro dia, o lugar do aviso fora do horário, o lado da vendedora, as etiquetas "Aguardando pagamento", "Prazo vencido", "Item esgotado" e "Pedido cancelado", e tudo o que fala de envio: "Enviando…", "Não deu para enviar. Confira a internet e tente de novo.", "Muitas mensagens seguidas. Espere um minuto e tente de novo.", "Tentar de novo" e "Descartar".
+
+**4.5 Print no chat** (decisão 54; pode vir logo depois da 4.2):
+- só foto: JPEG, PNG ou WebP. Sem PDF e sem vídeo;
+- no computador, cola com Ctrl+V; no celular, escolhe da galeria ou tira na hora;
+- privada: abre só para o comprador do pedido, a vendedora dele e a dona (`canSeeOrder`), por uma rota própria que confere o acesso a cada pedido. Nunca pelo endereço público `/imagens`;
+- o servidor confere o tipo pelos bytes do arquivo, não pelo nome nem pelo que o navegador diz;
+- segue as regras do chat: uma chave por envio (`requestKey`), "Tentar de novo" sem repetir, e nada se edita ou apaga (decisão 55).
+- **Teste:** quem não é do pedido recebe 403 na foto; um arquivo que só tem o nome de imagem é recusado.
 
 **4.3 Painel** (rota `/painel`; **o único painel**, feito à mão; o `(painel)` da Checkpoint Geek serve de referência de tom e de organização; escrito para quem "não entende de tecnologia"):
 - a vendedora vê os próprios itens e kits (cria, edita, desativa, envia a foto por `features/media/server/images.ts`) e os pedidos com o chat;

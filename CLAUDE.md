@@ -30,13 +30,17 @@ Rules for AI coding sessions in this repository. Details: [README.md](README.md)
   (`src/features/orders/server/transition.ts`). What must happen once (give the stock back, notify)
   happens only when it returned `true`. It takes a transaction, so stock and state change together. It
   also writes the step's line in the order's chat.
+- Order pages: `/pedido/<number>` (chat, "Confirmar que recebi") and `/minhas-compras`. A link to an
+  order is `orderHref(number, status)`: while it waits for the Pix, or expired, its page is the Pix page.
 - Chat: `messages` is inserted only by `appendMessage()` (`src/features/orders/server/messages.ts`),
-  which locks the order, so `GET /api/orders/<number>/messages?after=<id>` never loses one. A route
+  which locks the order, so `GET /api/orders/<number>/messages?after=<id>` never loses one. Messages are
+  never edited or deleted, and each `POST` brings a `requestKey`: the same key is the same message. A route
   handler that writes checks `isSameOrigin(request)` (`src/lib/same-origin.ts`).
 - Buying: only `createOrder()` (`src/features/orders/server/create-order.ts`) inserts an order, and a
   sale changes `items.stock` only through `reserveStock` / `releaseStock`
-  (`src/features/catalog/server/stock.ts`), given the order's `stockItemIds`. Unpaid orders expire by a
-  routine inside the app, every 60 s (`server/expire.ts`). Nobody can buy while `settings.terms_version`
+  (`src/features/catalog/server/stock.ts`), given the order's `stockItemIds`. A routine inside the
+  app, every 60 s (`server/routine.ts`), expires unpaid orders and delivers the ones shipped
+  `settings.autoConfirmDays` days ago. Nobody can buy while `settings.terms_version`
   is empty; `pnpm seed` sets it to 1.
 - Images: only through `saveImage` / `imageUrl` (`src/features/media/server/images.ts`).
   Pages load them from this site (`/imagens/<id>/<size>.webp`), never from a storage URL.
@@ -47,7 +51,8 @@ Rules for AI coding sessions in this repository. Details: [README.md](README.md)
   `parseLegalText()` (`src/features/legal/domain/legal-text.ts`), never as HTML. Paths and titles:
   `legalPages` (`domain/legal-pages.ts`).
 - Demo data: the typed lists in `src/features/demo/domain/demo-data.ts`, written by `pnpm seed`
-  (upserts, safe to run again, refused when `APP_ENV=production`). Tests reuse the same lists.
+  (upserts, safe to run again, refused when `APP_ENV=production`). It also puts the four demo orders of
+  `comprador@lojinha.test` back: state, dates and chat. Tests reuse the same lists.
 
 ## Language
 

@@ -67,6 +67,9 @@ export const demoUsers: DemoUser[] = [
   { name: 'Rafa_DD', email: 'comprador@lojinha.test', role: 'buyer' },
 ]
 
+/** Who bought the demo orders; the nick is the account's name, as in the artboards. */
+export const demoBuyer = { email: 'comprador@lojinha.test', nick: 'Rafa_DD' } as const
+
 /** The seller of every demo item, and the e-mail of the account linked to it. */
 export const demoSeller = { name: 'Neru', userEmail: 'neru@lojinha.test' } as const
 
@@ -433,6 +436,63 @@ export const demoKit: DemoKit = {
   ],
 }
 
+/** An order of the demo buyer. Its price, seller and stock list come from the seeded item. */
+export type DemoOrder = {
+  /** `orders.checkoutKey`: how the seed finds the order it wrote before. Never change one. */
+  checkoutKey: string
+  itemSlug: string
+  quantity: number
+  status: 'paid' | 'shipped' | 'delivered'
+  /** How long before the seed ran it was paid. The next steps follow after `demoOrderSteps`. */
+  paidMinutesAgo: number
+}
+
+const DAY = 24 * 60
+
+/**
+ * The three purchases of the `Compras` artboard, oldest first, plus one that is only paid, which the
+ * `Pedido` artboard also draws [proposal: its item]. The numbers are not the artboard's (0961, 1042,
+ * 1187): they come from the sequence, or a real order would one day get the same one. No demo order
+ * holds stock: the demo stock is what the artboards show.
+ */
+export const demoOrders: DemoOrder[] = [
+  {
+    checkoutKey: '0d0c0a5e-0000-4000-8000-000000000001',
+    itemSlug: 'kit-bakufu-feminino-completo',
+    quantity: 1,
+    status: 'delivered',
+    paidMinutesAgo: 36 * DAY,
+  },
+  {
+    checkoutKey: '0d0c0a5e-0000-4000-8000-000000000002',
+    itemSlug: 'cupons-pacote-com-1000',
+    quantity: 5,
+    status: 'delivered',
+    paidMinutesAgo: 21 * DAY,
+  },
+  {
+    checkoutKey: '0d0c0a5e-0000-4000-8000-000000000003',
+    itemSlug: 'pedra-de-fortalecimento-nivel-5',
+    quantity: 10,
+    status: 'paid',
+    paidMinutesAgo: 12,
+  },
+  {
+    checkoutKey: '0d0c0a5e-0000-4000-8000-000000000004',
+    itemSlug: 'perola-de-dano-nivel-4',
+    quantity: 1,
+    status: 'shipped',
+    paidMinutesAgo: 9,
+  },
+]
+
+/** The artboard's times (14:02, 14:09, 14:11), in minutes after the payment, and what Neru writes. */
+export const demoOrderSteps = {
+  paid: { after: 0, reply: 'Pix aprovado! Enviando no correio agora.' },
+  shipped: { after: 7, reply: 'Pronto, já está no correio. Confere aí?' },
+  delivered: { after: 9, reply: null },
+} as const
+
 /**
  * The single `settings` row: the defaults agreed with the client (decisions 31 to 37 and 48 to
  * 50). The WhatsApp and Discord links have not arrived: they stay empty. The legal texts are the
@@ -445,6 +505,8 @@ export const demoSettings = {
   pixExpiryMinutes: 15,
   autoConfirmDays: 3,
   businessHours: 'todos os dias, das 9h às 23h',
+  opensAtHour: 9,
+  closesAtHour: 23,
   offHoursNotice: 'Respondemos a partir das 9h',
   whatsappUrl: null,
   discordUrl: null,

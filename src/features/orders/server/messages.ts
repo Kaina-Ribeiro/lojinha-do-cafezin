@@ -7,8 +7,11 @@ import { messages, orders, sellers } from '@/db/schema'
 import { AccessError, canSeeOrder } from '@/features/auth/domain/access'
 import type { User } from '@/features/auth/domain/account'
 import { hit } from '@/lib/rate-limit'
-import { authorOf, type ChatMessage } from '../domain/messages'
+import { authorOf, type ChatMessage, type NewMessage } from '../domain/messages'
 import { orderMessageLimit } from './limits'
+
+const lockOrder = (tx: Transaction, orderId: number) =>
+  tx.select({ id: orders.id }).from(orders).where(eq(orders.id, orderId)).for('no key update')
 
 /**
  * Writes a message at the end of the order's chat. It locks the order first, until the caller's
@@ -18,10 +21,14 @@ import { orderMessageLimit } from './limits'
 export async function appendMessage(
   tx: Transaction,
   orderId: number,
-  message: Pick<typeof messages.$inferInsert, 'author' | 'authorId' | 'text'>,
+  // Only the demo seed gives `createdAt`.
+  message: Pick<
+    typeof messages.$inferInsert,
+    'author' | 'authorId' | 'text' | 'requestKey' | 'createdAt'
+  >,
 ) {
   // A statement of its own: the insert takes its id only after the lock.
-  await tx.select({ id: orders.id }).from(orders).where(eq(orders.id, orderId)).for('no key update')
+  await lockOrder(tx, orderId)
   const [row] = await tx
     .insert(messages)
     .values({ ...message, orderId })
@@ -54,6 +61,7 @@ function toChatMessage(row: typeof messages.$inferSelect, user: User): ChatMessa
     author: row.author,
     mine: row.authorId === user.id,
     text: row.text,
+    requestKey: row.authorId === user.id ? row.requestKey : null,
     createdAt: row.createdAt.toISOString(),
   }
 }
@@ -76,18 +84,33 @@ export async function getMessages(
 
 /**
  * Writes what the person typed (already checked by cleanMessage) and returns it, or null when this
- * person has written too much in the last minute.
+ * person has written too much in the last minute. The same key again, from the same person in the same
+ * order, is the message that is already there: it is returned and counts for nothing.
  */
 export async function sendMessage(
   user: User | null,
   number: number,
-  text: string,
+  { text, requestKey }: NewMessage,
 ): Promise<ChatMessage | null> {
   if (!user) throw new AccessError(401)
   const order = await orderFor(user, number)
-  if (!(await hit(orderMessageLimit, user.id))) return null
-  const row = await db.transaction((tx) =>
-    appendMessage(tx, order.id, { author: authorOf(user, order), authorId: user.id, text }),
-  )
-  return toChatMessage(row, user)
+  const row = await db.transaction(async (tx) => {
+    // The same message sent twice at the same time: the second one waits here and finds the first.
+    await lockOrder(tx, order.id)
+    const [sent] = await tx
+      .select()
+      .from(messages)
+      .where(
+        and(
+          eq(messages.orderId, order.id),
+          eq(messages.authorId, user.id),
+          eq(messages.requestKey, requestKey),
+        ),
+      )
+    if (sent) return sent
+    if (!(await hit(orderMessageLimit, user.id, tx))) return null
+    const author = authorOf(user, order)
+    return appendMessage(tx, order.id, { author, authorId: user.id, text, requestKey })
+  })
+  return row && toChatMessage(row, user)
 }

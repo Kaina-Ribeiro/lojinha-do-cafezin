@@ -9,7 +9,8 @@ try {
   const summary = await seedDemo()
   console.log(
     `Demo data is in place: ${summary.categories} categories, ${summary.items} items, ` +
-      `${summary.kits} kit, ${summary.users} accounts.`,
+      `${summary.kits} kit, ${summary.users} accounts, ` +
+      `${summary.orders} orders.`,
   )
 } catch (error) {
   console.error('Seed failed:', error)

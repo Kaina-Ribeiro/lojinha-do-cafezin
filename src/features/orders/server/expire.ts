@@ -1,16 +1,13 @@
 import 'server-only'
 
-// The expiry: an order not paid in time becomes `expired` and its stock goes back on sale. The server
-// starts the routine when it boots (src/instrumentation-node.ts). It is safe in several copies of the
-// app at once, and next to a payment: transitionOrder lets only one of them move the order.
+// The expiry: an order not paid in time becomes `expired` and its stock goes back on sale. It runs
+// in the routine (./routine.ts). It is safe in several copies of the app at once, and next to a payment:
+// transitionOrder lets only one of them move the order.
 import { and, asc, eq, lte, sql } from 'drizzle-orm'
 import { db } from '@/db/client'
 import { orders } from '@/db/schema'
 import { releaseStock } from '@/features/catalog/server/stock'
 import { transitionOrder } from './transition'
-
-/** How long after one run the next one starts. */
-const EVERY_MS = 60_000
 
 /**
  * Expires every unpaid order past its time and gives its stock back; returns how many. Each order is
@@ -41,13 +38,4 @@ export async function expireOrders(): Promise<number> {
     }
   }
   return expired
-}
-
-/** Runs expireOrders() now and then every minute, one run at a time, for as long as the server lives. */
-export function startOrderExpiry(): void {
-  const run = async () => {
-    await expireOrders().catch((error) => console.error('[orders] the expiry failed:', error))
-    setTimeout(run, EVERY_MS).unref()
-  }
-  void run()
 }

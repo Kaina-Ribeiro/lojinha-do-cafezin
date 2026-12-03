@@ -21,8 +21,8 @@ export async function runBootChecks(): Promise<void> {
   }
 }
 
-/** Starts what the server does by itself while it lives: the expiry of unpaid orders (task 3.3). */
+/** Starts what the server does by itself while it lives: the routine of the orders. */
 export async function startRoutines(): Promise<void> {
-  const { startOrderExpiry } = await import('@/features/orders/server/expire')
-  startOrderExpiry()
+  const { startOrderRoutine } = await import('@/features/orders/server/routine')
+  startOrderRoutine()
 }

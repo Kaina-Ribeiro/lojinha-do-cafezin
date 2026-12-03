@@ -27,6 +27,11 @@ export function accountSummary(name: string, providers: readonly string[]): Acco
     : providers.includes('google')
       ? 'Conta do Google'
       : 'Conta de teste'
+  return { name, initial: initialOf(name), source }
+}
+
+/** The first letter of a name, for its round mark. */
+export function initialOf(name: string): string {
   const [initial = ''] = name.trim()
-  return { name, initial: initial.toLocaleUpperCase('pt-BR'), source }
+  return initial.toLocaleUpperCase('pt-BR')
 }

@@ -32,12 +32,13 @@ src/
 │   auth → the login: getCurrentUser() and requireRole() (server/session.ts), the access rules
 │   (domain/access.ts), the login and logout actions, the return path (domain/return-path.ts) and
 │   the login page;
-│   orders → the order states and transitionOrder(), createOrder(), the expiry (server/expire.ts),
-│   the chat (server/messages.ts, server/chat.ts), the checkout and the order's Pix page;
+│   orders → the order states and transitionOrder(), createOrder(), the routine that expires and
+│   delivers (server/routine.ts), the chat (server/messages.ts, server/chat.ts, components/use-chat.ts),
+│   the checkout, the order's Pix page, the order's page and "Minhas compras";
 │   settings → getSettings(); shell → site header, footer, theme button, theme script and the
 │   body of the 404 and error pages)
 ├─ db/                  Drizzle client (client.ts), schema/ (one file per table), migrations/
-├─ lib/                 SHARED AND SMALL: env, money, rate-limit, same-origin, health, security-headers
+├─ lib/                 SHARED AND SMALL: env, money, dates, rate-limit, same-origin, health, security-headers
 │  └─ ui/               presentational pieces two features draw: price, slot, stock, quantity, steps, icons
 ├─ styles/              GLOBAL CSS: tokens.css (generated), then one file per prototype component
 ├─ test/                test helpers (vitest setup, throwaway database URLs)
@@ -145,7 +146,7 @@ still refuses: the error is thrown before the write.
 Table `orders` (`src/db/schema/orders.ts`), states and arrows in
 `src/features/orders/domain/order-status.ts`, moves in `server/transition.ts`.
 
-- **One way to change state:** `transitionOrder(id, from, to, extra?, tx?)` is one
+- **One way to change state:** `transitionOrder(id, from, to, extra?, tx?, stepText?)` is one
   `UPDATE … WHERE id = … AND status = from`, plus the step's line in the chat. Two calls at the same time never both get `true`: the
   second waits for the row and no longer finds it in `from`. `false` means nothing was written: no
   such arrow, too late, or no such order.
@@ -203,12 +204,44 @@ what came after the last message it has; there is no open connection.
   The message keeps as whom it was written (`authorOf`), never the person's e-mail or id in the answer.
 - **Text:** 1 to 1,000 characters, trimmed, stored and shown as plain text. 20 messages per minute per
   person, over all orders.
+- **Sending twice is one message:** the browser makes up a `requestKey` for each message. `sendMessage`
+  locks the order, looks for that key of that person in that order, and only then counts the message
+  against the limit and writes it, so a retry answers the first message even when both arrive together.
+- **Append-only:** nobody edits or deletes (decision 55): the conversation is the evidence in a dispute.
 - **Other sites:** the `POST` accepts only JSON from a page of this site (`src/lib/same-origin.ts`). Next.js
   checks that for server actions, not for route handlers.
 
-### Expiry
+### The open chat
 
-`startOrderExpiry()` runs when the server starts and again every 60 s. `expireOrders()` takes each
+`useChat` (`components/use-chat.ts`) keeps the page of an order up to date: it asks 4 s after the last
+answer, only while the page is visible, and at once when the person comes back to it.
+
+- **What is on the screen** (`chatDays`, `domain/chat-view.ts`) is what the server drew, what the `GET`s
+  brought and the outbox, each message once: by id, and by `requestKey` while it has none. Only the first
+  two say where the next question starts.
+- **The outbox** (`components/outbox.ts`) has what this tab sent, one at a time and in order. A message that
+  did not go stays with "Tentar de novo" (same key) and "Descartar". It lives outside the page and in
+  `sessionStorage`, so leaving, reloading or logging in again does not lose it.
+- **Scrolling** (`use-chat-scroll.ts`): whoever is at the end follows the conversation, whoever scrolled up
+  stays there, and the form goes above the phone's keyboard.
+- **The page follows the order:** a line of the system in a `GET` draws the page again
+  (`router.refresh()`), so the state, the steps and the buttons change on both sides without a reload.
+  `getOrderPage` reads the chat before the order: a step that lands between the two reads comes in the
+  next `GET`, and draws the page again.
+- **Hours of the store** (decision 49): outside `settings.opensAtHour` to `closesAtHour` (São Paulo time,
+  every day) the buyer sees `offHoursNotice` above the field. Messages go all the same.
+
+### The routine
+
+`startOrderRoutine()` (`server/routine.ts`) runs when the server starts and again every 60 s: it expires the
+unpaid orders and delivers the shipped ones.
+
+**Delivery** (decision 50): `delivered` comes from the buyer's "Confirmar que recebi" (`deliverOrder`) or,
+`settings.autoConfirmDays` days after the shipping, from `deliverShippedOrders()`. Both go through
+`transitionOrder`, so an order is delivered once and its chat has one line. The line of the routine says it
+was automatic.
+
+**Expiry:** `expireOrders()` takes each
 unpaid order past `expiresAt` (by the database's clock) and, in a transaction of its own, moves it to
 `expired` and gives back `stockItemIds`. The stock goes back only after `transitionOrder` answers
 `true`, so several copies of the app, or a payment at the same moment, never give it back twice. One
@@ -319,30 +352,30 @@ order records as accepted. The demo texts are in `src/features/demo/domain/demo-
 
 ## Glossary (Portuguese → English)
 
-| Portuguese (dia 0, plan)                                                                      | English (code)                                                                                                                                       | Where                                            |
-| --------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------ |
-| `usuarios` · `papel` (`comprador`/`vendedor`/`dona`)                                          | `users` · `role` (`buyer`/`seller`/`owner`)                                                                                                          | `src/db/schema`                                  |
-| `servidores` (servidor do jogo) · `ultimos_nicks`                                             | `game_servers` · `last_nicks`                                                                                                                        | `src/db/schema`                                  |
-| `getServidorAtual()`                                                                          | `getCurrentGameServer()`                                                                                                                             | `features/game-servers/server/queries.ts`        |
-| `vendedores`, `categorias`, `items` (`tipo`, `servidor`), peças do kit                        | `sellers`, `categories`, `items` (`kind`, `gameServerId`), `kit_pieces`                                                                              | `src/db/schema`                                  |
-| `qualidade`: `comum`, `raro`, `excelente`, `epico`                                            | `quality`: `common`, `rare`, `excellent`, `epic`                                                                                                     | `src/db/schema`                                  |
-| `precoCentavos`, `totalCentavos`, `estoque`, `ativo`, `precoSeparadoCentavos`                 | `priceCents`, `totalCents`, `stock`, `active`, `separatePriceCents`                                                                                  | `src/db/schema`                                  |
-| `configuracoes` · `getConfiguracoes()`                                                        | `settings` · `getSettings()`                                                                                                                         | `features/settings/server/queries.ts`            |
-| `prazoEntregaTexto`, `valorMinimoCentavos`, `prazoPixMinutos`, `confirmacaoAutomaticaDias`    | `deliveryTimeText`, `minOrderCents`, `pixExpiryMinutes`, `autoConfirmDays`                                                                           | `settings`                                       |
-| `horarioAtendimento`, `avisoForaDoHorario`, `dadosLegais`, `termos`/`reembolso`/`privacidade` | `businessHours`, `offHoursNotice`, `legalName`/`legalTaxId`/`legalCity`/`legalEmail`, `terms*`/`refund*`/`privacy*` (`Text`, `Version`, `UpdatedAt`) | `settings`                                       |
-| `nivel`, `atributos`, `unidadeVenda`, `imagem`, `posicaoNoRanking`, `ordem`, `icone`          | `level`, `attributes`, `saleUnit`, `imageKey`, `rankingPosition`, `sortOrder`, `icon`                                                                | `items`, `categories`, `game_servers`            |
-| peça do kit: `papel` (Roupa · Chapéu · Arma)                                                  | `kit_pieces.role` (`outfit`, `hat`, `weapon`)                                                                                                        | `src/db/schema`                                  |
-| `nomeExibicao`, `avatarUrl`                                                                   | `users.name`, `users.image` (Better Auth's field names)                                                                                              | `src/db/schema`                                  |
-| `pedidos`, `mensagens`, `avaliacoes`                                                          | `orders`, `messages`, `reviews`                                                                                                                      | `src/db/schema`                                  |
-| `StatusPedido` (`aguardando_pagamento` … `cancelado`)                                         | `OrderStatus` (`awaiting_payment`, `paid`, `paid_out_of_stock`, `shipped`, `delivered`, `expired`, `cancelled`)                                      | `features/orders/domain/order-status.ts`         |
-| `transicionar(...)`                                                                           | `transitionOrder(...)`                                                                                                                               | `features/orders/server/transition.ts`           |
-| `formatarReais(centavos)`                                                                     | `formatBRL(cents)`                                                                                                                                   | `src/lib/money.ts`                               |
-| `getUsuarioAtual()` · `exigirPapel(u, papeis)`                                                | `getCurrentUser()` · `requireRole(user, roles)`                                                                                                      | `features/auth/server/session.ts`                |
-| `souDona`, `souVendedorDoItem`, `souVendedorDoPedido`, `souCompradorDoPedido`                 | `isOwner`, `isSellerOfItem`, `isSellerOfOrder`, `isBuyerOfOrder`                                                                                     | `features/auth/domain/access.ts`                 |
-| `salvarImagem(arquivo)` · `urlDaImagem(chave, tamanho)`                                       | `saveImage(file)` · `imageUrl(key, size)`                                                                                                            | `features/media/server/images.ts`                |
-| `reservar(itemId, qtd)` · `devolver(itemId, qtd)`                                             | `reserveStock(tx, itemIds, quantity)` · `releaseStock(tx, itemIds, quantity)`                                                                        | `features/catalog/server/stock.ts`               |
-| `criarPix(pedido)` · `buscarPagamento(id)`                                                    | `createPixCharge(order)` · `fetchPayment(id)`                                                                                                        | `features/payments/server/`                      |
-| `avisarVendedor(pedido)`                                                                      | `notifySeller(order)`                                                                                                                                | `features/notifications/server/notify-seller.ts` |
+| Portuguese (dia 0, plan)                                                                      | English (code)                                                                                                                                                                                            | Where                                            |
+| --------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------ |
+| `usuarios` · `papel` (`comprador`/`vendedor`/`dona`)                                          | `users` · `role` (`buyer`/`seller`/`owner`)                                                                                                                                                               | `src/db/schema`                                  |
+| `servidores` (servidor do jogo) · `ultimos_nicks`                                             | `game_servers` · `last_nicks`                                                                                                                                                                             | `src/db/schema`                                  |
+| `getServidorAtual()`                                                                          | `getCurrentGameServer()`                                                                                                                                                                                  | `features/game-servers/server/queries.ts`        |
+| `vendedores`, `categorias`, `items` (`tipo`, `servidor`), peças do kit                        | `sellers`, `categories`, `items` (`kind`, `gameServerId`), `kit_pieces`                                                                                                                                   | `src/db/schema`                                  |
+| `qualidade`: `comum`, `raro`, `excelente`, `epico`                                            | `quality`: `common`, `rare`, `excellent`, `epic`                                                                                                                                                          | `src/db/schema`                                  |
+| `precoCentavos`, `totalCentavos`, `estoque`, `ativo`, `precoSeparadoCentavos`                 | `priceCents`, `totalCents`, `stock`, `active`, `separatePriceCents`                                                                                                                                       | `src/db/schema`                                  |
+| `configuracoes` · `getConfiguracoes()`                                                        | `settings` · `getSettings()`                                                                                                                                                                              | `features/settings/server/queries.ts`            |
+| `prazoEntregaTexto`, `valorMinimoCentavos`, `prazoPixMinutos`, `confirmacaoAutomaticaDias`    | `deliveryTimeText`, `minOrderCents`, `pixExpiryMinutes`, `autoConfirmDays`                                                                                                                                | `settings`                                       |
+| `horarioAtendimento`, `avisoForaDoHorario`, `dadosLegais`, `termos`/`reembolso`/`privacidade` | `businessHours` (with `opensAtHour` and `closesAtHour` for the code), `offHoursNotice`, `legalName`/`legalTaxId`/`legalCity`/`legalEmail`, `terms*`/`refund*`/`privacy*` (`Text`, `Version`, `UpdatedAt`) | `settings`                                       |
+| `nivel`, `atributos`, `unidadeVenda`, `imagem`, `posicaoNoRanking`, `ordem`, `icone`          | `level`, `attributes`, `saleUnit`, `imageKey`, `rankingPosition`, `sortOrder`, `icon`                                                                                                                     | `items`, `categories`, `game_servers`            |
+| peça do kit: `papel` (Roupa · Chapéu · Arma)                                                  | `kit_pieces.role` (`outfit`, `hat`, `weapon`)                                                                                                                                                             | `src/db/schema`                                  |
+| `nomeExibicao`, `avatarUrl`                                                                   | `users.name`, `users.image` (Better Auth's field names)                                                                                                                                                   | `src/db/schema`                                  |
+| `pedidos`, `mensagens`, `avaliacoes`                                                          | `orders`, `messages`, `reviews`                                                                                                                                                                           | `src/db/schema`                                  |
+| `StatusPedido` (`aguardando_pagamento` … `cancelado`)                                         | `OrderStatus` (`awaiting_payment`, `paid`, `paid_out_of_stock`, `shipped`, `delivered`, `expired`, `cancelled`)                                                                                           | `features/orders/domain/order-status.ts`         |
+| `transicionar(...)`                                                                           | `transitionOrder(...)`                                                                                                                                                                                    | `features/orders/server/transition.ts`           |
+| `formatarReais(centavos)`                                                                     | `formatBRL(cents)`                                                                                                                                                                                        | `src/lib/money.ts`                               |
+| `getUsuarioAtual()` · `exigirPapel(u, papeis)`                                                | `getCurrentUser()` · `requireRole(user, roles)`                                                                                                                                                           | `features/auth/server/session.ts`                |
+| `souDona`, `souVendedorDoItem`, `souVendedorDoPedido`, `souCompradorDoPedido`                 | `isOwner`, `isSellerOfItem`, `isSellerOfOrder`, `isBuyerOfOrder`                                                                                                                                          | `features/auth/domain/access.ts`                 |
+| `salvarImagem(arquivo)` · `urlDaImagem(chave, tamanho)`                                       | `saveImage(file)` · `imageUrl(key, size)`                                                                                                                                                                 | `features/media/server/images.ts`                |
+| `reservar(itemId, qtd)` · `devolver(itemId, qtd)`                                             | `reserveStock(tx, itemIds, quantity)` · `releaseStock(tx, itemIds, quantity)`                                                                                                                             | `features/catalog/server/stock.ts`               |
+| `criarPix(pedido)` · `buscarPagamento(id)`                                                    | `createPixCharge(order)` · `fetchPayment(id)`                                                                                                                                                             | `features/payments/server/`                      |
+| `avisarVendedor(pedido)`                                                                      | `notifySeller(order)`                                                                                                                                                                                     | `features/notifications/server/notify-seller.ts` |
 
 ## Checklist for a new server action or route
 
@@ -392,13 +425,13 @@ Server actions and route handlers are public endpoints, whoever the page was mea
 
 ## Tests
 
-| Kind         | Files                        | Runs against                                                                                                                                             | Command          |
-| ------------ | ---------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------- |
-| Unit         | `*.test.ts` next to the file | nothing (pure code)                                                                                                                                      | `pnpm test:unit` |
-| Integration  | `*.int.test.ts` next to file | real Postgres, database `lojinha_test` (recreated and migrated by `src/test/integration-setup.ts`)                                                       | `pnpm test`      |
-| Architecture | `tests/architecture.test.ts` | ESLint API + file system                                                                                                                                 | `pnpm test:unit` |
-| End to end   | `e2e/*.spec.ts`              | the production build booted on an empty `lojinha_e2e` database, at 375 and 1440 px; `checkout.spec.ts` runs last and alone, because it changes the stock | `pnpm e2e`       |
-| Image        | `scripts/docker-smoke.sh`    | the Docker image                                                                                                                                         | CI job `docker`  |
+| Kind         | Files                        | Runs against                                                                                                                                                                            | Command          |
+| ------------ | ---------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------- |
+| Unit         | `*.test.ts` next to the file | nothing (pure code)                                                                                                                                                                     | `pnpm test:unit` |
+| Integration  | `*.int.test.ts` next to file | real Postgres, database `lojinha_test` (recreated and migrated by `src/test/integration-setup.ts`)                                                                                      | `pnpm test`      |
+| Architecture | `tests/architecture.test.ts` | ESLint API + file system                                                                                                                                                                | `pnpm test:unit` |
+| End to end   | `e2e/*.spec.ts`              | the production build booted on an empty `lojinha_e2e` database, at 375 and 1440 px; `order.spec.ts` and then `checkout.spec.ts` run last and alone, because they write orders and stock | `pnpm e2e`       |
+| Image        | `scripts/docker-smoke.sh`    | the Docker image                                                                                                                                                                        | CI job `docker`  |
 
 Integration tests that store images use the local storage container (bucket `lojinha-test`, set by
 `src/test/integration-setup.ts`); CI runs the same RustFS image as a service. Catalog test rows
@@ -411,6 +444,9 @@ create their bucket with `ensureTestBucket()` from `src/test/storage.ts`.
 `settings.id`), so a second run restores the demo values and adds nothing; images are uploaded
 only for rows without one. It refuses `APP_ENV=production`. Tests that need the demo rows read
 the same lists.
+
+**Demo orders:** the demo buyer has four orders with their chats (`demoOrders`), found again by a fixed
+`checkoutKey`. `pnpm seed` puts their state, dates and chat back as they were and takes no stock.
 
 Tests are written before the code. Never SQLite, never a mocked database.
 

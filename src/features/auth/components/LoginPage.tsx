@@ -5,31 +5,10 @@ import type { ReactNode } from 'react'
 import { MailIcon } from '@/lib/ui/icons'
 import { LineIcon } from '@/lib/ui/LineIcon'
 import { PurchaseSteps } from '@/lib/ui/PurchaseSteps'
+import { SkyStars } from '@/lib/ui/SkyStars'
 import type { LoginError } from '../domain/return-path'
 import type { Provider } from '../server/provider-login'
 import { LoginForms } from './LoginForms'
-
-/** The stars of the sky half: left and top in %, size in px, delay in seconds (Entrar.dc.html). */
-const stars = [
-  [6, 9, 3, 0],
-  [14, 32, 2, 0.37],
-  [22, 14, 2, 0.74],
-  [31, 6, 3, 1.11],
-  [38, 24, 2, 1.48],
-  [47, 11, 2, 1.85],
-  [58, 7, 3, 2.22],
-  [66, 19, 2, 2.59],
-  [74, 9, 2, 2.96],
-  [82, 28, 3, 0.33],
-  [90, 12, 2, 0.7],
-  [95, 34, 2, 1.07],
-  [9, 52, 2, 1.44],
-  [18, 70, 2, 1.81],
-  [88, 58, 2, 2.18],
-  [93, 74, 3, 2.55],
-  [4, 30, 2, 2.92],
-  [70, 36, 2, 0.29],
-] as const
 
 /** What went wrong, in words [proposal]. */
 const errorText: Record<LoginError, string> = {
@@ -63,20 +42,7 @@ export function LoginPage({
         {purchase ? <PurchaseSteps now={1} /> : null}
         <div className="en-box">
           <div className="en-sky">
-            {stars.map(([left, top, size, delay]) => (
-              <span
-                key={`${left}-${top}`}
-                className="it-star"
-                aria-hidden="true"
-                style={{
-                  left: `${left}%`,
-                  top: `${top}%`,
-                  width: size,
-                  height: size,
-                  animationDelay: `${delay}s`,
-                }}
-              />
-            ))}
+            <SkyStars />
             {purchase ? (
               <>
                 <h2 className="en-kick">Você está comprando</h2>

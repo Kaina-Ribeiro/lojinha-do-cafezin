@@ -218,7 +218,8 @@
       var(--sky-6) 100%
     );
 }
-.en-sky .it-star {
+.en-sky .it-star,
+.mc-sky .it-star {
   position: absolute;
   z-index: -1;
   border-radius: 999px;
