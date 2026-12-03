@@ -3,11 +3,12 @@
 // loses or repeats a message by asking for "everything after the last one I have".
 import { asc, eq } from 'drizzle-orm'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { db, pool } from '@/db/client'
+import { db } from '@/db/client'
 import { messages, orders, rateLimits, sellers, users } from '@/db/schema'
 import type { Role, User } from '@/features/auth/domain/account'
 import { createCatalogBase, createItem, createSeller, resetCatalog } from '@/test/catalog'
 import { createBuyer, createOrder } from '@/test/orders'
+import { whileLocked } from '@/test/race'
 import type { ChatMessage } from '../domain/messages'
 import { readChat, writeChat } from './chat'
 import { orderMessageLimit } from './limits'
@@ -323,32 +324,19 @@ describe('asking for what is new', () => {
 
   it('does not lose a message that commits late: the later one waits for it', async () => {
     // The step of the order is written but not yet visible when the seller sends a message.
-    const step = await pool.connect()
-    let answer: Promise<Response>
-    try {
-      await step.query('BEGIN')
-      await step.query(`UPDATE orders SET nick = nick WHERE id = $1`, [order.id])
-      await step.query(
-        `INSERT INTO messages (order_id, author, text) VALUES ($1, 'system', 'primeiro')`,
-        [order.id],
-      )
-      answer = post(people.seller, { text: 'segundo' })
-      await expect
-        .poll(async () => {
-          const { rows } = await pool.query(
-            `SELECT count(*)::int AS waiting FROM pg_stat_activity
-             WHERE datname = current_database() AND wait_event_type = 'Lock'`,
-          )
-          return rows[0].waiting
-        })
-        .toBe(1)
+    const [answer] = await whileLocked(
+      async (step) => {
+        await step.query(`UPDATE orders SET nick = nick WHERE id = $1`, [order.id])
+        await step.query(
+          `INSERT INTO messages (order_id, author, text) VALUES ($1, 'system', 'primeiro')`,
+          [order.id],
+        )
+      },
+      [() => post(people.seller, { text: 'segundo' })],
       // Nobody sees the second before the first.
-      expect(await texts(await get(people.buyer))).toEqual([])
-      await step.query('COMMIT')
-    } finally {
-      step.release()
-    }
-    expect((await answer).status).toBe(201)
+      async () => expect(await texts(await get(people.buyer))).toEqual([]),
+    )
+    expect(answer!.status).toBe(201)
     expect(await texts(await get(people.buyer))).toEqual(['primeiro', 'segundo'])
   })
 

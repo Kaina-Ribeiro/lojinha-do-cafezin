@@ -1,8 +1,8 @@
 // Test helpers for the catalog tables: insert a game server, seller, category, item or kit with
 // sensible defaults, and wipe the catalog between tests. Integration tests only.
-import { sql } from 'drizzle-orm'
 import { db } from '@/db/client'
 import { categories, gameServers, items, kitPieces, sellers } from '@/db/schema'
+import { emptyTables } from './empty-tables'
 
 type NewItem = typeof items.$inferInsert
 
@@ -15,9 +15,7 @@ function unique(prefix: string): string {
 
 /** Deletes every catalog row and every user (and restarts ids), leaving other tables alone. */
 export async function resetCatalog(): Promise<void> {
-  await db.execute(
-    sql`TRUNCATE kit_pieces, items, categories, sellers, game_servers, users RESTART IDENTITY CASCADE`,
-  )
+  await emptyTables('kit_pieces', 'items', 'categories', 'sellers', 'game_servers', 'users')
 }
 
 /** Inserts a game server and returns it. */

@@ -457,15 +457,28 @@ Server actions and route handlers are public endpoints, whoever the page was mea
 | Kind         | Files                        | Runs against                                                                                                                                                                            | Command          |
 | ------------ | ---------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------- |
 | Unit         | `*.test.ts` next to the file | nothing (pure code)                                                                                                                                                                     | `pnpm test:unit` |
-| Integration  | `*.int.test.ts` next to file | real Postgres, database `lojinha_test` (recreated and migrated by `src/test/integration-setup.ts`)                                                                                      | `pnpm test`      |
+| Integration  | `*.int.test.ts` next to file | real Postgres, a database of this checkout's own (recreated, migrated and dropped by `src/test/integration-setup.ts`)                                                                   | `pnpm test`      |
 | Architecture | `tests/architecture.test.ts` | ESLint API + file system                                                                                                                                                                | `pnpm test:unit` |
 | End to end   | `e2e/*.spec.ts`              | the production build booted on an empty `lojinha_e2e` database, at 375 and 1440 px; `order.spec.ts` and then `checkout.spec.ts` run last and alone, because they write orders and stock | `pnpm e2e`       |
 | Image        | `scripts/docker-smoke.sh`    | the Docker image                                                                                                                                                                        | CI job `docker`  |
 
-Integration tests that store images use the local storage container (bucket `lojinha-test`, set by
-`src/test/integration-setup.ts`); CI runs the same RustFS image as a service. Catalog test rows
-come from the helpers in `src/test/catalog.ts`; tests outside `features/media` that store images
-create their bucket with `ensureTestBucket()` from `src/test/storage.ts`.
+Integration tests that store images use the local storage container; CI runs the same RustFS image as a
+service. Catalog test rows come from the helpers in `src/test/catalog.ts`; tests outside
+`features/media` that store images create their bucket with `ensureTestBucket()` from
+`src/test/storage.ts`.
+
+Two worktrees can run `pnpm test` at the same time on the same containers: the name of every test
+database and bucket ends with `checkoutId` (`src/test/database.ts`), made from the folder of the
+checkout. `pnpm e2e` cannot: its database (`lojinha_e2e`) and its ports (3100 and 3101) are fixed.
+
+Tests empty tables with `emptyTables()` (`src/test/empty-tables.ts`, behind `resetCatalog()` and `resetAuth()`),
+never with `TRUNCATE`: it makes a new file per table and index each time, and the next `DROP DATABASE` on the
+server then waits over a minute for the disk. After it rows may come in any order, so a test that compares
+rows orders them.
+
+A test never ends with its own work still running: the next one empties the same tables and would
+deadlock with it. Races go through `race()` or `whileLocked()` (`src/test/race.ts`), which wait for every
+call also when they fail; nothing else opens a transaction with `pool.connect()` in a test.
 
 **Demo data:** `pnpm seed` writes the prototype's game server, seller, categories, items, kit,
 `settings` row and one account per role from the typed lists in

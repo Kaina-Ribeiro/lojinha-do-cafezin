@@ -88,4 +88,7 @@ Use only stable options (no `experimental.*`).
 ## Tests
 
 Test first. Unit `*.test.ts` and integration `*.int.test.ts` sit next to the file; integration
-tests use the real Postgres, never SQLite or a mock.
+tests use the real Postgres, never SQLite or a mock. A test that makes calls meet at a lock uses `race()` or
+`whileLocked()` (`src/test/race.ts`), never its own `pool.connect()`; tables are
+emptied with `emptyTables()` (`src/test/empty-tables.ts`), never `TRUNCATE`. `pnpm test` may run in two worktrees at
+once; `pnpm e2e` may not.

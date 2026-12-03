@@ -48,10 +48,14 @@ async function counts() {
 
 /** Image keys of every item and category, by slug. */
 async function imageKeys() {
-  const itemRows = await db.select({ slug: items.slug, key: items.imageKey }).from(items)
+  const itemRows = await db
+    .select({ slug: items.slug, key: items.imageKey })
+    .from(items)
+    .orderBy(items.slug)
   const categoryRows = await db
     .select({ slug: categories.slug, key: categories.icon })
     .from(categories)
+    .orderBy(categories.slug)
   return { items: itemRows, categories: categoryRows }
 }
 
