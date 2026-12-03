@@ -16,7 +16,9 @@
     copy: 'M9 9h10v11H9zM15 9V4H5v11h4',
     arrow: 'M9 6l6 6l-6 6', check: 'M5 12.5l4.5 4.5L19 7.5', plus: 'M6 12h12M12 6v12', minus: 'M6 12h12',
     x: 'M6 6l12 12M18 6L6 18', up: 'M6 15l6-6l6 6', down: 'M6 9l6 6l6-6', search: 'M11 4a7 7 0 1 0 0 14a7 7 0 1 0 0-14zM20 20l-4-4',
-    lock: 'M6 11h12v9H6zM8.5 11V8a3.5 3.5 0 0 1 7 0v3', send: 'M20 4L4 11l6 2.5L12.5 20z', photo: 'M4 6h16v13H4zM4 16l5-5l4 4l3-3l4 4M15.5 9.5h.01',
+    lock: 'M6 11h12v9H6zM8.5 11V8a3.5 3.5 0 0 1 7 0v3', send: 'M20 4L4 11l6 2.5L12.5 20z', pen: 'M4 20l1-4L16 5l3 3L8 19zM14 7l3 3',
+    off: 'M4 4l16 16M9.9 5.8A9 9 0 0 1 12 5.5c6 0 9.5 6.5 9.5 6.5a17 17 0 0 1-2.8 3.6M6.4 7.4A16.5 16.5 0 0 0 2.5 12s3.5 6.5 9.5 6.5a9 9 0 0 0 4-.9M10 10a3 3 0 0 0 4 4',
+    photo: 'M4 6h16v13H4zM4 16l5-5l4 4l3-3l4 4M15.5 9.5h.01',
   }
   const ic = (n, s = 20, w = 1.9) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${P[n]}"/></svg>`
   const brand = '<svg width="40" height="40" viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="11" fill="#FF8A3D"/><path d="M9 30Q17 6 31 19" fill="none" stroke="#1C1A48" stroke-width="2.4" stroke-linecap="round" stroke-dasharray="0.1 4.6"/><circle cx="9" cy="30" r="3.2" fill="#1C1A48"/><circle cx="31.5" cy="20" r="2.6" fill="#1C1A48"/></svg>'
@@ -41,7 +43,7 @@
   const Q = { co: 'Comum', ra: 'Raro', ex: 'Excelente', ep: 'Épico' }
   const pieces = [['Roupa', 'Roupa Bakufu (feminino)', '50% 78%'], ['Chapéu', 'Chapéu Bakufu (feminino)', '50% 8%'], ['Arma', 'Super Faca do Bakufu', null]]
   const at = (h, m) => h * 60 + m
-  const hm = (t) => `${String(Math.floor(t / 60)).padStart(2, '0')}:${String(t % 60).padStart(2, '0')}`
+  const hm = (t) => `${String(Math.floor(t / 60) % 24).padStart(2, '0')}:${String(t % 60).padStart(2, '0')}`
   const NOW = at(14, 10)
   const O = (n, nick, item, qty, what, st, paid, more = {}) => ({ n, nick, item, qty, what, st, paid, buyer: nick, email: 'comprador@lojinha.test', ...more })
   const orders = [
@@ -70,10 +72,17 @@
   }
 
   /* ---------- state ---------- */
-  const st = { owner: false, view: 'pedidos', tab: 'send', open: 1006, ask: null, order: 1007, itab: 'all', text: 'Termos', attrs: null }
+  const firm = { whats: '', discord: '', name: 'NOME DO TITULAR DO MEI', cnpj: '00.000.000/0001-00', city: 'Rio de Janeiro', email: 'contato@lojinha.test' }
+  for (const t of Object.values(texts)) t.live = t.md
+  const st = { owner: false, view: 'pedidos', tab: 'send', open: 1006, ask: null, order: 1007, itab: 'all', bag: [], sel: '', sheet: false, find: '', text: 'Termos', attrs: null }
   const slot = (it, cls) => `<span class="islot br ${cls} q-${it.q}"><span class="in"><img src="${IMG}${it.img}" alt=""></span></span>`
-  const due = (o) => o.paid + store.send
-  const left = (o) => { const m = due(o) - NOW; return m >= 0 ? `<span class="w">faltam </span>${m} min` : `atrasado<span class="w"> ${-m} min</span>` }
+  // only the minutes in which the store is open count: paid at 22:50, send until 09:20
+  const due = (o) => {
+    const opens = store.opens * 60, closes = store.closes * 60, from = Math.max(o.paid, opens)
+    return from + store.send <= closes ? from + store.send : 24 * 60 + opens + store.send - Math.max(0, closes - from)
+  }
+  const span = (m) => (m < 60 ? `${m} min` : `${Math.floor(m / 60)} h ${m % 60 || ''}`.trim())
+  const left = (o) => { const m = due(o) - NOW; return m >= 0 ? `<span class="w">faltam </span>${span(m)}` : `atrasado<span class="w"> ${span(-m)}</span>` }
   const toSend = () => orders.filter((o) => o.st === 'paid').sort((a, b) => a.paid - b.paid)
   const href = (v) => `#${v}${st.owner ? '-dona' : ''}`
 
@@ -94,7 +103,7 @@
     const chat = page ? '' : `<a class="pn-btn2" href="${href('pedido')}" data-order="${o.n}">Abrir o chat</a>`
     const said = o.said && !page ? `<p class="pn-said">${esc(o.buyer)} escreveu: <q>${esc(o.said)}</q></p>` : page ? '' : `<p class="pn-said">Pedido ${o.n}, pago às ${hm(o.paid)}</p>`
     if (o.st === 'paid') return `${said}<div class="pn-acts">${chat}<button class="btn btn-cta" data-act="ask" data-n="${o.n}">Marcar como enviado no correio do jogo</button></div>`
-    if (o.st === 'noStock') return `<p class="pn-said">O Pix venceu, foi pago depois e o item já tinha acabado. Devolva ${brl(byId(o.item).cents * o.qty)} para ${esc(o.buyer)}.</p><div class="pn-acts">${chat}<button class="pn-btn2 is-bad" data-act="cancel" data-n="${o.n}">Cancelar e reembolsar</button></div>`
+    if (o.st === 'noStock') return `<p class="pn-said">O Pix venceu, foi pago depois e o item já tinha acabado. Devolva ${brl(byId(o.item).cents * o.qty)} para ${esc(o.buyer)}.</p><div class="pn-acts">${chat}<button class="pn-btn2 is-bad" data-act="cancel" data-n="${o.n}">Cancelar e devolver o Pix</button></div>`
     return ''
   }
   function letter(o, page = false, sent = false) {
@@ -118,14 +127,14 @@
     const when = o.st === 'shipped' ? `<b>${hm(o.sent)}</b>enviado hoje` : `<b>${state[o.st]}</b>${o.day ?? `pago às ${hm(o.paid)}`}`
     return `<li><a class="pn-next" href="${href('pedido')}" data-order="${o.n}">${slot(it, 'pn-s56')}<span><strong>${esc(o.nick)}${fresh(o)}</strong><span class="x">${esc(it.name)} (${o.what})</span></span><span class="pn-when">${when}</span><span class="pn-go">${ic('arrow', 18, 2.2)}</span></a></li>`
   }
-  const refund = (o) => `<section class="pn-refund" aria-label="Pix para devolver">${slot(byId(o.item), 'pn-s56')}<div><h2>Devolva ${brl(byId(o.item).cents * o.qty)} para ${esc(o.buyer)}</h2><p>O Pix caiu depois de vencer, e ${esc(byId(o.item).name)} já tinha acabado. <a href="${href('pedido')}" data-order="${o.n}">Ver o pedido ${o.n}</a></p></div><button class="pn-btn2 is-bad" data-act="cancel" data-n="${o.n}">Cancelar e reembolsar</button></section>`
+  const refund = (o) => `<section class="pn-refund" aria-label="Pix para devolver">${slot(byId(o.item), 'pn-s56')}<div><h2>Devolva ${brl(byId(o.item).cents * o.qty)} para ${esc(o.buyer)}</h2><p>O Pix caiu depois de vencer, e ${esc(byId(o.item).name)} já tinha acabado. <a href="${href('pedido')}" data-order="${o.n}">Ver o pedido ${o.n}</a></p></div><button class="pn-btn2 is-bad" data-act="cancel" data-n="${o.n}">Cancelar e devolver o Pix</button></section>`
   function Pedidos() {
     const send = toSend(), sent = orders.filter((o) => o.st === 'shipped'), back = st.owner ? orders.filter((o) => o.st === 'noStock') : []
     if (!send.some((o) => o.n === st.open)) st.open = send[0]?.n
     const tabs = [['send', `Para enviar <b>${send.length}</b>`], ['sent', `Enviados <b>${sent.length}</b>`], ['all', 'Todos']]
     let body
     if (st.tab === 'send') {
-      const pile = send.map((o) => o.n === st.open ? `<li>${letter(o)}</li>` : `<li><button class="pn-next" data-act="open" data-n="${o.n}" aria-label="Abrir a carta de ${esc(o.nick)}">${slot(byId(o.item), 'pn-s56')}<span><strong>${esc(o.nick)}${fresh(o)}</strong><span class="x">${esc(byId(o.item).name)} (${o.what})</span></span><span class="pn-when"><b>até ${hm(due(o))}</b>${left(o)}</span><span class="pn-go">${ic('down', 18, 2.2)}</span></button></li>`).join('')
+      const pile = send.map((o) => o.n === st.open ? `<li>${letter(o)}</li>` : `<li><button class="pn-next" data-act="open" data-n="${o.n}">${slot(byId(o.item), 'pn-s56')}<span><strong>${esc(o.nick)}${fresh(o)}</strong><span class="x">${esc(byId(o.item).name)} (${o.what})</span></span><span class="pn-when"><b>até ${hm(due(o))}</b>${left(o)}</span><span class="pn-go">${ic('down', 18, 2.2)}</span></button></li>`).join('')
       body = back.map(refund).join('') + (send.length ? `<ol class="pn-mail">${pile}</ol>` : '<div class="pn-empty"><strong>Nada para enviar agora.</strong><p>Quando um Pix for aprovado, o pedido aparece aqui com o nick e o item.</p></div>')
         
     } else {
@@ -144,13 +153,13 @@
     const them = (t, h) => `<div class="pd-msg is-them"><span class="pd-av pd-av-s" aria-hidden="true">${esc(o.buyer[0])}</span><div><p class="pd-bub">${esc(t)}</p><p class="pd-meta">${esc(o.buyer)}, ${h}</p></div></div>`
     const log = evt(o.st === 'noStock' ? 'Pix recebido, sem estoque' : 'Pix aprovado', hm(o.paid))
       + (o.st === 'noStock' ? '' : them('Oi! É a primeira vez que compro aqui. Chega no correio mesmo?', hm(o.paid + 1)) + mine('Chega sim. Já vou mandar, leva uns minutinhos.', hm(o.paid + 3)))
-      + (o.sent || o.st === 'delivered' ? evt('Enviado no correio do jogo', hm(o.sent ?? o.paid + 7)) : '') + (o.said ? them(o.said, hm(o.saidAt ?? o.paid + 22)) : '') + (o.st === 'cancelled' ? evt('Pedido cancelado', hm(NOW)) : '')
+      + (o.fixed ? evt(esc(o.fixed), hm(NOW)) : '') + (o.sent || o.st === 'delivered' ? evt('Enviado no correio do jogo', hm(o.sent ?? o.paid + 7)) : '') + (o.said ? them(o.said, hm(o.saidAt ?? o.paid + 22)) : '') + (o.st === 'cancelled' ? evt('Pedido cancelado', hm(NOW)) : '')
     const live = ['paid', 'shipped'].includes(o.st)
     const own = !st.owner ? '' : `<section class="pn-own"><h2>Só a dona vê</h2><dl>
         <div><dt>E-mail do comprador</dt><dd>${esc(o.email)}</dd></div><div><dt>Valor pago</dt><dd>${brl(byId(o.item).cents * o.qty)}</dd></div>
         ${o.st === 'paid' ? `<div><dt>Nick errado?</dt><dd><button class="pn-txt" data-act="nick" data-n="${o.n}">Corrigir o nick</button></dd></div>` : ''}</dl>
-        ${live ? `<div class="pn-acts">${o.st === 'shipped' ? `<button class="pn-btn2 is-sm" data-act="delivered" data-n="${o.n}">Marcar como entregue</button>` : ''}<button class="pn-btn2 is-sm is-bad" data-act="cancel" data-n="${o.n}">Cancelar e reembolsar</button></div>` : ''}</section>`
-    return `<a class="pn-back" href="${href('pedidos')}">${ic('arrow', 18, 2.2)}Pedidos</a>
+        ${live ? `<div class="pn-acts">${o.st === 'shipped' ? `<button class="pn-btn2 is-sm" data-act="delivered" data-n="${o.n}">Marcar como entregue</button>` : ''}<button class="pn-btn2 is-sm is-bad" data-act="cancel" data-n="${o.n}">Cancelar e devolver o Pix</button></div>` : ''}</section>`
+    return `<a class="pn-back" href="${href('pedidos')}">${back}Pedidos</a>
       <div class="pn-top"><h1 class="pn-h1">Pedido ${o.n}</h1></div>
       <div class="pn-order"><section class="fl-card pd-chat" aria-label="Chat do pedido"><div class="pd-chat-hd"><span class="pd-av pd-av-l" aria-hidden="true">${esc(o.buyer[0])}</span><span class="pd-who"><strong>${esc(o.buyer)}</strong><span>Comprador</span></span></div>
         <div class="pd-log" tabindex="0"><p class="pd-safe">${ic('lock', 16)}<span><strong>Nunca pedimos senha.</strong> Só o nick do personagem.</span></p><p class="pd-day">${o.day ?? 'Hoje'}</p>${log}</div>
@@ -158,107 +167,173 @@
       <aside>${letter(o, true)}${own}</aside></div>`.replaceAll('__me', me)
   }
 
-  /* ---------- items ---------- */
-  const left0 = (i) => (i.kit ? byId('faca').stock : i.stock)
-  function Itens() {
-    const f = { all: () => true, out: (i) => i.on && left0(i) === 0, off: (i) => !i.on }
-    const n = (k) => items.filter(f[k]).length
-    const rows = items.filter(f[st.itab]).map((i) => `<li class="pn-it ${i.on ? '' : 'is-off'}" data-name="${esc(i.name.toLowerCase())}">
-      <a class="pn-who" href="${href(i.kit ? 'kit' : 'item')}" data-item="${i.id}">${slot(i, 'pn-s56')}<span><strong>${esc(i.name)}</strong><span class="x">${i.cat}${left0(i) === 0 ? ', <span class="pn-out">esgotado</span>' : ''}${i.on ? '' : '<span class="pn-hid">, escondido da loja</span>'}</span></span></a>
-      <span class="pn-money"><input class="pn-in" inputmode="decimal" value="${num(i.cents)}" data-price="${i.id}" aria-label="Preço de ${esc(i.name)}"></span>
-      ${i.kit ? `<span class="pn-calc">${left0(i)}<small>pelas peças do kit</small></span>` : `<span class="pn-step"><button data-act="less" data-id="${i.id}" aria-label="Tirar 1 de ${esc(i.name)}">${ic('minus', 16, 2.6)}</button><input inputmode="numeric" value="${i.stock}" data-stock="${i.id}" aria-label="Estoque de ${esc(i.name)}"><button data-act="more" data-id="${i.id}" aria-label="Pôr mais 1 de ${esc(i.name)}">${ic('plus', 16, 2.6)}</button></span>`}
-      <button class="pn-sw" role="switch" aria-checked="${i.on}" data-act="on" data-id="${i.id}" aria-label="${esc(i.name)} na loja"><i></i><span>${i.on ? 'Na loja' : 'Escondido'}</span></button>
-      <a class="pn-txt ed" href="${href(i.kit ? 'kit' : 'item')}" data-item="${i.id}" aria-label="Editar ${esc(i.name)}">Editar</a></li>`).join('')
-    const tabs = [['all', 'Todos'], ['out', 'Esgotados'], ['off', 'Escondidos']]
-    return `<div class="pn-top"><div><h1 class="pn-h1">Itens</h1><p class="pn-lead">Mude o preço ou o estoque aqui mesmo. A loja atualiza na hora.</p></div><div class="pn-acts"><a class="pn-btn2" href="${href('kit')}" data-item="kit">Novo kit</a><a class="pd-btn" href="${href('item')}" data-item="novo">Novo item</a></div></div>
-      <div class="pn-tabs" style="align-items:center">${tabs.map(([k, l]) => `<button class="pn-tab" data-act="itab" data-k="${k}" aria-pressed="${st.itab === k}">${l} <b>${n(k)}</b></button>`).join('')}<div class="pn-search" style="margin-left:auto">${ic('search', 18, 2.2)}<input class="pn-in" type="search" placeholder="Buscar item" aria-label="Buscar item" data-find></div></div>
-      <div class="pn-list pn-items"><div class="pn-cols" aria-hidden="true"><span>Item</span><span>Preço</span><span>Estoque</span><span>Na loja</span><span class="ed"></span></div><ul>${rows}</ul></div>`
+  /* ---------- items: the bag of the game ---------- */
+  const left0 = (i) => (i.kit ? Math.min(1, byId('faca').stock) : i.stock)
+  const LOW = 3 // the store writes "Restam 3" from here down
+  const gem = (q) => `<span class="pn-gem q-${q}"><i></i>${Q[q]}</span>`
+  const frame = '<span class="k-fr k-band"></span><span class="k-fr k-eo"></span><span class="k-fr k-ei"></span>' + ['left:9px;top:9px', 'right:9px;top:9px', 'left:9px;bottom:9px', 'right:9px;bottom:9px'].map((p) => `<span class="k-fr k-rv" style="${p}"></span>`).join('')
+  const money = (c, at) => `<label class="pn-num"><span>R$</span><input inputmode="decimal" autocomplete="off" value="${num(c)}" size="4" ${at}></label>`
+  const step = (v, name, less, more, at) => `<span class="pn-step"><button type="button" ${less} aria-label="Tirar 1 do estoque${name}" ${v ? '' : 'disabled'}>${ic('minus', 16, 2.6)}</button><input inputmode="numeric" autocomplete="off" value="${v}" size="2" ${at}><button type="button" ${more} aria-label="Pôr mais 1 no estoque${name}">${ic('plus', 16, 2.6)}</button></span>`
+  const phone = () => matchMedia('(max-width: 899px)').matches
+  const inBag = { all: () => true, out: (i) => i.on && left0(i) === 0, off: (i) => !i.on }
+  // What ran out comes first, then what is about to; hidden items close the list. The order is taken when
+  // the screen opens, so an item never jumps while its stock is being changed.
+  const sortBag = () => { const k = (i) => (i.on ? left0(i) : 1e9); st.bag = [...items].sort((a, b) => k(a) - k(b)).map((i) => i.id) }
+  const bagList = () => st.bag.map(byId).filter(inBag[st.itab]).filter((i) => i.name.toLowerCase().includes(st.find))
+  function cell(i) {
+    const n = left0(i), low = i.on && n > 0 && n <= LOW
+    return `<li><button class="pn-cell ${i.on ? '' : 'is-off'} ${i.on && !n ? 'is-out' : ''} ${low ? 'is-low' : ''}" data-act="sel" data-id="${i.id}" aria-pressed="${i.id === st.sel}">
+      <span class="pn-cell-art">${slot(i, 'pn-cell-slot')}<span class="pn-tag">${!i.on ? `${ic('off', 16, 2.1)}<span class="sr-only">Escondido. </span>` : n ? `<span class="sr-only">Estoque: </span>${n}<span class="sr-only">. </span>` : 'Esgotado'}</span></span>
+      <span class="pn-cell-pr"><small>R$</small> ${num(i.cents)}</span><span class="pn-cell-n">${esc(i.name)}</span></button></li>`
   }
-  const card = (d) => `<div class="icard vr q-${d.q}"><span class="vr-tile parch"><span class="vr-q"><i></i>${Q[d.q]}</span>${d.level ? `<span class="vr-tag">Nv. ${esc(d.level)}</span>` : ''}${d.img ? slot(d, 's-card') : `<span class="islot br s-card q-${d.q}"><span class="in"></span></span>`}</span><span class="vr-body"><span class="of-cat">${d.cat}</span><strong class="of-name">${esc(d.name || 'Nome do item')}</strong><span class="of-seller"><span class="av">N</span><strong>Neru</strong></span><span class="of-foot"><span class="of-price">${d.old ? `<span class="old">${brl(d.old)}</span>` : ''}${price(d.cents, 'vr-price')}</span><span class="of-side"><span class="stk ${d.stock > 3 ? 'ok' : 'low'}"><i></i>${d.stock > 3 ? 'Em estoque' : d.stock === 0 ? 'Esgotado' : d.stock === 1 ? 'Resta 1' : `Restam ${d.stock}`}</span><span class="of-del">${ic('mail', 15)}Correio do jogo</span></span></span></span></div>`
-  const cats = ['Cupons', 'Pérolas', 'Pets', 'Figuras', 'Armas', 'Pedras', 'Evolução', 'Cartas', 'Kits', 'Roupas']
+  function sheet(i) {
+    const n = left0(i), out = i.on && !n
+    return `<section class="pn-sheet q-${i.q} ${st.sheet ? 'is-open' : ''}" ${st.sheet && phone() ? 'role="dialog" aria-modal="true"' : ''} aria-label="${esc(i.name)}"><button class="pn-sheet-x" data-act="close" aria-label="Fechar">${ic('x', 20, 2.2)}</button>
+      <div class="pn-stage"><span class="it-ring pn-r1"></span><span class="it-ring pn-r2"></span><span class="pn-floor"></span>${slot(i, 'pn-big')}</div>
+      <h2>${esc(i.name)}</h2><p class="pn-meta">${gem(i.q)}<span>${i.cat}</span>${i.level ? `<span>Nível ${i.level}</span>` : ''}</p>
+      <div class="pn-ctl"><div><span class="pn-l">Preço</span>${money(i.cents, `data-price="${i.id}" aria-label="Preço de ${esc(i.name)}"`)}</div>
+        <div class="${out ? 'is-out' : ''}"><span class="pn-l">${out ? 'Esgotado' : 'Estoque'}</span>${i.kit ? `<span class="pn-bykit"><b>${n}</b> ${n === 1 ? 'kit' : 'kits'}</span>` : step(i.stock, ` de ${esc(i.name)}`, `data-act="less" data-id="${i.id}"`, `data-act="more" data-id="${i.id}"`, `data-stock="${i.id}" aria-label="Estoque de ${esc(i.name)}"`)}</div></div>
+      ${i.kit ? '<p class="pn-note">O kit usa o estoque das peças.</p>' : out ? '<p class="pn-note is-out">Ninguém consegue comprar até você pôr estoque.</p>' : i.on ? '' : '<p class="pn-note">Não aparece na loja.</p>'}
+      <div class="pn-sheet-ft"><button class="pn-sw" role="switch" aria-checked="${i.on}" data-act="on" data-id="${i.id}" aria-label="${esc(i.name)} na loja"><i></i><span>${i.on ? 'Na loja' : 'Escondido'}</span></button><a class="pn-lbtn" href="${href(i.kit ? 'kit' : 'item')}" data-item="${i.id}">${ic('pen', 18, 2)}Editar o ${i.kit ? 'kit' : 'item'}</a></div></section>`
+  }
+  function Itens() {
+    const list = bagList(), n = (k) => items.filter(inBag[k]).length
+    if (!list.some((i) => i.id === st.sel) && list.length) st.sel = list[0].id
+    const tabs = [['all', 'Todos'], ['out', 'Esgotados'], ['off', 'Escondidos']].map(([k, l]) => `<button data-act="itab" data-k="${k}" aria-pressed="${st.itab === k}">${l} <b>${n(k)}</b></button>`).join('')
+    const none = st.find ? 'Nenhum item com esse nome.' : st.itab === 'out' ? 'Nenhum item esgotado.' : 'Nenhum item escondido.'
+    const all = st.itab === 'all' && !st.find
+    const grid = list.length ? `<ul class="pn-grid">${list.map(cell).join('')}${all ? `<li><a class="pn-cell is-add" href="${href('item')}" data-item="novo"><span class="pn-well">${ic('plus', 30, 2)}</span><span class="pn-cell-n">Novo item</span></a></li>${'<li class="pn-blank" aria-hidden="true"><span class="pn-well"></span></li>'.repeat(Math.max(0, 14 - list.length))}` : ''}</ul>` : `<p class="pn-none">${none}</p>`
+    return `<div class="pn-top"><h1 class="pn-h1">Itens</h1><div class="pn-acts"><a class="pn-btn2" href="${href('kit')}" data-item="kit">Novo kit</a><a class="pn-lbtn is-lg" href="${href('item')}" data-item="novo">${ic('plus', 18, 2.4)}Novo item</a></div></div>
+      <div class="kwin pn-bag ${list.length ? '' : 'is-none'} ${st.sheet ? 'is-sheet' : ''}"><button class="pn-dim" data-act="close" tabindex="-1" aria-hidden="true"></button><div class="pn-bag-in"><section class="pn-bag-l" aria-label="Itens da loja"><div class="pn-bag-bar"><div class="pn-btabs" role="group" aria-label="Mostrar">${tabs}</div><label class="pn-bfind">${ic('search', 18, 2.2)}<input type="search" id="bag-find" placeholder="Buscar item" aria-label="Buscar item" value="${esc(st.find)}" data-bag></label></div>${grid}</section>${list.length ? sheet(byId(st.sel)) : ''}</div>${frame}</div>`
+  }
+
+  /* ---------- item and kit forms: the store card on the left changes as you type ---------- */
+  const card = (d) => `<div class="icard vr q-${d.q}"><span class="vr-tile parch"><span class="vr-q"><i></i>${Q[d.q]}</span>${d.level ? `<span class="vr-tag">Nv. ${esc(d.level)}</span>` : ''}${d.img ? slot(d, 's-card') : `<span class="islot br s-card q-${d.q}"><span class="in"></span></span>`}</span><span class="vr-body"><span class="of-cat">${esc(d.cat)}</span><strong class="of-name">${esc(d.name || 'Nome do item')}</strong><span class="of-seller"><span class="av">N</span><strong>Neru</strong></span><span class="of-foot"><span class="of-price">${d.old ? `<span class="old">${brl(d.old)}</span>` : ''}${price(d.cents, 'vr-price')}</span><span class="of-side"><span class="stk ${d.stock > LOW ? 'ok' : 'low'}"><i></i>${d.stock > LOW ? 'Em estoque' : d.stock === 0 ? 'Esgotado' : d.stock === 1 ? 'Resta 1' : `Restam ${d.stock}`}</span><span class="of-del">${ic('mail', 15)}Correio do jogo</span></span></span></span></div>`
+  const cats = ['Cupons', 'Pérolas', 'Pets', 'Figuras', 'Armas', 'Pedras', 'Evolução', 'Cartas', 'Roupas']
   const quality = (q) => `<fieldset class="pn-f"><legend class="l">Qualidade</legend><div class="pn-qs">${Object.entries(Q).map(([k, l]) => `<label class="pn-q q-${k}"><input type="radio" name="q" value="${k}" ${k === q ? 'checked' : ''}><i></i>${l}</label>`).join('')}</div></fieldset>`
+  const show = (d, photo, help) => `<aside class="kwin pn-show" aria-label="Como fica na loja"><div class="pn-show-in"><p>Como fica na loja</p><div data-card>${card(d)}</div><button type="button" class="pn-lbtn" data-act="demo">${ic('photo', 19)}${photo}</button><small>${help}</small></div>${frame}</aside>`
+  const saveBar = (on, label) => `<div class="pn-save"><button type="button" class="pn-sw" role="switch" aria-checked="${on}" data-act="f-on"><i></i><span>${on ? 'Na loja' : 'Escondido'}</span></button><a class="pn-btn2" href="${href('itens')}">Cancelar</a><button class="pn-lbtn is-lg">${label}</button></div>`
+  const back = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6l6 6"/></svg>`
   function Item() {
     const blank = { name: '', cat: 'Pérolas', q: 'co', cents: 0, stock: 1, img: '', level: '', unit: '', attrs: [['Tipo', '']], on: true }
     const i = st.item === 'novo' ? blank : byId(st.item) ?? byId('perola4')
     st.attrs ??= i.attrs.length ? i.attrs.map((a) => [...a]) : [['Tipo', '']]
-    return `<a class="pn-back" href="${href('itens')}">${ic('arrow', 18, 2.2)}Itens</a><h1 class="pn-h1">${i.name ? esc(i.name) : 'Novo item'}</h1>
-      <div class="pn-edit"><form data-edit>
-        <section class="pn-sec"><div class="pn-photo">${i.img ? slot(i, '') : '<span class="islot br q-co"><span class="in"></span></span>'}<div><p>Um print do item no jogo serve. JPEG, PNG ou WebP, até 12 MB.</p><button type="button" class="pn-btn2 is-sm" data-act="demo">${i.img ? 'Trocar a foto' : 'Escolher a foto'}</button></div></div>
-          <div class="pn-f"><label for="f-n">Nome do item</label><input class="pn-in" id="f-n" name="name" value="${esc(i.name)}"></div>
-          <div class="pn-row"><div class="pn-f"><label for="f-c">Categoria</label><select class="pn-in" id="f-c" name="cat">${cats.filter((c) => c !== 'Kits').map((c) => `<option ${c === i.cat ? 'selected' : ''}>${c}</option>`).join('')}</select></div>
-          <div class="pn-f"><label for="f-l">Nível</label><input class="pn-in" id="f-l" name="level" inputmode="numeric" value="${i.level ?? ''}"><small>Deixe vazio se o item não tem nível.</small></div></div>${quality(i.q)}</section>
-        <section class="pn-sec"><h2>Preço e estoque</h2><div class="pn-row"><div class="pn-f"><label for="f-p">Preço</label><span class="pn-money"><input class="pn-in" id="f-p" name="cents" inputmode="decimal" value="${num(i.cents)}"></span></div>
-          <div class="pn-f"><label for="f-s">Estoque</label><span class="pn-step"><button type="button" data-act="f-less" aria-label="Tirar 1">${ic('minus', 16, 2.6)}</button><input id="f-s" name="stock" inputmode="numeric" value="${i.stock}"><button type="button" data-act="f-more" aria-label="Pôr mais 1">${ic('plus', 16, 2.6)}</button></span></div></div>
-          <div class="pn-f"><label for="f-u">Vendido por</label><input class="pn-in" id="f-u" name="unit" value="${esc(i.unit ?? '')}" placeholder="unidade"><small>Por exemplo: unidade, pacote com 1.000.</small></div></section>
-        <section class="pn-sec"><h2>Atributos</h2><p>Aparecem na página do item, nesta ordem.</p><div style="display:grid;gap:10px">${st.attrs.map(([a, b], n) => `<div class="pn-attr"><input class="pn-in" value="${esc(a)}" aria-label="Nome do atributo ${n + 1}" data-a="${n}-0"><input class="pn-in" value="${esc(b)}" aria-label="Valor do atributo ${n + 1}" data-a="${n}-1"><button type="button" class="pn-x" data-act="attr-x" data-k="${n}" aria-label="Tirar o atributo ${n + 1}">${ic('x', 18, 2.2)}</button></div>`).join('')}</div><div><button type="button" class="pn-btn2 is-sm" data-act="attr-add">${ic('plus', 16, 2.4)}Adicionar atributo</button></div></section>
-        <section class="pn-sec"><button type="button" class="pn-sw" role="switch" aria-checked="${i.on}" data-act="f-on"><i></i>${i.on ? 'Na loja' : 'Escondido'}</button><div class="pn-save"><button class="pd-btn">Salvar item</button><a class="pn-btn2" href="${href('itens')}">Cancelar</a></div></section></form>
-      <aside class="pn-prev" aria-label="Como fica na loja"><p>Como fica na loja</p><div data-card>${card(i)}</div></aside></div>`
+    return `<a class="pn-back" href="${href('itens')}">${back}Itens</a><h1 class="pn-h1">${i.name ? 'Editar o item' : 'Novo item'}</h1>
+      <div class="pn-edit">${show(i, i.img ? 'Trocar a foto' : 'Escolher a foto', 'Um print do item no jogo serve. JPEG, PNG ou WebP, até 12 MB.')}
+      <form class="fl-card pn-paper" data-edit>
+        <section class="pn-sec"><div class="pn-f"><label for="f-n">Nome do item</label><textarea class="pn-name q-${i.q}" id="f-n" name="name" rows="1" data-line>${esc(i.name)}</textarea></div>
+          ${quality(i.q)}
+          <div class="pn-row"><div class="pn-f"><label for="f-c">Categoria</label><select class="pn-in" id="f-c" name="cat">${cats.map((c) => `<option ${c === i.cat ? 'selected' : ''}>${c}</option>`).join('')}</select></div>
+          <div class="pn-f"><label for="f-l">Nível</label><input class="pn-in" id="f-l" name="level" inputmode="numeric" value="${i.level ?? ''}"><small>Deixe vazio se o item não tem nível.</small></div></div></section>
+        <section class="pn-sec"><h2>Preço e estoque</h2><div class="pn-trio"><div class="pn-f"><label for="f-p">Preço</label>${money(i.cents, 'id="f-p" name="cents"')}</div>
+          <div class="pn-f"><label for="f-s">Estoque</label>${step(i.stock, '', 'data-act="f-less"', 'data-act="f-more"', 'id="f-s" name="stock"')}</div>
+          <div class="pn-f"><label for="f-u">Vendido por</label><input class="pn-in" id="f-u" name="unit" value="${esc(i.unit ?? '')}" placeholder="unidade"><small>Por exemplo: pacote com 1.000.</small></div></div></section>
+        <section class="pn-sec"><h2>Atributos</h2><p>Aparecem na página do item, nesta ordem.</p><div class="pn-attrs">${st.attrs.map(([a, b], n) => `<div class="pn-attr"><input value="${esc(a)}" placeholder="Nome" aria-label="Nome do atributo ${n + 1}" data-a="${n}-0"><input value="${esc(b)}" placeholder="Valor" aria-label="Valor do atributo ${n + 1}" data-a="${n}-1"><button type="button" class="pn-x" data-act="attr-x" data-k="${n}" aria-label="Tirar o atributo ${n + 1}">${ic('x', 18, 2.2)}</button></div>`).join('')}<button type="button" class="pn-attr-add" data-act="attr-add">${ic('plus', 17, 2.4)}Adicionar atributo</button></div></section>
+        ${saveBar(i.on, 'Salvar item')}</form></div>`
   }
   function Kit() {
     const k = byId('kit')
-    return `<a class="pn-back" href="${href('itens')}">${ic('arrow', 18, 2.2)}Itens</a><h1 class="pn-h1">${esc(k.name)}</h1>
-      <div class="pn-edit"><form data-edit="kit"><section class="pn-sec"><h2>Peças do kit</h2><p>Cada peça é um item da loja. Quando o kit vende, o estoque das três baixa junto.</p>
-          <div class="pn-kit">${pieces.map(([r, n, pos]) => `<div class="pn-piece">${pieceSlot(pos)}<p><b>${r}</b>${n}<br><small>R$ 30,00, resta 1</small></p><button type="button" class="pn-btn2 is-sm" data-act="demo" aria-label="Trocar: ${r}">Trocar</button></div>`).join('')}</div></section>
-        <section class="pn-sec"><h2>Preço do kit</h2><div class="pn-row"><div class="pn-f"><label for="f-p">Preço</label><span class="pn-money"><input class="pn-in" id="f-p" name="cents" inputmode="decimal" value="${num(k.cents)}"></span></div></div>
-          <p class="pn-sum"><span>Peças separadas: <b>R$ 90,00</b></span><span>O comprador economiza: <b data-save>R$ 20,01</b></span><span>Dá para montar: <b>1 kit</b></span></p></section>
-        <section class="pn-sec"><div class="pn-photo">${slot(k, '')}<div><p>A foto mostra o kit montado. JPEG, PNG ou WebP, até 12 MB.</p><button type="button" class="pn-btn2 is-sm" data-act="demo">Trocar a foto</button></div></div><div class="pn-f"><label for="f-n">Nome do kit</label><input class="pn-in" id="f-n" name="name" value="${esc(k.name)}"></div>${quality('ep')}
-          <button type="button" class="pn-sw" role="switch" aria-checked="true" data-act="f-on"><i></i>Na loja</button><div class="pn-save"><button class="pd-btn">Salvar kit</button><a class="pn-btn2" href="${href('itens')}">Cancelar</a></div></section></form>
-      <aside class="pn-prev" aria-label="Como fica na loja"><p>Como fica na loja</p><div data-card>${card({ ...k, stock: 1, old: 9000 })}</div></aside></div>`
+    return `<a class="pn-back" href="${href('itens')}">${back}Itens</a><h1 class="pn-h1">Editar o kit</h1>
+      <div class="pn-edit">${show({ ...k, stock: left0(k), old: 9000 }, 'Trocar a foto', 'A foto mostra o kit montado. JPEG, PNG ou WebP, até 12 MB.')}
+      <form class="fl-card pn-paper" data-edit="kit">
+        <section class="pn-sec"><div class="pn-f"><label for="f-n">Nome do kit</label><textarea class="pn-name q-ep" id="f-n" name="name" rows="1" data-line>${esc(k.name)}</textarea></div>${quality('ep')}</section>
+        <section class="pn-sec"><h2>Peças do kit</h2><p>Cada peça é um item da loja. Quando o kit vende, o estoque das três baixa junto.</p>
+          <ol class="pn-kit">${pieces.map(([r, n, pos]) => `<li class="pn-piece">${pieceSlot(pos)}<p><b>${r}</b>${n}<small>R$ 30,00, resta 1</small></p><button type="button" class="pn-btn2 is-sm" data-act="demo" aria-label="Trocar: ${r}">Trocar</button></li>`).join('')}</ol></section>
+        <section class="pn-sec"><h2>Preço do kit</h2><div class="pn-deal"><p><span>Separado</span><s>R$ 90,00</s></p><div class="pn-f"><label for="f-p">No kit</label>${money(k.cents, 'id="f-p" name="cents"')}</div><p class="pn-eco">O comprador economiza <b data-save>R$ 20,01</b></p></div></section>
+        ${saveBar(true, 'Salvar kit')}</form></div>`
   }
 
   /* ---------- store: owner only ---------- */
   const shop = (view, body) => `<div class="pn-store"><nav class="pn-side" aria-label="Loja">${[['loja', 'Dados da loja'], ['textos', 'Textos'], ['ranking', 'Mais vendidos'], ['pessoas', 'Pessoas']].map(([v, l]) => `<a href="${href(v)}" ${v === view ? 'aria-current="page"' : ''}>${l}</a>`).join('')}</nav><div>${body}</div></div>`
-  const says = () => `<p><b>Entrega em até ${store.send} minutos, das ${store.opens}h às ${store.closes}h. Fora desse horário, a partir das ${store.opens}h.</b>Na página do item, no checkout e no pedido</p><p><b>Respondemos a partir das ${store.opens}h</b>No chat do pedido, das ${store.closes}h às ${store.opens}h</p>`
-  const unit = (k, id, l, u, h = '') => `<div class="pn-f"><label for="${id}">${l}</label><span class="pn-unit"><input class="pn-in" id="${id}" inputmode="numeric" value="${store[k]}" data-store="${k}">${u}</span>${h ? `<small>${h}</small>` : ''}</div>`
-  const field = (id, l, v, h = '', ph = '') => `<div class="pn-f"><label for="${id}">${l}</label><input class="pn-in" id="${id}" value="${v}" placeholder="${ph}">${h ? `<small>${h}</small>` : ''}</div>`
+  // The number sits inside the sentence the buyer reads; changing it changes the sentence everywhere.
+  const blank = (k, label) => `<input class="pn-gap" inputmode="numeric" autocomplete="off" size="2" value="${store[k]}" data-store="${k}" aria-label="${label}">`
+  const rule = (k, l, h, after, pre = '') => `<div class="pn-rule"><label for="r-${k}">${l}${h ? `<small>${h}</small>` : ''}</label><span class="pn-val"><span class="pn-num">${pre ? `<span>${pre}</span>` : ''}<input id="r-${k}" inputmode="${pre ? 'decimal' : 'numeric'}" autocomplete="off" size="2" value="${pre ? num(store[k]) : store[k]}" data-store="${k}"></span>${after}</span></div>`
+  const field = (k, l, ph = '') => `<div class="pn-f"><label for="c-${k}">${l}</label><input class="pn-in" id="c-${k}" value="${esc(firm[k])}" placeholder="${ph}" data-firm="${k}"></div>`
+  const footLine = () => `<span>© 2026 Lojinha do Cafezin. Todos os direitos reservados.</span><span>${[firm.name, firm.cnpj && `CNPJ ${firm.cnpj}`, firm.city, firm.email].filter(Boolean).map(esc).join(', ')}</span><span class="l">${[firm.whats && 'WhatsApp', firm.discord && 'Discord'].filter(Boolean).map((t) => `<b>${t}</b>`).join('') || 'Sem link, o WhatsApp e o Discord não aparecem.'}</span>`
   const Loja = () => shop('loja', `<h1 class="pn-h1">Dados da loja</h1><form class="pn-form" data-save-store>
-      <section class="pn-sec"><h2>Entrega e atendimento</h2><p>Vale todos os dias. As frases da loja mudam sozinhas.</p>
-        <div class="pn-row">${unit('send', 's-1', 'Enviar em até', 'minutos depois do Pix')}<div class="pn-row">${unit('opens', 's-2', 'Abre às', 'h')}${unit('closes', 's-3', 'Fecha às', 'h')}</div></div>
-        <div class="pn-says" data-says>${says()}</div></section>
-      <section class="pn-sec"><h2>Compra</h2><div class="pn-row"><div class="pn-f"><label for="s-4">Valor mínimo por compra</label><span class="pn-money"><input class="pn-in" id="s-4" inputmode="decimal" value="5,00"></span></div>${unit('pix', 's-5', 'O Pix vence em', 'minutos', 'Depois disso o item volta para o estoque.')}</div>
-        ${unit('auto', 's-6', 'Pedido enviado vira entregue sozinho em', 'dias', 'Só se o comprador não confirmar antes.')}</section>
-      <section class="pn-sec"><h2>Contato</h2><p>Sem o link, o botão não aparece na loja.</p>${field('s-7', 'WhatsApp', '', '', 'https://wa.me/55…')}${field('s-8', 'Discord', '', '', 'https://discord.gg/…')}</section>
-      <section class="pn-sec"><h2>Dados da empresa</h2><p>Ficam no rodapé de todas as páginas.</p>${field('s-9', 'Razão social', 'NOME DO TITULAR DO MEI')}<div class="pn-row">${field('s-10', 'CNPJ', '00.000.000/0001-00')}${field('s-11', 'Cidade', 'Rio de Janeiro')}</div>${field('s-12', 'E-mail', 'contato@lojinha.test')}<div class="pn-save"><button class="pd-btn">Salvar dados da loja</button></div></section></form>`)
-  const md = (s) => { const inl = (t) => esc(t).replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>'); return s.split(/\n{2,}/).map((b) => { const L = b.split('\n'); let h = ''; if (L[0].startsWith('## ')) h = `<h3>${inl(L.shift().slice(3))}</h3>`; if (!L.join('').trim()) return h; return h + (L.every((l) => l.startsWith('- ')) ? `<ul>${L.map((l) => `<li>${inl(l.slice(2))}</li>`).join('')}</ul>` : `<p>${L.map(inl).join('<br>')}</p>`) }).join('') }
-  function Textos() {
-    const t = texts[st.text]
-    return shop('textos', `<h1 class="pn-h1">Textos</h1><div class="pn-tabs" style="margin-top:0">${Object.keys(texts).map((k) => `<button class="pn-tab" data-act="text" data-k="${k}" aria-pressed="${k === st.text}">${texts[k].name}</button>`).join('')}</div>
-      <div class="pn-write"><div><h2 id="w-t">Texto</h2><div class="pn-tools"><button class="pn-btn2 is-sm" data-act="md" data-k="title">Título</button><button class="pn-btn2 is-sm" data-act="md" data-k="bold">Negrito</button><button class="pn-btn2 is-sm" data-act="md" data-k="list">Lista</button></div><p class="pn-hint" style="margin-bottom:12px">Selecione uma parte do texto e toque num botão. Os sinais ## e ** não aparecem na página.</p><textarea class="pn-in" aria-labelledby="w-t" data-md>${esc(t.md)}</textarea></div><div><h2>Como fica na página</h2><div class="pn-doc" data-doc>${md(t.md)}</div></div></div>
-      <div class="pn-save" style="padding-top:20px"><button class="pd-btn" data-act="publish">Publicar a versão ${t.v + 1}</button><p class="pn-hint" style="flex:1 1 280px">No ar: versão ${t.v}, de 3 de dezembro de 2026.${st.text === 'Termos' ? ' Quem estiver no checkout precisa aceitar os termos de novo.' : ''}</p></div>`)
+      <section class="pn-promise"><h2>Prazo de entrega</h2><p class="pn-say">Entrega em até ${blank('send', 'Enviar em até, em minutos')} minutos, das ${blank('opens', 'A loja abre às, em horas')}h às ${blank('closes', 'A loja fecha às, em horas')}h. Fora desse horário, a partir das <span data-opens>${store.opens}</span>h.</p>
+        <p class="pn-where">Toque num número para mudar. O comprador lê esta frase na página do item, na hora de comprar e no pedido. Fora do horário, o chat avisa: “Respondemos a partir das <span data-opens>${store.opens}</span>h”.</p></section>
+      <section class="fl-card pn-paper pn-rules"><h2>Regras da compra</h2>${rule('min', 'Valor mínimo por compra', '', '', 'R$')}${rule('pix', 'O Pix vence em', 'Depois disso o item volta para o estoque.', 'minutos')}${rule('auto', 'Pedido enviado vira entregue em', 'Só se o comprador não confirmar antes.', 'dias')}</section>
+      <section class="fl-card pn-paper pn-firm"><h2>Contato e dados da empresa</h2><div class="pn-fields"><div class="pn-row">${field('whats', 'Link do WhatsApp', 'https://wa.me/55…')}${field('discord', 'Link do Discord', 'https://discord.gg/…')}</div><div class="pn-row">${field('name', 'Razão social')}${field('cnpj', 'CNPJ')}</div><div class="pn-row">${field('city', 'Cidade')}${field('email', 'E-mail')}</div></div>
+        <div class="pn-night"><p>No rodapé de todas as páginas</p><div data-foot>${footLine()}</div></div></section>
+      <div class="pn-save is-free"><p class="pn-hint">A loja muda assim que você salvar.</p><button class="pn-lbtn is-lg">Salvar dados da loja</button></div></form>`)
+  // On the build this is parseLegalText() and LegalText; here, the same classes with a small parser.
+  const md = (s) => {
+    const inl = (t) => esc(t).replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+    return s.split(/^## /m).filter((b) => b.trim()).map((b, n) => { const has = s.startsWith('## ') || n > 0, L = b.split('\n'), h = has ? L.shift() : ''
+      return `<section class="lg-sec">${has ? `<h2><span class="lg-n">${n + 1}</span>${inl(h)}</h2>` : ''}${L.join('\n').split(/\n{2,}/).filter((p) => p.trim()).map((p) => { const l = p.trim().split('\n'); return l.every((x) => x.startsWith('- ')) ? `<ul>${l.map((x) => `<li>${inl(x.slice(2))}</li>`).join('')}</ul>` : `<p>${l.map(inl).join('<br>')}</p>` }).join('')}</section>` }).join('')
   }
+  function Textos() {
+    const t = texts[st.text], same = t.md === t.live
+    return shop('textos', `<h1 class="pn-h1">Textos</h1><div class="fl-card pn-write"><div class="pn-ltabs" role="group" aria-label="Qual texto">${Object.keys(texts).map((k) => `<button data-act="text" data-k="${k}" aria-pressed="${k === st.text}">${k}</button>`).join('')}</div><div class="pn-write-l"><div class="pn-write-hd"><h2 id="w-t">Texto</h2><div class="pn-tools" role="group" aria-label="Formatar"><button data-act="md" data-k="title">Título</button><button data-act="md" data-k="bold">Negrito</button><button data-act="md" data-k="list">Lista</button></div></div><textarea aria-labelledby="w-t" aria-describedby="w-h" data-md>${esc(t.md)}</textarea><p class="pn-hint" id="w-h">Selecione uma parte do texto e toque num botão. Os sinais ## e ** não aparecem na página.</p></div>
+        <div class="pn-write-r"><div class="pn-write-hd"><h2>Como fica na página</h2></div><div class="lg-doc pn-doc" data-doc>${md(t.md)}</div></div></div>
+      <div class="pn-save is-free"><p class="pn-hint">No ar: versão ${t.v}, de 3 de dezembro de 2026.${st.text === 'Termos' ? ' Ao publicar, quem estiver no meio de uma compra aceita os termos de novo.' : ''}</p><button class="pn-lbtn is-lg" data-act="publish" ${same ? 'disabled' : ''}>Publicar a versão ${t.v + 1}</button></div>`)
+  }
+  const METAL = ['mg', 'ms', 'mb']
   const Ranking = () => shop('ranking', `<h1 class="pn-h1">Mais vendidos</h1><p class="pn-lead">Itens com venda na semana sobem sozinhos. Esta lista completa os lugares que sobram na página inicial.</p>
-      <div class="pn-list pn-rank"><ol>${ranking.map((id, n) => { const i = byId(id); return `<li><span class="pos">${n + 1}º</span>${slot(i, 'pn-s56')}<span class="pn-who"><span><strong>${esc(i.name)}</strong><span class="x">${i.cat}, ${brl(i.cents)}${left0(i) ? '' : ', <span class="pn-out">esgotado</span>'}</span></span></span><span class="pn-mv"><button class="pn-x" data-act="rk-up" data-k="${n}" ${n ? '' : 'disabled'} aria-label="Subir ${esc(i.name)}">${ic('up', 20, 2.2)}</button><button class="pn-x" data-act="rk-down" data-k="${n}" ${n < ranking.length - 1 ? '' : 'disabled'} aria-label="Descer ${esc(i.name)}">${ic('down', 20, 2.2)}</button><button class="pn-x" data-act="rk-x" data-k="${n}" aria-label="Tirar ${esc(i.name)}">${ic('x', 18, 2.2)}</button></span></li>` }).join('')}</ol></div>
-      ${ranking.length < 8 ? `<div class="pn-add"><select class="pn-in" aria-label="Item para adicionar" data-rk>${items.filter((i) => i.on && !ranking.includes(i.id)).map((i) => `<option value="${i.id}">${esc(i.name)}</option>`).join('')}</select><button class="pn-btn2" data-act="rk-add">Adicionar no ${ranking.length + 1}º lugar</button></div>` : '<p class="pn-hint" style="margin-top:14px">A lista está cheia, com 8 itens. Tire um para pôr outro.</p>'}`)
-  const Pessoas = () => shop('pessoas', `<div class="pn-top" style="margin-bottom:26px"><h1 class="pn-h1" style="margin:0">Pessoas</h1><div class="pn-search">${ic('search', 18, 2.2)}<input class="pn-in" type="search" placeholder="Nome ou e-mail" aria-label="Buscar pessoa" data-find></div></div>
-      <div class="pn-list pn-ppl"><ul>${people.map((p, n) => `<li class="${p.off ? 'is-off' : ''}" data-name="${esc((p.name + p.email).toLowerCase())}"><span class="pd-av" aria-hidden="true">${esc(p.name[0])}</span><span class="pn-who"><span><strong>${esc(p.name)}${p.me ? ' (você)' : ''}</strong><span class="x">${esc(p.email)}, pelo ${p.via}</span></span></span>${p.off ? '<span class="pn-out">Conta desativada</span>' : `<select class="pn-in" data-role="${n}" aria-label="Papel de ${esc(p.name)}" ${p.me ? 'disabled' : ''}>${['Comprador', 'Vendedora', 'Dona'].map((r) => `<option ${r === p.role ? 'selected' : ''}>${r}</option>`).join('')}</select>`}${p.me ? '<span></span>' : `<button class="pn-btn2 is-sm ${p.off ? '' : 'is-bad'}" data-act="off" data-k="${n}">${p.off ? 'Reativar' : 'Desativar'}</button>`}</li>`).join('')}</ul></div>`)
+      <div class="fl-card pn-rank"><ol>${ranking.map((id, n) => { const i = byId(id), m = METAL[n]; return `<li class="${m ? `is-top ${m}` : ''}"><span class="pos">${n + 1}º</span><span class="islot ${m ?? ''} pn-rk-slot q-${i.q}"><span class="in"><img src="${IMG}${i.img}" alt=""></span></span><span class="pn-who"><strong>${esc(i.name)}</strong><span class="x">${i.cat}${left0(i) ? '' : ', <span class="pn-out">esgotado</span>'}</span></span>${price(i.cents, 'pn-rk-pr')}<span class="pn-mv"><button class="pn-x" data-act="rk-up" data-k="${n}" ${n ? '' : 'disabled'} aria-label="Subir ${esc(i.name)}">${ic('up', 20, 2.2)}</button><button class="pn-x" data-act="rk-down" data-k="${n}" ${n < ranking.length - 1 ? '' : 'disabled'} aria-label="Descer ${esc(i.name)}">${ic('down', 20, 2.2)}</button><button class="pn-x" data-act="rk-x" data-k="${n}" aria-label="Tirar ${esc(i.name)} da lista">${ic('x', 18, 2.2)}</button></span></li>` }).join('')}</ol>
+      <div class="pn-add">${ranking.length < 8 ? `<select class="pn-in" aria-label="Item para adicionar" data-rk>${items.filter((i) => i.on && !ranking.includes(i.id)).map((i) => `<option value="${i.id}">${esc(i.name)}</option>`).join('')}</select><button class="pn-btn2" data-act="rk-add">Adicionar no ${ranking.length + 1}º lugar</button>` : '<p class="pn-hint">A lista está cheia, com 8 itens. Tire um para pôr outro.</p>'}</div></div>`)
+  function Pessoas() {
+    const li = (p) => { const n = people.indexOf(p); return `<li class="${p.off ? 'is-off' : ''}" data-name="${esc((p.name + p.email).toLowerCase())}"><span class="pn-av ${p.via === 'Discord' ? 'is-dc' : ''}" aria-hidden="true">${esc(p.name[0])}</span><span class="pn-who"><strong>${esc(p.name)}${p.me ? ' (você)' : ''}</strong><span class="x">${esc(p.email)}, pelo ${p.via}</span></span>${p.off ? '<span class="pn-out">Conta desativada</span>' : p.me ? '<span class="pn-role">Dona</span>' : `<select class="pn-in is-quiet" data-role="${n}" aria-label="Papel de ${esc(p.name)}">${['Comprador', 'Vendedora', 'Dona'].map((r) => `<option ${r === p.role ? 'selected' : ''}>${r}</option>`).join('')}</select>`}${p.me ? '<span></span>' : `<button class="pn-txt ${p.off ? '' : 'is-soft'}" data-act="off" data-k="${n}" aria-label="${p.off ? 'Reativar' : 'Desativar'} a conta de ${esc(p.name)}">${p.off ? 'Reativar' : 'Desativar'}</button>`}</li>` }
+    const group = (t, l) => `<section data-group><h2 class="pn-h2">${t}</h2><div class="fl-card pn-ppl"><ul>${l.map(li).join('')}</ul></div></section>`
+    const team = people.filter((p) => p.role !== 'Comprador')
+    return shop('pessoas', `<div class="pn-top"><h1 class="pn-h1">Pessoas</h1><div class="pn-search">${ic('search', 18, 2.2)}<input class="pn-in" type="search" placeholder="Nome ou e-mail" aria-label="Buscar pessoa" data-find></div></div>${group('Equipe da loja', team)}${group('Compradores', people.filter((p) => !team.includes(p)))}<p class="pn-none is-plain" data-none hidden>Ninguém com esse nome ou e-mail.</p>`)
+  }
+
+  /* ---------- the site, as Neru and the owner see it: only the header is new ---------- */
+  function Site() {
+    const n = toSend().length, me = st.owner ? 'Café' : 'Neru', panel = `Painel${n ? `<span class="pn-n">${n}<span class="sr-only"> para enviar</span></span>` : ''}`
+    const links = ['Mais vendidos', 'Categorias', 'Como funciona'].map((t) => `<a href="#" class="lnk" data-act="demo">${t}</a>`).join('')
+    const buys = '<a href="#" class="lnk it-hd-wide" data-act="demo">Minhas compras</a>'
+    return `<header class="it-hd pn-site"><div class="it-hd-in"><a class="it-brand" href="${href('site')}">${brand}<span>Lojinha do Cafezin</span></a><nav class="it-nav" aria-label="Menu principal">${links}</nav><span class="it-sp"></span><button class="btn btn-theme it-thm" data-act="theme" aria-label="Trocar o tema">${moon}</button>${st.owner ? buys : `<a class="lnk it-hd-wide pn-to-panel" href="${href('pedidos')}">${panel}</a>`}
+      <div class="fl-acc-box it-hd-wide"><button class="fl-acc" data-act="acc" aria-expanded="true" aria-label="Sua conta: ${me}"><span class="fl-acc-av" aria-hidden="true">${me[0]}</span><span class="fl-acc-n">${me}</span></button><div class="fl-acc-drop"><a class="pn-to-panel" href="${href('pedidos')}">${panel}</a><button class="fl-out" data-act="demo">Sair</button></div></div>
+      <button class="btn it-menu" data-act="site-menu" aria-expanded="true" aria-label="Fechar o menu"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path class="ic-open" d="M4 7h16M4 12h16M4 17h16"/><path class="ic-close" d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+      <nav class="it-mnav" aria-label="Menu">${links.replaceAll('class="lnk"', '')}<a class="it-mx pn-to-panel" href="${href('pedidos')}">${panel}</a>${st.owner ? '<a class="it-mx" href="#" data-act="demo">Minhas compras</a>' : ''}<div class="it-mx"><a class="fl-acc-m"><span class="fl-acc-av" aria-hidden="true">${me[0]}</span><span class="fl-acc-n">${me}</span><small>Discord</small></a><button class="fl-out" data-act="demo">Sair</button></div></nav></header>
+      <main class="pn-page"><div class="pn-band" aria-hidden="true"></div><div class="pn-main"><h1 class="pn-h1">Itens</h1><p class="pn-lead">Esta é a loja de hoje. O que muda é o caminho para o painel, no menu.</p><div class="pn-site-g">${['cupons', 'perola4', 'bugou', 'coroa'].map((id) => card(byId(id))).join('')}</div></div></main>`
+  }
 
   /* ---------- page ---------- */
-  const views = { pedidos: Pedidos, pedido: Pedido, itens: Itens, item: Item, kit: Kit, loja: Loja, textos: Textos, ranking: Ranking, pessoas: Pessoas }
+  const views = { pedidos: Pedidos, pedido: Pedido, itens: Itens, item: Item, kit: Kit, loja: Loja, textos: Textos, ranking: Ranking, pessoas: Pessoas, site: Site }
   const ownerOnly = ['loja', 'textos', 'ranking', 'pessoas']
   function nav(bar) {
     const n = toSend().length, root = ownerOnly.includes(st.view) ? 'loja' : st.view === 'pedido' ? 'pedidos' : ['item', 'kit'].includes(st.view) ? 'itens' : st.view
     return [['pedidos', 'Pedidos', 'mail'], ['itens', 'Itens', 'bag'], ...(st.owner ? [['loja', 'Loja', 'store']] : [])].map(([v, l, i]) => `<a href="${href(v)}" ${root === v ? 'aria-current="page"' : ''}>${bar ? ic(i, 24) : ''}${l}${v === 'pedidos' && n ? `<span class="pn-n">${n}<span class="sr-only"> para enviar</span></span>` : ''}</a>`).join('')
   }
+  // what was focused before the page is drawn again
+  function focused() {
+    const d = document.activeElement?.dataset ?? {}, id = document.activeElement?.id
+    const q = id ? '#' + id : d.act ? `[data-act="${d.act}"]` + ['id', 'k', 'n'].filter((k) => d[k] != null).map((k) => `[data-${k}="${d[k]}"]`).join('') : d.price ? `[data-price="${d.price}"]` : d.stock ? `[data-stock="${d.stock}"]` : null
+    return q
+  }
   function render() {
+    const back = focused()
+    draw()
+    if (back) $(back)?.focus({ preventScroll: true })
+  }
+  function draw() {
     const me = st.owner ? 'Café' : 'Neru'
     $('#proto').innerHTML = `<div class="proto"><span>Protótipo com dados de exemplo. Ver como:</span><button data-act="role" data-k="" aria-pressed="${!st.owner}">Neru, a vendedora</button><button data-act="role" data-k="1" aria-pressed="${st.owner}">Café, a dona</button></div>`
-    $('#app').innerHTML = `<header class="it-hd pn-hd"><div class="it-hd-in"><a class="it-brand" href="${href('pedidos')}" aria-label="Painel da Lojinha do Cafezin">${brand}<span>Painel</span></a><nav class="pn-nav" aria-label="Painel">${nav()}</nav><span class="it-sp"></span><button class="btn btn-theme it-thm" data-act="theme" aria-label="Trocar o tema">${moon}</button><a class="lnk it-hd-wide" href="${href(st.view)}" data-act="demo">Ver a loja</a><div class="fl-acc-box"><button class="fl-acc" data-act="acc" aria-expanded="false" aria-label="Sua conta: ${me}"><span class="fl-acc-av" aria-hidden="true">${me[0]}</span><span class="fl-acc-n">${me}</span></button><div class="fl-acc-drop" hidden><a href="#" data-act="demo">Ver a loja</a><button class="fl-out" data-act="demo">Sair</button></div></div></div></header><main class="pn-main">${views[st.view]()}</main><nav class="pn-bar" aria-label="Painel">${nav(true)}</nav>`
+    if (st.view === 'site') return ($('#app').innerHTML = Site())
+    $('#app').innerHTML = `<header class="it-hd pn-hd"><div class="it-hd-in"><a class="it-brand" href="${href('pedidos')}" aria-label="Painel da Lojinha do Cafezin">${brand}<span>Painel</span></a><nav class="pn-nav" aria-label="Painel">${nav()}</nav><span class="it-sp"></span><button class="btn btn-theme it-thm" data-act="theme" aria-label="Trocar o tema">${moon}</button><a class="lnk it-hd-wide" href="${href('site')}">Ver a loja</a><div class="fl-acc-box"><button class="fl-acc" data-act="acc" aria-expanded="false" aria-label="Sua conta: ${me}"><span class="fl-acc-av" aria-hidden="true">${me[0]}</span><span class="fl-acc-n">${me}</span></button><div class="fl-acc-drop" hidden><a href="${href('site')}">Ver a loja</a><button class="fl-out" data-act="demo">Sair</button></div></div></div></header><main class="pn-page is-${st.view}"><div class="pn-band" aria-hidden="true"></div><div class="pn-main">${views[st.view]()}</div></main><nav class="pn-bar" aria-label="Painel">${nav(true)}</nav>`
   }
   function route() {
     const [, v, d] = location.hash.match(/^#([a-z]+)(-dona)?$/) ?? []
     st.owner = !!d
     st.view = views[v] ? v : 'pedidos'
     if (ownerOnly.includes(st.view)) st.owner = true
-    st.ask = null; st.attrs = null
+    st.ask = null; st.attrs = null; st.sheet = false; st.find = ''; run = null
+    if (st.view === 'itens') { st.itab = 'all'; st.sel = ''; sortBag() }
     render(); scrollTo(0, 0)
-    document.title = `${$('.pn-h1').textContent} | Painel da Lojinha`
+    document.title = `${$('.pn-h1').textContent} | ${st.view === 'site' ? 'Lojinha do Cafezin' : 'Painel da Lojinha'}`
   }
-  let tt
+  let tt, run = null
   function toast(msg, undo) {
     const t = $('#toast')
     t.innerHTML = `<span>${esc(msg)}</span>${undo ? '<button>Desfazer</button>' : ''}`
     if (undo) $('button', t).onclick = () => { undo(); t.classList.remove('on'); render() }
-    t.classList.add('on'); clearTimeout(tt); tt = setTimeout(() => t.classList.remove('on'), 6000)
+    const go = () => { clearTimeout(tt); tt = setTimeout(() => { t.classList.remove('on'); run = null }, 8000) }
+    t.onmouseenter = t.onfocusin = () => clearTimeout(tt); t.onmouseleave = t.onfocusout = go
+    t.classList.add('on'); go()
   }
   function dialog(html, onOk) {
     const d = $('#dlg'); d.innerHTML = html
@@ -269,8 +344,8 @@
     d.showModal()
   }
   const cents = (v) => Math.round(parseFloat(String(v).replace(/\./g, '').replace(',', '.')) * 100)
-  const setStock = (i, v) => { const was = i.stock; i.stock = Math.max(0, v || 0); if (i.stock === was) return; toast(`${i.name}: estoque ${was} para ${i.stock}.`, () => (i.stock = was)) }
-  const formCard = () => { const f = $('[data-edit]'), kit = f.dataset.edit === 'kit', i = kit ? byId('kit') : byId(st.item) ?? (st.item === 'novo' ? { img: '' } : byId('perola4')), g = new FormData(f), c = cents(g.get('cents')) || 0; $('[data-card]').innerHTML = card({ ...i, name: g.get('name'), cat: g.get('cat') ?? 'Kits', q: g.get('q'), level: g.get('level'), cents: c, stock: kit ? 1 : +g.get('stock') || 0, old: kit ? 9000 : 0 }); if (kit) $('[data-save]').textContent = brl(Math.max(0, 9000 - c)) }
+  const setStock = (i, v) => { const was = run?.id === i.id ? run.was : i.stock; i.stock = Math.max(0, Math.floor(v) || 0); if (i.stock === was) { run = null; return $('#toast').classList.remove('on') } run = { id: i.id, was }; toast(`${i.name}: estoque de ${was} para ${i.stock}.`, () => { i.stock = was; run = null }) }
+  const formCard = () => { const f = $('[data-edit]'), kit = f.dataset.edit === 'kit', i = kit ? byId('kit') : byId(st.item) ?? (st.item === 'novo' ? { img: '' } : byId('perola4')), g = new FormData(f), c = cents(g.get('cents')) || 0; $('[data-card]').innerHTML = card({ ...i, name: g.get('name'), cat: g.get('cat') ?? 'Kits', q: g.get('q'), level: g.get('level'), cents: c, stock: kit ? left0(i) : +g.get('stock') || 0, old: kit ? 9000 : 0 }); $('#f-n').className = `pn-name q-${g.get('q')}`; if (kit) $('[data-save]').textContent = brl(Math.max(0, 9000 - c)) }
 
   const act = {
     role: (d) => { const v = d.k || !ownerOnly.includes(st.view) ? st.view : 'pedidos'; location.hash = `${v}${d.k ? '-dona' : ''}` },
@@ -278,7 +353,10 @@
     acc: (d, e, b) => { const on = b.getAttribute('aria-expanded') !== 'true'; b.setAttribute('aria-expanded', on); b.nextElementSibling.hidden = !on },
     demo: (d, e) => { e.preventDefault(); toast('Fora do protótipo.') },
     tab: (d) => { st.tab = d.k; st.ask = null; render() },
-    itab: (d) => { st.itab = d.k; render() },
+    itab: (d) => { st.itab = d.k; sortBag(); st.sel = ''; render() },
+    sel: (d) => { st.sel = d.id; st.sheet = true; render(); if (phone()) $('.pn-sheet-x').focus({ preventScroll: true }) },
+    close: () => { st.sheet = false; render(); $(`.pn-cell[data-id="${st.sel}"]`)?.focus({ preventScroll: true }) },
+    'site-menu': (d, e, b) => { const on = b.getAttribute('aria-expanded') !== 'true'; b.setAttribute('aria-expanded', on); b.setAttribute('aria-label', on ? 'Fechar o menu' : 'Abrir o menu'); $('.it-mnav').hidden = !on },
     open: (d) => { st.open = +d.n; st.ask = null; render(); $('.pn-copy')?.focus({ preventScroll: true }) },
     ask: (d) => { st.ask = +d.n; render(); $('[data-act=sent]').focus({ preventScroll: true }) },
     'ask-no': () => { st.ask = null; render() },
@@ -293,16 +371,16 @@
       const o = orders.find((x) => x.n === +d.n), v = brl(byId(o.item).cents * o.qty)
       dialog(`<h2>Cancelar o pedido ${o.n} e devolver ${v}?</h2><ul><li>${esc(o.buyer)} vê o aviso no chat.</li>${o.st === 'paid' ? '<li>O item volta para o estoque.</li>' : ''}<li>O pedido cancelado não volta a ficar ativo.</li></ul><label class="co-check"><input type="checkbox"><span class="co-box">${ic('check', 17, 3)}</span><span class="co-ct"><strong>Já devolvi ${v} pelo Mercado Pago</strong></span></label><div class="pn-acts"><button class="pn-bad" data-ok>Cancelar o pedido</button><button class="pn-btn2" data-no>Deixar como está</button></div>`, () => { if (o.st === 'paid') byId(o.item).stock += o.qty; o.st = 'cancelled'; render(); toast(`Pedido ${o.n} cancelado.`) })
     },
-    nick: (d) => { const o = orders.find((x) => x.n === +d.n); dialog(`<h2>Corrigir o nick do pedido ${o.n}</h2><p>Só antes de enviar. Copie do jeito que o comprador escreveu no chat.</p><div class="pn-f" style="margin-bottom:20px"><label for="nk">Nick do personagem</label><input class="pn-in" id="nk" value="${esc(o.nick)}"></div><div class="pn-acts"><button class="pd-btn" data-ok>Salvar o nick</button><button class="pn-btn2" data-no>Cancelar</button></div>`, (v) => { if (v?.trim()) { o.nick = v.trim(); render(); toast(`Nick do pedido ${o.n} salvo.`) } }) },
-    delivered: (d) => { const o = orders.find((x) => x.n === +d.n); dialog(`<h2>Marcar o pedido ${o.n} como entregue?</h2><p>Normalmente é o comprador que confirma. Use quando ele avisou por outro lugar que recebeu.</p><div class="pn-acts"><button class="pd-btn" data-ok>Marcar como entregue</button><button class="pn-btn2" data-no>Cancelar</button></div>`, () => { o.st = 'delivered'; render(); toast(`Pedido ${o.n} entregue.`) }) },
+    nick: (d) => { const o = orders.find((x) => x.n === +d.n); dialog(`<h2>Corrigir o nick do pedido ${o.n}</h2><p>Copie do jeito que o comprador escreveu no chat. A correção fica registrada na conversa.</p><div class="pn-f" style="margin-bottom:20px"><label for="nk">Nick do personagem</label><input class="pn-in" id="nk" value="${esc(o.nick)}"></div><div class="pn-acts"><button class="pn-lbtn is-lg" data-ok>Salvar o nick</button><button class="pn-btn2" data-no>Cancelar</button></div>`, (v) => { if (v?.trim() && v.trim() !== o.nick) { o.fixed = `Nick corrigido de ${o.nick} para ${v.trim()}`; o.nick = v.trim(); render(); toast(`Nick do pedido ${o.n} salvo.`) } }) },
+    delivered: (d) => { const o = orders.find((x) => x.n === +d.n); dialog(`<h2>Marcar o pedido ${o.n} como entregue?</h2><p>Normalmente é o comprador que confirma. Use quando ele avisou por outro lugar que recebeu.</p><div class="pn-acts"><button class="pn-lbtn is-lg" data-ok>Marcar como entregue</button><button class="pn-btn2" data-no>Cancelar</button></div>`, () => { o.st = 'delivered'; render(); toast(`Pedido ${o.n} entregue.`) }) },
     less: (d) => { const i = byId(d.id); setStock(i, i.stock - 1); render() }, more: (d) => { const i = byId(d.id); setStock(i, i.stock + 1); render() },
     on: (d) => { const i = byId(d.id); i.on = !i.on; render(); toast(i.on ? `${i.name} voltou para a loja.` : `${i.name} saiu da loja.`, () => (i.on = !i.on)) },
     'f-less': () => { const f = $('#f-s'); f.value = Math.max(0, +f.value - 1); formCard() }, 'f-more': () => { const f = $('#f-s'); f.value = +f.value + 1; formCard() },
-    'f-on': (d, e, b) => { const on = b.getAttribute('aria-checked') !== 'true'; b.setAttribute('aria-checked', on); b.lastChild.textContent = on ? 'Na loja' : 'Escondido' },
+    'f-on': (d, e, b) => { const on = b.getAttribute('aria-checked') !== 'true'; b.setAttribute('aria-checked', on); $('span', b).textContent = on ? 'Na loja' : 'Escondido' },
     'attr-add': () => { const w = $('.pn-attr')?.parentNode; st.attrs.push(['', '']); render(); w && $(`[data-a="${st.attrs.length - 1}-0"]`).focus() }, 'attr-x': (d) => { st.attrs.splice(+d.k, 1); render() },
     text: (d) => { st.text = d.k; render() },
     md: (d) => { const t = $('[data-md]'), s = t.value.slice(t.selectionStart, t.selectionEnd); t.setRangeText({ title: `\n\n## ${s || 'Título'}\n`, bold: `**${s || 'texto'}**`, list: `\n- ${s || 'item'}` }[d.k]); t.focus(); t.dispatchEvent(new Event('input', { bubbles: true })) },
-    publish: () => { const t = texts[st.text]; t.v++; render(); toast(`${t.name}: versão ${t.v} publicada.`) },
+    publish: () => { const t = texts[st.text]; t.v++; t.live = t.md; render(); toast(`${t.name}: versão ${t.v} publicada.`) },
     'rk-up': (d) => { const k = +d.k; ranking.splice(k - 1, 0, ranking.splice(k, 1)[0]); render() }, 'rk-down': (d) => { const k = +d.k; ranking.splice(k + 1, 0, ranking.splice(k, 1)[0]); render() },
     'rk-x': (d) => { const k = +d.k, [id] = ranking.splice(k, 1); render(); toast(`${byId(id).name} saiu da lista.`, () => ranking.splice(k, 0, id)) }, 'rk-add': () => { ranking.push($('[data-rk]').value); render() },
     off: (d) => { const p = people[+d.k]; if (p.off) { p.off = false; render(); return toast(`Conta de ${p.name} reativada.`) } dialog(`<h2>Desativar a conta de ${esc(p.name)}?</h2><p>A pessoa sai da loja e não consegue entrar de novo. Os pedidos e as conversas continuam guardados.</p><div class="pn-acts"><button class="pn-bad" data-ok>Desativar a conta</button><button class="pn-btn2" data-no>Cancelar</button></div>`, () => { p.off = true; render(); toast(`Conta de ${p.name} desativada.`) }) },
@@ -316,23 +394,29 @@
   })
   document.addEventListener('input', (e) => {
     const t = e.target, d = t.dataset
-    if ('find' in d) { const q = t.value.toLowerCase(); document.querySelectorAll('.pn-list li').forEach((li) => (li.hidden = !(li.dataset.name ?? li.textContent.toLowerCase()).includes(q))); document.querySelectorAll('.pn-list li[hidden]').forEach((li) => (li.style.display = 'none')); document.querySelectorAll('.pn-list li:not([hidden])').forEach((li) => (li.style.display = '')) }
+    if ('find' in d) { const q = t.value.toLowerCase(); document.querySelectorAll(':is(.pn-list, .pn-ppl) li').forEach((li) => (li.style.display = (li.dataset.name ?? li.textContent.toLowerCase()).includes(q) ? '' : 'none')); const left = [...document.querySelectorAll('[data-group]')].map((g) => (g.hidden = ![...g.querySelectorAll('li')].some((li) => !li.style.display))); if (left.length) $('[data-none]').hidden = !left.every(Boolean) }
     if (d.a) { const [n, k] = d.a.split('-'); st.attrs[n][k] = t.value }
-    if ('md' in d) { texts[st.text].md = t.value; $('[data-doc]').innerHTML = md(t.value) }
-    if (d.store) { store[d.store] = +t.value || 0; const s = $('[data-says]'); if (s) s.innerHTML = says() }
+    if ('bag' in d) { st.find = t.value.toLowerCase(); const at = t.selectionStart; render(); $('#bag-find').setSelectionRange(at, at) }
+    if ('md' in d) { const x = texts[st.text]; x.md = t.value; $('[data-doc]').innerHTML = md(t.value); $('[data-act=publish]').disabled = x.md === x.live }
+    if (d.firm) { firm[d.firm] = t.value.trim(); $('[data-foot]').innerHTML = footLine() }
+    if (d.store && +t.value > 0) { store[d.store] = +t.value; document.querySelectorAll('[data-opens]').forEach((e) => (e.textContent = store.opens)) }
     if (t.closest('[data-edit]') && t.name) formCard()
   })
   document.addEventListener('change', (e) => {
     const t = e.target, d = t.dataset
-    if (d.price) { const i = byId(d.price), was = i.cents, c = cents(t.value); if (!(c > 0)) { t.value = num(was); return toast('Escreva um preço, como 6,00.') } i.cents = c; t.value = num(c); if (c !== was) toast(`${i.name}: ${brl(was)} para ${brl(c)}.`, () => (i.cents = was)) }
+    if (d.price) { const i = byId(d.price), was = i.cents, c = cents(t.value); if (!(c > 0)) { t.value = num(was); return toast('Escreva um preço, como 6,00.') } i.cents = c; t.value = num(c); if (c !== was) { render(); toast(`${i.name}: preço de ${brl(was)} para ${brl(c)}.`, () => (i.cents = was)) } }
     if (d.stock) { setStock(byId(d.stock), +t.value); render() }
-    if (d.role) { const p = people[+d.role], was = p.role; p.role = t.value; toast(`${p.name} agora é ${p.role}.`, () => (p.role = was)) }
+    if (d.store) { const c = d.store === 'min' ? cents(t.value) : +t.value; if (!(c > 0)) toast('Escreva um número maior que zero.'); else store[d.store] = c; t.value = d.store === 'min' ? num(store.min) : store[d.store] }
+    if (d.role) { const p = people[+d.role], was = p.role; p.role = t.value; render(); toast(`${p.name} agora é ${p.role}.`, () => (p.role = was)) }
   })
   document.addEventListener('submit', (e) => {
     e.preventDefault()
     if (e.target.matches('[data-chat]')) { const f = $('#pd-in'); if (!f.value.trim()) return; $('.pd-log').insertAdjacentHTML('beforeend', `<div class="pd-msg is-me"><div><p class="pd-bub">${esc(f.value)}</p><p class="pd-meta">Você, ${hm(NOW)}</p></div></div>`); f.value = ''; $('.pd-log').scrollTop = 1e6; return }
     toast(e.target.matches('[data-save-store]') ? 'Dados da loja salvos.' : e.target.dataset.edit === 'kit' ? 'Kit salvo.' : 'Item salvo.')
   })
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && st.sheet) act.close()
+    if (e.key === 'Tab' && st.sheet && phone()) { const f = [...document.querySelectorAll('.pn-sheet :is(a, button:not(:disabled), input)')], n = f.indexOf(document.activeElement); if (e.shiftKey ? n <= 0 : n === f.length - 1) { e.preventDefault(); f.at(e.shiftKey ? -1 : 0).focus() } }
+    if (e.key === 'Enter' && 'line' in e.target.dataset) e.preventDefault() })
   addEventListener('hashchange', route)
   route()
 }
