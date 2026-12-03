@@ -68,7 +68,7 @@ Quatro regras valem em todas:
 
 - Mostra a foto, o nome inteiro, o preço, o estoque, até 4 linhas do que o comprador lê ("Vendido por" e os atributos), "Na loja", "Ver na loja" (a página pública do item) e "Editar o item".
 - O kit não tem controle de estoque: "1 kit, pelas peças", e a lista das peças com "resta 1" ou "esgotado" em cada uma.
-- **Falta no servidor:** `getPanelItems` não traz `attributes` nem, nos kits, as `pieces` com o estoque. São dezenas de itens: traga na lista, para o pergaminho mudar na hora com as setas.
+- Tudo isso já vem na lista: `getPanelItems` traz os `attributes` e, nos kits, as `pieces` com o estoque de cada uma. O pergaminho muda na hora com as setas, sem outra leitura.
 - Preço, estoque e "Na loja" salvam na hora e dão "Desfazer". Vários cliques seguidos no estoque contam como uma mudança só. Enter no preço ou no estoque salva.
 - Numa tela baixa (notebook de 768 px), o pergaminho rola por dentro e o rodapé dele fica à vista.
 
