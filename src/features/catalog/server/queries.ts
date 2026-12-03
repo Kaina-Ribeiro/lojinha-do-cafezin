@@ -21,6 +21,8 @@ export type KitPiece = {
   attributes: (typeof items.$inferSelect)['attributes']
   priceCents: number
   stock: number
+  /** Hidden from the shop, the piece is still sold inside the kit. */
+  active: boolean
   imageKey: string | null
 }
 
@@ -84,6 +86,7 @@ export async function kitPiecesOf(kitId: number): Promise<KitPiece[]> {
       attributes: items.attributes,
       priceCents: items.priceCents,
       stock: items.stock,
+      active: items.active,
       imageKey: items.imageKey,
     })
     .from(kitPieces)

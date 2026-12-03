@@ -229,7 +229,7 @@ what came after the last message it has; there is no open connection.
 - **Other sites:** the `POST` accepts only JSON from a page of this site (`src/lib/same-origin.ts`). Next.js
   checks that for server actions, not for route handlers.
 - **Size:** the bytes of a body are counted while they arrive (`readBody`, `src/lib/read-body.ts`), so one
-  without a `content-length` is refused all the same. `src/proxy.ts` leaves `/api/orders/` out: with a proxy in
+  without a `content-length` is refused all the same. `src/proxy.ts` leaves `/api/orders/` and `/api/items/` out: with a proxy in
   front, Next.js keeps 10 MB of each body in memory and waits for the rest before the route runs.
 
 ### Photos in the chat
@@ -306,6 +306,38 @@ second, without waiting for the routine.
   14:02: 14:32. Paid at 3:10 or at 23:45: 9:30. Paid at 22:50: ten minutes tonight and twenty in the morning,
   9:20. So it is never outside the hours, and the order in which they were paid is the order to send them.
 - **`isLate`** is true after that time. Neither is stored: a new number also counts for the orders already paid.
+
+## Items and kits in the panel
+
+Reads in `features/catalog/server/panel-items.ts`, writes in `edit-items.ts`, the server actions the screens
+call in `panel-actions.ts`, rules and words in `domain/item-form.ts` and `domain/panel-items.ts`. The screens
+are of task 4.3.
+
+- **Whose items:** a seller reads and writes the own ones, the owner everyone's (`canEditItem`), always inside
+  `getCurrentGameServer()`. Someone else's item answers like one that does not exist. A new item is of the
+  person's own seller profile; the owner chooses the seller. The seller never changes afterwards.
+- **Address:** made of the name when the item is added (`itemSlug`), with `-2`, `-3`… when the game server
+  already has it. A new name never changes it, so shared links go on working.
+- **Stock is a difference, never a value:** the screen sends the stock it was showing (`seen`) and the one the
+  person wants. `stockAfter()` puts the difference on top of the stock of now, with the row locked, so what was
+  sold or given back in between stays. Wanting 0 is having none to sell, whatever the stock is now. The answer
+  says the real `before` and `after`; undoing is the same call with `seen: after` and `wanted: before`. The
+  item form does the same with its hidden `estoqueVisto`.
+- **Price and "Na loja"** are plain values: the last one wins. An order keeps its own copy of name, price and
+  photo, so nothing here changes it, and the photos of old orders stay in the storage.
+- **Nothing is deleted:** an item is hidden (`active`).
+- **Kits** have 2 or 3 pieces, at most one per place (Roupa, Chapéu, Arma), all items of one seller in the same
+  game server; the kit is sold by that seller. An edit replaces the pieces in one transaction, and waits for the
+  sales that already read the kit (`key share` in `createOrder`), so no order has the price of one version and
+  the pieces of the other. A hidden piece is
+  still sold inside its kits (`inKits` tells the edit page which); a sold-out piece sells the kit out. An order
+  already made gives stock back by its own `stockItemIds`, so it does not care about new pieces.
+- **Photo:** `POST /api/items/photos` with the file itself as the body (`server/item-photo.ts`), apart from the
+  form, because a server action takes 1 MB at most. It answers the key that the form sends in `foto`. JPEG, PNG or
+  WebP, up to 12 MB and 50 megapixels, 60 in 10 minutes per person. A photo chosen and never saved stays in the
+  storage, unused.
+- **The shop changes at once:** every page reads the database at each visit, so an action only calls
+  `refresh()` for the panel's own page.
 
 ## Legal texts
 
@@ -471,7 +503,7 @@ Server actions and route handlers are public endpoints, whoever the page was mea
 - Security headers on every route (`src/lib/security-headers.ts`, wired in `next.config.ts`):
   a static Content Security Policy (no per-request nonce, so pages stay cacheable; the reason is
   written above the policy), `X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy`,
-  no `X-Powered-By`. HSTS (itodev and production only) is added per request by `src/proxy.ts`, except on `/api/orders/`:
+  no `X-Powered-By`. HSTS (itodev and production only) is added per request by `src/proxy.ts`, except on `/api/orders/` and `/api/items/`:
   `next.config.ts` headers are frozen at build time, and one image serves both stages.
 - The login (task 2.2) changed one CSP directive: `form-action` names Discord and Google, because the
   login buttons are forms that redirect there. Profile pictures are not loaded, so `img-src` is

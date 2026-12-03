@@ -13,6 +13,7 @@ import {
   type ChatPhotoSize,
 } from '../domain/chat-photos'
 import { ImageError, sniffImageFormat } from '../domain/images'
+import { inTurn } from './in-turn'
 import { deleteObject, getObject, putObject, type StoredObject } from './storage'
 
 /** A stored photo and the pixels of its `full` size. */
@@ -54,14 +55,6 @@ async function render(sharp: typeof import('sharp').default, file: Buffer) {
   return { full: full.data, thumb, width: full.info.width, height: full.info.height }
 }
 
-/** One photo opened at a time, whoever sent it: a big one takes 200 MB of memory while it is open. */
-let line: Promise<unknown> = Promise.resolve()
-function renderInTurn(...photo: Parameters<typeof render>) {
-  const mine = line.then(() => render(...photo))
-  line = mine.catch(() => {})
-  return mine
-}
-
 /**
  * Stores a photo and returns its key. Accepts JPEG, PNG and WebP, recognised by their bytes; throws
  * `ImageError` for anything else, too large or broken. When it throws, nothing stays in the storage.
@@ -76,7 +69,7 @@ export async function saveChatPhoto(file: Buffer): Promise<SavedChatPhoto> {
   }
   // Loaded only when a photo is sent, and apart: when it does not load, the photo is not to blame.
   const { default: sharp } = await import('sharp')
-  const photo = await renderInTurn(sharp, file).catch((error: Error) => {
+  const photo = await inTurn(() => render(sharp, file)).catch((error: Error) => {
     throw new ImageError('invalid_image', `Photo could not be read: ${error.message}`)
   })
   const key = newChatPhotoKey()
