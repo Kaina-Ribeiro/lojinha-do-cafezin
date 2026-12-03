@@ -45,7 +45,7 @@
 | 4 | 4.2 Tela do Pedido com chat e "Confirmar que recebi"; Minhas compras | ✅ |
 | 4 | 4.5 Print no chat (decisão 54) | ✅ |
 | 4 | 4.3 Painel da vendedora e da dona (um painel só) | ⏳ lado do servidor dos pedidos feito (4.3a); faltam itens, dados da loja e as telas |
-| 4 | 4.4 Aviso no Discord da Neru quando o pedido fica pago | ⏳ |
+| 4 | 4.4 Aviso no Discord da Neru quando o pedido fica pago | ✅ (falta a Café criar o webhook: `docs/DISCORD-NOTICE-SETUP.md`; o primeiro aviso de verdade sai com o Pix da 3.4) |
 | 5 | 5.1 Avaliações: avaliar no pedido, estrelas na página do item | ⏳ |
 | 5 | 5.2 Textos editáveis: termos, reembolso, privacidade, rodapé, prazos | ⏳ parte pública feita (as três páginas e os links); falta o editor com pré-visualização, que vai com a 4.3 |
 | 6 | 6.1 Deploy no itodev (Cubeship): app, banco, armazenamento, segredos, health | ⏳ |
@@ -273,7 +273,7 @@ Os nomes que as outras fases usam são estes (em inglês, decisão 28); não mud
 - QR Code e copia e cola com "Copiar código";
 - contagem até `expiresAt` (15 minutos, decisão 33), com a página consultando o status a cada 4 s. ⚠️ O Mercado Pago só aceita vencimento de 30 minutos ou mais: a cobrança é criada com 30 e o pedido expira no site em 15. Decidir com o Gabriel se a expiração também cancela a cobrança no provedor;
 - `features/payments/server/index.ts` com `createPixCharge` e `fetchPayment`, e `features/payments/server/mercadopago.ts` como única implementação (portada da Checkpoint Geek). Nenhum outro arquivo fala com o Mercado Pago, fora a rota do webhook;
-- webhook `/api/webhooks/mercadopago` com assinatura conferida, que busca o pagamento pelo `fetchPayment` (nunca confia só no corpo) e chama `transitionOrder`;
+- webhook `/api/webhooks/mercadopago` com assinatura conferida, que busca o pagamento pelo `fetchPayment` (nunca confia só no corpo) e chama `payOrder` (4.4), que chama `transitionOrder` e avisa a Neru;
 - `/api/cron`, que chama a mesma expiração da rotina interna (feita na 3.3).
 - **Testes:** `webhook idempotente` e `pagamento tardio`.
 
@@ -362,6 +362,11 @@ Os nomes que as outras fases usam são estes (em inglês, decisão 28); não mud
 - sem o segredo configurado, não envia e não dá erro;
 - uma falha do Discord nunca desfaz nem atrasa o "Pix aprovado".
 - **Teste:** com o Discord fora do ar, o pedido fica `paid` do mesmo jeito.
+- **Feito na 4.4**, o que a 3.4 e a 4.3 precisam saber:
+  - só `payOrder()` (`features/orders/server/pay.ts`) leva um pedido a `paid`, e é ela que avisa, depois do commit e uma vez só. O webhook do Mercado Pago chama `payOrder`; o pagamento tardio (`expired` → `paid`) entra no mesmo arquivo;
+  - `paid_out_of_stock` não avisa a Neru: quem resolve é a dona;
+  - o link vai para `/pedido/<numero>` e é montado só em `features/notifications/domain/paid-notice.ts`: a 4.3 troca ali se o painel tiver endereço próprio;
+  - uma tentativa só: se o Discord falhar, fica uma linha no log e o aviso daquela venda não é repetido.
 
 ## Fase 5 · Avaliações e textos
 **Pronto quando:**

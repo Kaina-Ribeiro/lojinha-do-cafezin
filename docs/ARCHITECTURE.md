@@ -36,6 +36,7 @@ src/
 │   orders → the order states and transitionOrder(), createOrder(), the routine that expires and
 │   delivers (server/routine.ts), the chat (server/messages.ts, server/chat.ts, components/use-chat.ts),
 │   the checkout, the order's Pix page, the order's page and "Minhas compras";
+│   notifications → notifySeller(), the Discord message of a paid order;
 │   settings → getSettings(); shell → site header, footer, theme button, theme script and the
 │   body of the 404 and error pages)
 ├─ db/                  Drizzle client (client.ts), schema/ (one file per table), migrations/
@@ -185,6 +186,22 @@ Without `settings.termsVersion` nobody can buy: the order has to say which terms
 
 **Lock order**, for any new code that touches these rows: the buyer, then the order, then the items in
 id order (`reserveStock` and `releaseStock` already do the last part).
+
+### The payment and the notice
+
+`payOrder(id, payment)` (`server/pay.ts`) is the only place that moves an order to `paid`. When `transitionOrder`
+answers `true`, so once per order and after the commit, it calls `notifySeller(order)`
+(`features/notifications/server/notify-seller.ts`), which posts a message in the seller's Discord channel
+(decisions 24 and 43). A late payment (`expired` → `paid`, task 3.4) has to go through this file too.
+
+- **Discord never matters to the order:** the payment does not wait for the request, which gives up after 5 s and
+  never throws. There is one try; a failure leaves one line in the log with the order's number.
+- **The address is the secret** (`DISCORD_WEBHOOK_PEDIDOS`, [DISCORD-NOTICE-SETUP.md](DISCORD-NOTICE-SETUP.md)):
+  the log has the status or the kind of error, never the error's message. Without it nothing is sent.
+- **The message** (`domain/paid-notice.ts`) has the number, the item, the quantity, the nick and the link, never
+  the e-mail. The nick is typed by a stranger: `plainText()` takes every symbol's meaning away, and
+  `allowed_mentions` is empty, so nobody is pinged. The item's picture goes only when the site is https:
+  Discord fetches it from `/imagens/…` itself.
 
 ### Chat
 

@@ -30,6 +30,11 @@ Rules for AI coding sessions in this repository. Details: [README.md](README.md)
   (`src/features/orders/server/transition.ts`). What must happen once (give the stock back, notify)
   happens only when it returned `true`. It takes a transaction, so stock and state change together. It
   also writes the step's line in the order's chat.
+- Paid: only `payOrder()` (`src/features/orders/server/pay.ts`) moves an order to `paid`. After the commit it
+  tells the seller on Discord once (`notifySeller()`, `features/notifications/server/`), without waiting.
+  `DISCORD_WEBHOOK_PEDIDOS` is a secret and optional (docs/DISCORD-NOTICE-SETUP.md): never log it, and
+  a test never calls the real Discord. The words and the link are in
+  `features/notifications/domain/paid-notice.ts`; any text a person typed goes through `plainText()`.
 - Order pages: `/pedido/<number>` (chat, "Confirmar que recebi") and `/minhas-compras`. A link to an
   order is `orderHref(number, status)`: while it waits for the Pix, or expired, its page is the Pix page.
 - Chat: `messages` is inserted only by `appendMessage()` (`src/features/orders/server/messages.ts`),
