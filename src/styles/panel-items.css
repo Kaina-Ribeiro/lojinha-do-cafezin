@@ -1071,6 +1071,9 @@ input:placeholder-shown + .pn-bx {
   font-size: 15px;
   line-height: 1.4;
 }
+.pn-sheet .pn-err {
+  text-align: left;
+}
 .pn-save:has(.pn-err) {
   flex-wrap: wrap;
 }
@@ -1245,9 +1248,6 @@ input:placeholder-shown + .pn-bx {
     border-radius: 24px 24px 0 0;
     padding: 26px 26px calc(22px + env(safe-area-inset-bottom));
   }
-  .pn-sheet.is-in {
-    animation: pn-up 0.26s cubic-bezier(0.2, 0.8, 0.3, 1);
-  }
   @keyframes pn-up {
     from {
       transform: translate(-50%, 60%);
@@ -1256,6 +1256,7 @@ input:placeholder-shown + .pn-bx {
   }
   .pn-sheet.is-open {
     visibility: visible;
+    animation: pn-up 0.26s cubic-bezier(0.2, 0.8, 0.3, 1);
   }
   .pn-sheet {
     outline: none;
