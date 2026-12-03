@@ -1,4 +1,4 @@
-# CI for pull requests: tests (unit, integration, e2e smoke) and the production Docker image.
+# CI for pull requests: tests (unit and integration), e2e in two halves, and the production Docker image.
 # Lint and typecheck run in the release-kit workflow `pr-checks` (.github/workflows/pr-checks.yml).
 # Not a required check yet: making it required changes a ruleset (owner's decision).
 name: CI
@@ -16,7 +16,7 @@ concurrency:
 jobs:
   test:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 10
     services:
       postgres:
         image: postgres:17-alpine
@@ -58,9 +58,58 @@ jobs:
       - run: pnpm format:check
       - name: Unit and integration tests
         run: pnpm test
+
+  # The end-to-end tests in two halves of about the same time (`projects()` in playwright.config.ts), each in a
+  # machine of its own: database, storage, build, servers and the counters of the login limit.
+  e2e:
+    name: e2e (${{ matrix.half }} of 2)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        half: [1, 2]
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: lojinha
+          POSTGRES_PASSWORD: lojinha
+          POSTGRES_DB: lojinha
+        # Same port as docker-compose.yml, so every default URL in the repo works unchanged.
+        ports:
+          - 5435:5432
+        options: >-
+          --health-cmd "pg_isready -U lojinha"
+          --health-interval 2s
+          --health-timeout 3s
+          --health-retries 30
+      # Image storage, same image and credentials as docker-compose.yml.
+      storage:
+        image: rustfs/rustfs:1.0.7
+        env:
+          RUSTFS_ACCESS_KEY: lojinha
+          RUSTFS_SECRET_KEY: lojinha-secret
+        ports:
+          - 9435:9000
+        options: >-
+          --health-cmd "curl -sf http://127.0.0.1:9000/health/ready"
+          --health-interval 2s
+          --health-timeout 3s
+          --health-retries 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
       - run: pnpm exec playwright install --with-deps chromium webkit
-      - name: End-to-end smoke (build, boot on an empty database, 375 and 1440 px, iPhone and Android)
+      - name: End-to-end (build, boot on an empty database, 375 and 1440 px, iPhone and Android)
         run: pnpm e2e
+        env:
+          E2E_HALF: ${{ matrix.half }}
 
   docker:
     runs-on: ubuntu-latest
