@@ -15,6 +15,8 @@ Abra `index.html` no navegador. A faixa do topo troca entre "Neru, a vendedora" 
 | Itens com a bolsa cheia e com um item só (só para provar o desenho) | `#itens-60`, `#itens-1` | |
 | Editar item e kit | `#item`, `#kit` | `#item-dona`, `#kit-dona` |
 | Dados da loja, Textos, Mais vendidos, Pessoas | não vê | `#loja-dona`, `#textos-dona`, `#ranking-dona`, `#pessoas-dona` |
+| Pessoas com 60 compradores (só para provar o desenho) | | `#pessoas-60-dona` |
+| Os erros dos formulários | Em `#item`, apague o nome e toque em "Salvar item" | Em `#loja-dona`, escreva 0 nos minutos e salve |
 
 ## A ideia
 
@@ -88,8 +90,15 @@ Quatro regras valem em todas:
 - A prévia dos textos usa `parseLegalText()` e `LegalText`. "Publicar" só liga depois de uma mudança.
 - "Título" e "Lista" valem para a linha inteira e põem a linha em branco que faltar em volta. Sem nada selecionado, escrevem "Título" ou "item" numa linha nova e deixam a palavra selecionada, para digitar por cima.
 
+**Erros dos formulários** (item, kit e dados da loja)
+
+- As frases são as do servidor (`checkItemForm`, `checkKitForm` e `checkStoreForm`), uma embaixo de cada campo, com a borda do campo na mesma cor (`aria-invalid` e `aria-describedby`).
+- Elas aparecem ao salvar. O foco vai para o primeiro campo com erro, no meio da tela. Dali em diante, cada campo corrigido perde a frase na hora.
+- Na frase do prazo de entrega, o número errado fica sublinhado e as frases de erro vêm logo abaixo dela.
+
 **Pessoas**
 
+- Os compradores vêm de 50 em 50 (`PEOPLE_PER_PAGE`). "Mostrar mais compradores" [proposta] só aparece quando há mais, e o foco vai para o primeiro que entrou. A busca do site é no servidor, em todas as pessoas.
 - A frase de cada papel ("Vê e muda tudo na loja." e "Cuida dos itens e envia os pedidos.") é texto da tela, não vem do banco.
 
 **Todas**
@@ -97,6 +106,7 @@ Quatro regras valem em todas:
 - Celular: o `viewport` do painel precisa de `viewportFit: 'cover'`, senão a linha do iPhone cobre a barra de baixo. O CSS já usa `env(safe-area-inset-*)`.
 - Com o teclado do celular aberto (`visualViewport`, classe `is-typing`), o menu de baixo e o botão de salvar saem da frente do campo. Em Dados da loja e Textos, só o botão fica preso embaixo; o aviso dele faz parte da página. "Publicar" desligado não fica preso.
 - Todo `:hover` está dentro de `@media (hover: hover)`, para não ficar preso depois do toque.
+- O que recebe o foco nunca fica embaixo do cabeçalho nem das barras de baixo (`scroll-padding` no `html`).
 - Um anel de foco só por controle, no formato dele. Numa caixa com campo, quem desenha o anel é a caixa, com `:has(input:focus-visible)`.
 - O aviso ("… Desfazer") nunca cobre um botão do que está aberto (`place()`). No computador, fica sobre a bolsa ou acima da barra de salvar. No celular, fica embaixo do cabeçalho; com o pergaminho aberto, fica acima dele ou, se não há espaço, fininho ao lado do ×, e sem o nome do item.
 - O aviso fica 8 segundos quando tem "Desfazer" e 5 quando não tem. Ele espera enquanto o mouse ou o foco está nele.

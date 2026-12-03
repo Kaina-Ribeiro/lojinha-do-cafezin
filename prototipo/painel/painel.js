@@ -77,7 +77,7 @@
   /* ---------- state ---------- */
   const firm = { whats: '', discord: '', name: 'NOME DO TITULAR DO MEI', cnpj: '00.000.000/0001-00', city: 'Rio de Janeiro', email: 'contato@lojinha.test' }
   for (const t of Object.values(texts)) t.live = t.md
-  const st = { owner: false, view: 'pedidos', tab: 'send', open: 1006, ask: null, order: 1007, itab: 'all', bag: [], sel: '', sheet: false, find: '', text: 'Termos', attrs: null }
+  const st = { owner: false, view: 'pedidos', tab: 'send', open: 1006, ask: null, order: 1007, itab: 'all', bag: [], sel: '', sheet: false, find: '', text: 'Termos', attrs: null, people: 50 }
   const slot = (it, cls) => `<span class="islot br ${cls} q-${it.q}"><span class="in"><img src="${IMG}${it.img}" alt=""></span></span>`
   // only the minutes in which the store is open count: paid at 22:50, send until 09:20
   const due = (o) => {
@@ -331,9 +331,10 @@
     const badge = (p) => { const n = people.indexOf(p); return `<li ${key(p)}>${face(p)}<strong>${esc(p.name)}${p.me ? ' (você)' : ''}</strong><span class="x">${esc(p.email)}, pelo ${p.via}</span><p>${can[p.role]}</p><div class="pn-badge-ft">${p.off ? '<span class="pn-out">Conta desativada</span>' : role(p, n)}${off(p, n)}</div></li>` }
     const row = (p) => { const n = people.indexOf(p); return `<li ${key(p)}>${face(p)}<span class="pn-who"><strong>${esc(p.name)}</strong><span class="x">${esc(p.email)}, pelo ${p.via}</span></span>${p.off ? '<span class="pn-out">Conta desativada</span>' : role(p, n)}${off(p, n)}</li>` }
     const team = people.filter((p) => p.role !== 'Comprador'), buyers = people.filter((p) => !team.includes(p))
+    const some = buyers.slice(0, st.people), more = buyers.length - some.length
     return shop('pessoas', `<div class="pn-top"><h1 class="pn-h1">Pessoas</h1><div class="pn-search">${ic('search', 18, 2.2)}<input class="pn-in" type="search" placeholder="Nome ou e-mail" aria-label="Buscar pessoa" enterkeyhint="search" data-find></div></div>
       <section data-group><h2 class="pn-h2">Equipe da loja</h2><ul class="pn-team">${team.map(badge).join('')}</ul></section>
-      <section data-group><h2 class="pn-h2">Compradores</h2><div class="fl-card pn-ppl"><ul>${buyers.map(row).join('')}</ul></div></section><p class="pn-none is-plain" data-none hidden>Ninguém com esse nome ou <span class="pn-nb">e-mail</span>.</p>`)
+      <section data-group><h2 class="pn-h2">Compradores</h2><div class="fl-card pn-ppl"><ul>${some.map(row).join('')}</ul></div>${more ? '<button class="pn-btn2 pn-more" data-act="more-people">Mostrar mais compradores</button>' : ''}</section><p class="pn-none is-plain" data-none hidden>Ninguém com esse nome ou <span class="pn-nb">e-mail</span>.</p>`)
   }
 
   /* ---------- the site, as Neru and the owner see it: only the header is new ---------- */
@@ -385,7 +386,7 @@
   }
   function route() {
     const [, v, size, d] = location.hash.match(/^#([a-z]+)(-60|-1)?(-dona)?$/) ?? []
-    stock(size)
+    stock(size); people.splice(5, 99, ...Array.from({ length: size === '-60' ? 57 : 0 }, (_, n) => ({ name: `Jogador ${n + 4}`, via: n % 3 ? 'Discord' : 'Google', email: `jogador${n + 4}@lojinha.test`, role: 'Comprador' }))); st.people = 50
     st.owner = !!d
     st.view = views[v] ? v : 'pedidos'
     if (ownerOnly.includes(st.view)) st.owner = true
@@ -437,6 +438,41 @@
   const setStock = (i, v) => { const was = run?.id === i.id ? run.was : i.stock; i.stock = Math.max(0, Math.floor(v) || 0); if (i.stock === was) { run = null; return $('#toast').classList.remove('on') } run = { id: i.id, was }; const what = `stoque de ${many(was)} para ${many(i.stock)}.`; toast(`${i.name}: e${what}`, () => { i.stock = was; run = null }, `E${what}`) }
   const formCard = () => { const f = $('[data-edit]'), kit = f.dataset.edit === 'kit', i = kit ? byId('kit') : byId(st.item) ?? (st.item === 'novo' ? { img: '' } : byId('perola4')), g = new FormData(f), c = cents(g.get('cents')) || 0; $('[data-card]').innerHTML = card({ ...i, name: g.get('name'), cat: g.get('cat') ?? 'Kits', q: g.get('q'), level: g.get('level'), cents: c, stock: kit ? left0(i) : +g.get('stock') || 0, old: kit ? 9000 : 0 }); $('[data-thumb]').innerHTML = thumb({ ...i, q: g.get('q') }); $('#f-n').className = `pn-name q-${g.get('q')}`; if (kit) $('[data-save]').textContent = brl(Math.max(0, 9000 - c)) }
 
+  // What is wrong with a form, in the words of checkItemForm(), checkKitForm() and checkStoreForm(): one sentence under
+  // each field. It is checked on "Salvar" and, from the first error on, at every change. True when something is wrong.
+  const whole = (v) => (/^(\d{1,9}|\d{1,3}(\.\d{3})+)$/.test(v.trim()) ? +v.replaceAll('.', '') : NaN)
+  const noPrice = (c) => (!(c > 0) ? 'Escreva um preço, como 6,00.' : c > 1e6 ? 'O preço vai até R$\u00a010.000,00.' : '')
+  function check(form) {
+    const wrong = [], see = (q, f) => { const t = $(q, form); if (t) { const m = f(t.value); t.removeAttribute('aria-describedby'); t.setAttribute('aria-invalid', !!m); if (m) wrong.push([t, m]) } }
+    const from = (what, a, b) => (v) => (whole(v) >= a && whole(v) <= b ? '' : `Escreva ${what}, de ${a} a ${many(b)}.`)
+    form.querySelectorAll('.co-err').forEach((e) => e.remove())
+    if ('edit' in form.dataset) {
+      see('#f-n', (v) => (!/[a-z0-9]/i.test(v) ? `Escreva o nome do ${form.dataset.edit || 'item'}.` : v.trim().length > 80 ? 'O nome vai até 80 letras.' : ''))
+      see('#f-l', (v) => (v.trim() && !(whole(v) >= 1 && whole(v) <= 999) ? 'O nível é um número de 1 a 999.' : ''))
+      see('#f-p', (v) => noPrice(cents(v)))
+      see('#f-s', (v) => (!(whole(v) >= 0) ? 'Escreva quantas unidades você tem, como 10.' : whole(v) > 99999 ? 'O estoque vai até 99.999.' : ''))
+      see('#f-u', (v) => (v.trim().length > 40 ? 'Use até 40 letras.' : ''))
+      form.querySelectorAll('.pn-attr').forEach((r) => { const [a, b] = r.querySelectorAll('input'), half = !a.value.trim() !== !b.value.trim(); for (const t of [a, b]) t.setAttribute('aria-invalid', half && !t.value.trim()); if (half) wrong.push([a.value.trim() ? b : a, 'Preencha o nome e o valor de cada atributo, ou tire a linha.']) })
+    } else {
+      see('[data-store=send]', from('os minutos', 1, 1440)); see('[data-store=opens]', from('a hora', 0, 23))
+      see('[data-store=closes]', (v) => from('a hora', 1, 24)(v) || (whole(v) <= whole($('[data-store=opens]', form).value) ? 'A loja fecha depois de abrir, no mesmo dia. Meia-noite é 24.' : ''))
+      see('[data-store=min]', (v) => (!(cents(v) >= 0) ? 'Escreva um valor, como 5,00.' : cents(v) > 1e6 ? 'O valor vai até R$\u00a010.000,00.' : ''))
+      see('[data-store=pix]', from('os minutos', 5, 1440)); see('[data-store=auto]', from('os dias', 1, 30))
+      see('[data-firm=whats]', (v) => (!v.trim() || /^(https?:\/\/)?(wa\.me|(www\.|api\.|chat\.)?whatsapp\.com)\/./i.test(v.trim()) ? '' : 'Cole o link do WhatsApp, como https://wa.me/5521999999999.'))
+      see('[data-firm=discord]', (v) => (!v.trim() || /^(https?:\/\/)?(discord\.gg|(www\.)?discord\.com)\/./i.test(v.trim()) ? '' : 'Cole o link do convite, como https://discord.gg/abc123.'))
+      see('[data-firm=email]', (v) => (!v.trim() || /^[^\s@]+@[^\s@]+\.[^\s@.]+$/.test(v.trim()) ? '' : 'Escreva um e-mail, como contato@lojinha.com.br.'))
+    }
+    wrong.forEach(([t, m], n) => {
+      const box = t.closest('.pn-say, .pn-attrs') ?? t.closest('.pn-rule, .pn-f'), old = box.matches('.pn-say, .pn-attrs') ? box.nextElementSibling : box.lastElementChild
+      if (old?.matches('.co-err') && old.textContent === m) return t.setAttribute('aria-describedby', old.id)
+      const p = Object.assign(document.createElement('p'), { className: 'co-err', id: `wrong-${n}`, textContent: m })
+      if (!box.matches('.pn-say, .pn-attrs')) box.append(p)
+      else { let at = box; while (at.nextElementSibling?.matches('.co-err')) at = at.nextElementSibling; at.after(p) }
+      t.setAttribute('aria-describedby', p.id)
+    })
+    return wrong.length > 0
+  }
+
   // the focus goes with the item that moved, or to what is left when its button is gone
   const kept = (q) => document.activeElement === document.body && $(q)?.focus({ preventScroll: true })
   const climb = (k, by) => { const way = (a) => $(`[data-act=rk-${a}][data-k="${k + by}"]:not(:disabled)`), a = by < 0 ? ['up', 'down'] : ['down', 'up']; ranking.splice(k + by, 0, ranking.splice(k, 1)[0]); render(); (way(a[0]) ?? way(a[1])).focus({ preventScroll: true }) }
@@ -481,6 +517,7 @@
     'f-less': () => { const f = $('#f-s'); f.value = Math.max(0, +f.value - 1); formCard() }, 'f-more': () => { const f = $('#f-s'); f.value = +f.value + 1; formCard() },
     'f-on': (d, e, b) => { const on = b.getAttribute('aria-checked') !== 'true'; b.setAttribute('aria-checked', on); $('span', b).textContent = on ? 'Na loja' : 'Escondido' },
     'attr-add': () => { const w = $('.pn-attr')?.parentNode; st.attrs.push(['', '']); render(); w && $(`[data-a="${st.attrs.length - 1}-0"]`).focus() }, 'attr-x': (d) => { st.attrs.splice(+d.k, 1); render(); kept('[data-act=attr-add]') },
+    'more-people': () => { const n = st.people; st.people += 50; render(); $(`.pn-ppl li:nth-child(${n + 1}) :is(select, button)`)?.focus() },
     text: (d) => { st.text = d.k; render() },
     // Title and list take whole lines, with the blank line the page needs around them. What was put in stays selected, to type over.
     md: (d) => {
@@ -520,14 +557,16 @@
   })
   document.addEventListener('change', (e) => {
     const t = e.target, d = t.dataset
-    if (d.price) { const i = byId(d.price), was = i.cents, c = cents(t.value); if (!(c > 0)) { t.value = num(was); return toast('Escreva um preço, como 6,00.') } i.cents = c; t.value = num(c); if (c !== was) { render(); toast(`${i.name}: preço de ${brl(was)} para ${brl(c)}.`, () => (i.cents = was), `Preço de ${brl(was)} para ${brl(c)}.`) } }
+    if (d.price) { const i = byId(d.price), was = i.cents, c = cents(t.value), no = noPrice(c); if (no) { t.value = num(was); return toast(no) } i.cents = c; t.value = num(c); if (c !== was) { render(); toast(`${i.name}: preço de ${brl(was)} para ${brl(c)}.`, () => (i.cents = was), `Preço de ${brl(was)} para ${brl(c)}.`) } }
     if (d.stock) { setStock(byId(d.stock), +t.value); render() }
-    if (d.store) { const c = d.store === 'min' ? cents(t.value) : +t.value; if (!(c > 0)) toast('Escreva um número maior que zero.'); else store[d.store] = c; t.value = d.store === 'min' ? num(store.min) : store[d.store] }
+    if (d.store) { const c = d.store === 'min' ? cents(t.value) : whole(t.value); if (c >= 0) { store[d.store] = c; t.value = d.store === 'min' ? num(c) : c } }
+    if (t.form?.querySelector('.co-err')) check(t.form)
     if (d.role) { const p = people[+d.role], was = p.role; p.role = t.value; render(); toast(`${p.name} agora é ${p.role}.`, () => (p.role = was)) }
   })
   document.addEventListener('submit', (e) => {
     e.preventDefault()
     if (e.target.matches('[data-chat]')) { const f = $('#pd-in'); if (!f.value.trim()) return; $('.pd-log').insertAdjacentHTML('beforeend', `<div class="pd-msg is-me"><div><p class="pd-bub">${esc(f.value)}</p><p class="pd-meta">Você, ${hm(NOW)}</p></div></div>`); f.value = ''; $('.pd-log').scrollTop = 1e6; return }
+    if (check(e.target)) { const t = e.target.querySelector('[aria-invalid=true]'); t.focus({ preventScroll: true }); return t.scrollIntoView({ block: 'center' }) }
     toast(e.target.matches('[data-save-store]') ? 'Dados da loja salvos.' : e.target.dataset.edit === 'kit' ? 'Kit salvo.' : 'Item salvo.')
   })
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && st.sheet) act.close()

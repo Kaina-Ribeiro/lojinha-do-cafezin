@@ -12,6 +12,7 @@
   --pn-noise: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .42 0 0 0 0 .27 0 0 0 0 .10 0 0 0 .16 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
 }
 body { overflow-x: clip; -webkit-tap-highlight-color: transparent; }
+html:has(.pn-hd) { scroll-padding: calc(var(--header-height) + 48px) 0 96px; } /* what Tab reaches is never under the header or a bar */
 html.is-locked, html.is-locked body { overflow: hidden; }
 :is(a, button, input, select, label) { touch-action: manipulation; /* + pressed twice is two, not a zoom */ }
 #app { min-height: 100vh; }
@@ -173,6 +174,17 @@ html.is-locked, html.is-locked body { overflow: hidden; }
 @media (hover: hover) { .pn-in:hover { border-color: var(--ink-2); } }
 .pn-in:is(:focus, :focus-visible) { outline: none; border-color: var(--violet); box-shadow: 0 0 0 4px var(--violet-tint); }
 :is(.pn-in, .pn-attr input):not(:focus) { text-overflow: ellipsis; }
+/* a field with an error: the sentence of the server under it, and the edge of the field in the same colour */
+:is(.pn-f, .pn-rule, .pn-sec, .pn-promise) .co-err { font-size: 15px; line-height: 1.4; text-align: left; }
+.pn-in[aria-invalid='true'] { border-color: var(--move-down); box-shadow: inset 0 0 0 1px var(--move-down); }
+.pn-in[aria-invalid='true']:is(:focus, :focus-visible) { box-shadow: inset 0 0 0 1px var(--move-down), 0 0 0 4px var(--violet-tint); }
+.pn-num:has([aria-invalid='true']), .pn-name[aria-invalid='true'] { border-color: var(--move-down); border-bottom-style: solid; }
+.pn-step:has([aria-invalid='true']) { box-shadow: 0 0 0 2px var(--move-down); }
+.pn-attr input[aria-invalid='true'] { box-shadow: inset 0 0 0 2px var(--move-down); }
+.pn-attrs + .co-err { margin-top: -10px; }
+.pn-rule:has(.co-err) { flex-wrap: wrap; row-gap: 4px; padding-bottom: 16px; }
+.pn-rule:has(.co-err) label { flex: 1; }
+.pn-rule .co-err { flex: 1 0 100%; }
 .pn-in::placeholder { font-weight: 500; color: var(--ink-3); }
 select.pn-in { text-overflow: ellipsis; appearance: none; padding-right: 40px; cursor: pointer; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%238c89b8' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6l6-6'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 14px center; }
 [data-theme='dark'] select.pn-in option { background: #1b1b4d; }
@@ -430,6 +442,8 @@ input:placeholder-shown + .pn-bx { display: none; }
 @media (hover: hover) { .pn-gap:hover { background: rgba(255, 255, 255, 0.5); } }
 #app .pn-gap { min-width: 0; }
 .pn-gap:focus { background: rgba(255, 255, 255, 0.6); }
+.pn-gap[aria-invalid='true'] { color: #8c3b2b; border-bottom: 3px solid #8c3b2b; }
+.pn-promise .co-err { margin-top: 10px; color: #8c3b2b; }
 .pn-where { margin: 14px 0 0; max-width: 72ch; font-size: 15.5px; color: var(--parch-ink-2); }
 .pn-rules { padding: 26px 32px 12px; }
 .pn-rule { display: flex; align-items: center; justify-content: space-between; gap: 18px; min-height: 76px; padding: 12px 0; }
@@ -494,6 +508,7 @@ input:placeholder-shown + .pn-bx { display: none; }
 .pn-add { display: flex; gap: 10px; padding: 16px 22px; border-top: 1px solid var(--line); background: var(--surface-sunken); }
 /* people */
 .pn-ppl { overflow: clip; }
+.pn-more { margin: 18px auto 0; display: flex; }
 .pn-ppl ul { list-style: none; margin: 0; padding: 0; }
 .pn-ppl li { display: grid; grid-template-columns: 46px minmax(0, 1fr) 156px 100px; gap: 16px; align-items: center; min-height: 78px; padding: 12px 18px 12px 22px; }
 .pn-ppl li + li { border-top: 1px solid var(--line-soft); }
@@ -652,6 +667,7 @@ a.pn-txt { display: inline-flex; align-items: center; justify-content: center; m
   .pn-stamp .w { display: none; }
 }
 @media (max-width: 699px) {
+  html:has(.pn-hd) { scroll-padding-bottom: calc(160px + env(safe-area-inset-bottom)); }
   .pn-hd .pn-nav { display: none; }
   .pn-hd .fl-acc { padding: 0 5px; }
   .pn-hd .fl-acc-n { display: none; }
