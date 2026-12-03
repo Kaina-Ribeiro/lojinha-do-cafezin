@@ -3,6 +3,9 @@
 /** The e-mail columns of a user. */
 export type LoginEmail = { email: string; emailVerified: boolean }
 
+/** How every placeholder e-mail ends. */
+export const NO_EMAIL_DOMAIN = '@sem-email.invalid'
+
 /**
  * The e-mail to store for a login: the real address only when the provider says it is verified.
  * Otherwise a placeholder that belongs to that one account (`.invalid` never receives mail).
@@ -19,5 +22,5 @@ export function loginEmail(
 ): LoginEmail {
   return email && verified === true
     ? { email, emailVerified: true }
-    : { email: `${provider}-${accountId}@sem-email.invalid`, emailVerified: false }
+    : { email: `${provider}-${accountId}${NO_EMAIL_DOMAIN}`, emailVerified: false }
 }

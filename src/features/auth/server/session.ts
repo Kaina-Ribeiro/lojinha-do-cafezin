@@ -19,7 +19,9 @@ import { auth } from './auth'
 export const getCurrentUser = cache(async (): Promise<User | null> => {
   const session = await auth.api.getSession({ headers: await headers() })
   if (!session) return null
-  const { id, name, email, role } = session.user
+  const { id, name, email, role, deactivatedAt } = session.user
+  // Deactivating deletes the sessions; this is for a login that was already on its way.
+  if (deactivatedAt) return null
   // The column is never null; Better Auth types an `input: false` field as optional.
   return { id, name, email, role: role ?? 'buyer' }
 })

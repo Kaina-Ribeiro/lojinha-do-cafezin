@@ -9,8 +9,8 @@ import { db, pool } from '@/db/client'
  * lock in Postgres, then lets them race. Returns each call's result.
  */
 export async function race<T>(
-  table: 'orders' | 'items',
-  ids: number[],
+  table: 'orders' | 'items' | 'users' | 'settings' | 'game_servers',
+  ids: (number | string)[],
   calls: (() => Promise<T>)[],
 ): Promise<T[]> {
   const holder = await pool.connect()
