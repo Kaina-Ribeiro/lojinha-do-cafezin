@@ -46,6 +46,7 @@ Três regras valem em todas:
 - "Enviar até" e "atrasado" são `sendBy()` e `isLate()` de `src/features/settings/domain/store-hours.ts`.
 - "Mensagem nova" precisa guardar até onde a loja leu cada conversa. Isso ainda não existe no banco.
 - O chat é o `OrderChat` do site, sem outro chat.
+- "Corrigir o nick" usa os dois campos do checkout, com as mesmas palavras e os mesmos erros (`checkForm`).
 
 **Itens**
 
@@ -63,7 +64,7 @@ Três regras valem em todas:
 **Todas**
 
 - O aviso de baixo espera enquanto o mouse ou o foco está nele.
-- `field-sizing: content`, que ajusta a largura dos números, não existe em todo navegador. Confira no iPhone e no Firefox; o atributo `size` é a reserva.
+- `field-sizing: content`, que ajusta a largura dos números, não existe em todo navegador; o atributo `size` é a reserva. O desenho foi conferido no motor do Safari em tamanho de iPhone e no Android com toque, mas não no Firefox nem num celular de verdade.
 - A Neru tem a própria lista de itens e pedidos; a dona vê a de todos.
 
 ## Textos que o site ainda não tinha

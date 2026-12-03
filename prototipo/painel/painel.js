@@ -335,13 +335,18 @@
     t.onmouseenter = t.onfocusin = () => clearTimeout(tt); t.onmouseleave = t.onfocusout = go
     t.classList.add('on'); go()
   }
-  function dialog(html, onOk) {
+  function dialog(html, onOk, valid = () => true) {
     const d = $('#dlg'); d.innerHTML = html
     d.querySelectorAll('[data-no]').forEach((b) => (b.onclick = () => d.close()))
     const box = $('input[type=checkbox]', d), ok = $('[data-ok]', d)
     if (box) { ok.disabled = true; box.onchange = () => (ok.disabled = !box.checked) }
-    ok.onclick = () => { const v = $('input.pn-in', d)?.value; d.close(); onOk(v) }
+    ok.onclick = () => { if (!valid()) return; const v = $('#nk', d)?.value.trim(); d.close(); onOk(v) }
     d.showModal()
+  }
+  const nickState = (wrong) => {
+    for (const q of ['#nk', '#nk2']) { const on = wrong?.[0] === q; $(q).setAttribute('aria-invalid', on); $(q + '-e').hidden = !on; $(q + '-e').textContent = on ? wrong[1] : '' }
+    const same = !wrong && !!$('#nk').value.trim() && $('#nk').value.trim() === $('#nk2').value.trim()
+    $('#nk2').classList.toggle('is-ok', same); $('#nk2-ok').hidden = !same
   }
   const cents = (v) => Math.round(parseFloat(String(v).replace(/\./g, '').replace(',', '.')) * 100)
   const setStock = (i, v) => { const was = run?.id === i.id ? run.was : i.stock; i.stock = Math.max(0, Math.floor(v) || 0); if (i.stock === was) { run = null; return $('#toast').classList.remove('on') } run = { id: i.id, was }; toast(`${i.name}: estoque de ${was} para ${i.stock}.`, () => { i.stock = was; run = null }) }
@@ -371,7 +376,15 @@
       const o = orders.find((x) => x.n === +d.n), v = brl(byId(o.item).cents * o.qty)
       dialog(`<h2>Cancelar o pedido ${o.n} e devolver ${v}?</h2><ul><li>${esc(o.buyer)} vê o aviso no chat.</li>${o.st === 'paid' ? '<li>O item volta para o estoque.</li>' : ''}<li>O pedido cancelado não volta a ficar ativo.</li></ul><label class="co-check"><input type="checkbox"><span class="co-box">${ic('check', 17, 3)}</span><span class="co-ct"><strong>Já devolvi ${v} pelo Mercado Pago</strong></span></label><div class="pn-acts"><button class="pn-bad" data-ok>Cancelar o pedido</button><button class="pn-btn2" data-no>Deixar como está</button></div>`, () => { if (o.st === 'paid') byId(o.item).stock += o.qty; o.st = 'cancelled'; render(); toast(`Pedido ${o.n} cancelado.`) })
     },
-    nick: (d) => { const o = orders.find((x) => x.n === +d.n); dialog(`<h2>Corrigir o nick do pedido ${o.n}</h2><p>Copie do jeito que o comprador escreveu no chat. A correção fica registrada na conversa.</p><div class="pn-f" style="margin-bottom:20px"><label for="nk">Nick do personagem</label><input class="pn-in" id="nk" value="${esc(o.nick)}"></div><div class="pn-acts"><button class="pn-lbtn is-lg" data-ok>Salvar o nick</button><button class="pn-btn2" data-no>Cancelar</button></div>`, (v) => { if (v?.trim() && v.trim() !== o.nick) { o.fixed = `Nick corrigido de ${o.nick} para ${v.trim()}`; o.nick = v.trim(); render(); toast(`Nick do pedido ${o.n} salvo.`) } }) },
+    // the checkout's two fields, with its words and its errors (checkForm): the nick is always typed twice
+    nick: (d) => { const o = orders.find((x) => x.n === +d.n); dialog(`<h2>Corrigir o nick do pedido ${o.n}</h2><p>Copie do jeito que o comprador escreveu no chat. A correção fica registrada na conversa.</p><div class="co-field"><label for="nk">Nick no DDTank</label><input class="co-in" id="nk" value="${esc(o.nick)}" maxlength="60" autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="nk-e"><p class="co-err" id="nk-e" hidden></p></div><div class="co-field"><label for="nk2">Digite o nick de novo</label><input class="co-in" id="nk2" value="" maxlength="60" autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="nk2-e"><p class="co-err" id="nk2-e" role="alert" hidden></p><p class="co-ok" id="nk2-ok" hidden>${ic('check', 16, 2.6)}<span>Os dois nicks estão iguais.</span></p></div><div class="pn-acts"><button class="pn-lbtn is-lg" data-ok>Salvar o nick</button><button class="pn-btn2" data-no>Cancelar</button></div>`, (v) => { if (v !== o.nick) { o.fixed = `Nick corrigido de ${o.nick} para ${v}`; o.nick = v; render(); toast(`Nick do pedido ${o.n} salvo.`) } }, () => {
+      const [a, b] = ['#nk', '#nk2'].map((q) => $(q).value.trim())
+      const wrong = !a ? ['#nk', 'Digite o nick do personagem.'] : !b ? ['#nk2', 'Digite o nick de novo, igual ao de cima.'] : a !== b ? ['#nk2', 'Os dois nicks precisam ser iguais.'] : null
+      nickState(wrong)
+      if (wrong) $(wrong[0]).focus()
+      return !wrong
+    })
+      $('#nk').oninput = $('#nk2').oninput = () => nickState(null) },
     delivered: (d) => { const o = orders.find((x) => x.n === +d.n); dialog(`<h2>Marcar o pedido ${o.n} como entregue?</h2><p>Normalmente é o comprador que confirma. Use quando ele avisou por outro lugar que recebeu.</p><div class="pn-acts"><button class="pn-lbtn is-lg" data-ok>Marcar como entregue</button><button class="pn-btn2" data-no>Cancelar</button></div>`, () => { o.st = 'delivered'; render(); toast(`Pedido ${o.n} entregue.`) }) },
     less: (d) => { const i = byId(d.id); setStock(i, i.stock - 1); render() }, more: (d) => { const i = byId(d.id); setStock(i, i.stock + 1); render() },
     on: (d) => { const i = byId(d.id); i.on = !i.on; render(); toast(i.on ? `${i.name} voltou para a loja.` : `${i.name} saiu da loja.`, () => (i.on = !i.on)) },

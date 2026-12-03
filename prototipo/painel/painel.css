@@ -478,6 +478,10 @@ a.pn-txt { display: inline-flex; align-items: center; justify-content: center; m
 .pn-dlg p, .pn-dlg ul { margin: 0 0 16px; color: var(--ink-2); }
 .pn-dlg ul { padding-left: 20px; }
 .pn-dlg .co-check { margin-bottom: 20px; }
+.pn-dlg .co-field { margin-bottom: 16px; }
+.pn-dlg .co-field + .pn-acts { margin-top: 24px; }
+.pn-dlg .co-err { margin: 0; color: var(--move-down); }
+.pn-dlg .co-ok { margin: 0; color: var(--stock-ok); }
 .pn-dlg .pn-bad { min-height: 48px; padding: 0 22px; border: 0; border-radius: 999px; background: #a3402c; color: #fff; font: inherit; font-weight: 800; cursor: pointer; }
 .pn-dlg .pn-bad:disabled { opacity: 0.45; cursor: default; }
 

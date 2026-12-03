@@ -300,7 +300,7 @@ O que quebra primeiro:
 | 59 | Antes de marcar como enviado, o painel pergunta ("Você já mandou 5 pacotes para MestreYuri?") | Não dá para desfazer, e o comprador é avisado na hora | Claude, por delegação do Gabriel | 2026-12-03 | — |
 | 60 | O pedido com mensagem do comprador que a loja ainda não leu mostra "Mensagem nova". A marca some quando a conversa é aberta | Sem ela, a pergunta do comprador só aparece para quem abrir o pedido | Claude, por delegação do Gabriel | 2026-12-03 | — |
 | 61 | Até o Pix do Mercado Pago (tarefa 3.4), a devolução é feita à mão: a dona devolve o valor pelo Mercado Pago e marca "Já devolvi" | O pedido pago sem estoque (decisão 18) e o cancelado precisam de um fim antes da 3.4 | Claude, por delegação do Gabriel | 2026-12-03 | — |
-| 62 | "Corrigir o nick" no pedido: só a dona, e só antes do envio. O chat ganha a linha "Nick corrigido de X para Y" | Fecha a decisão 34. O comprador vê a troca, e a conversa continua valendo como prova (decisão 55) | Claude, por delegação do Gabriel | 2026-12-03 | — |
+| 62 | "Corrigir o nick" no pedido: só a dona, só antes do envio e digitado duas vezes, como no checkout (decisão 6). O chat ganha a linha "Nick corrigido de X para Y" | Fecha a decisão 34. O comprador vê a troca, e a conversa continua valendo como prova (decisão 55) | Claude, por delegação do Gabriel | 2026-12-03 | — |
 | 63 | O caminho para o painel é o menu da conta no site: "Painel", com o número de cartas para enviar. Para a Neru ele fica no lugar de "Minhas compras"; a dona tem os dois. Depois de entrar, as duas caem em `/painel`, a não ser que tenham vindo de outra página | A Neru vende e não compra na loja | Claude, por delegação do Gabriel | 2026-12-03 | — |
 
 ## A confirmar
