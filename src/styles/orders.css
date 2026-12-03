@@ -140,6 +140,7 @@
   color: var(--ink);
 }
 .pd-stx small {
+  text-wrap: balance;
   font-size: 14px;
   color: var(--ink-3);
   font-variant-numeric: tabular-nums;
@@ -232,6 +233,21 @@
 /* the chat */
 .pd-grid {
   margin-top: 20px;
+}
+/* Side by side, the chat and the summary end on the same line. */
+@media (min-width: 900px) {
+  .pd-grid {
+    align-items: stretch;
+  }
+  .pd-grid .pd-log {
+    flex: 1 0 460px;
+    height: auto;
+    min-height: 0;
+  }
+  .pd-grid .pd-help {
+    flex: 1;
+    align-content: start;
+  }
 }
 .pd-chat {
   display: flex;
@@ -492,6 +508,8 @@
   gap: 16px;
 }
 .pd-help {
+  /* Over the shadow of the summary. */
+  position: relative;
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
   gap: 4px 14px;
@@ -513,6 +531,7 @@
 }
 .pd-help p {
   margin: 2px 0 0;
+  text-wrap: balance;
   font-size: 14.5px;
   color: var(--ink-2);
 }

@@ -72,7 +72,7 @@ export function OrderReview({ order, box, now }: { order: number; box: ReviewBox
     return (
       <button type="button" className="pd-rlink" onClick={start}>
         <Star />
-        Avaliar o item
+        <span>Avaliar o item</span>
       </button>
     )
   }

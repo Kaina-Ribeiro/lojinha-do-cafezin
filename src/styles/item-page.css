@@ -254,6 +254,8 @@
     0 0 70px var(--qg);
 }
 .it-stats {
+  /* Over the shadow of the frame above. */
+  position: relative;
   list-style: none;
   margin: 0;
   padding: 0;
@@ -581,6 +583,7 @@
   line-height: 1.3;
 }
 .it-steps li span:not(.it-n) {
+  text-wrap: balance;
   font-size: 14.5px;
   color: var(--ink-2);
 }
@@ -748,6 +751,12 @@
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
+/* Whole rows only: 3 of the 4 cards here, and 2 by 2 below, where 3 do not fit */
+@media (min-width: 768px) and (max-width: 1099px) {
+  .it-more > :nth-child(4) {
+    display: none;
+  }
+}
 @media (max-width: 899px) {
   .it-layout {
     grid-template-columns: minmax(0, 1fr);
@@ -838,6 +847,14 @@
     font-size: 14px;
     color: var(--ink-2);
     line-height: 1.35;
+  }
+}
+@media (min-width: 600px) and (max-width: 767px) {
+  .it-more {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .it-more > :nth-child(3):last-child {
+    display: none;
   }
 }
 @media (max-width: 599px) {

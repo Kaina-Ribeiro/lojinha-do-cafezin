@@ -7,7 +7,14 @@ import { Price } from '@/lib/ui/Price'
 import { Slot } from '@/lib/ui/Slot'
 import { Star } from '@/lib/ui/Star'
 import { Stock } from '@/lib/ui/Stock'
-import { cardTag, qualityClass, qualityLabel, stockLine, tooltipLines } from '../domain/card'
+import {
+  cardTag,
+  qualityClass,
+  qualityLabel,
+  stockLine,
+  tooltipLines,
+  unbrokenName,
+} from '../domain/card'
 import { itemHref } from '../domain/item-page'
 import { ratingAverage } from '../domain/numbers'
 import type { CatalogCard } from '../server/cards'
@@ -27,7 +34,7 @@ export function ItemCard({ card }: { card: CatalogCard }) {
       </span>
       <span className="vr-body">
         <span className="of-cat">{card.category.name}</span>
-        <strong className="of-name">{card.name}</strong>
+        <strong className="of-name">{unbrokenName(card.name)}</strong>
         <span className="of-seller">
           <span className="av">{card.sellerName.charAt(0)}</span>
           <strong>{card.sellerName}</strong>

@@ -1,5 +1,6 @@
 // "Avaliações" of the item and kit pages (Item.dc.html, Kit.dc.html). The artboard shows 3 of 21 and has no
 // button for the others, nor the section without any: both are proposals.
+import { formatNumber } from '@/lib/number'
 import type { PublicReview } from '../domain/review'
 import { ReviewEntry } from './parts'
 import { ReviewList } from './ReviewList'
@@ -19,7 +20,7 @@ export function ItemReviews({
   return (
     <section className="it-card it-reviews" aria-labelledby="h-rev">
       <h2 className="it-h3" id="h-rev" tabIndex={-1}>
-        Avaliações {count > 0 ? <span>{count}</span> : null}
+        Avaliações {count > 0 ? <span>{formatNumber(count)}</span> : null}
       </h2>
       {reviews.length > 0 ? (
         <ReviewList

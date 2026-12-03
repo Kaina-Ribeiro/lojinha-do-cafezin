@@ -11,6 +11,8 @@
   border: 1px solid var(--line);
 }
 .it-reviews {
+  /* Over the shadow of the card above. */
+  position: relative;
   padding: 18px 22px;
 }
 .it-h3 {
@@ -154,6 +156,13 @@
   cursor: pointer;
   text-decoration: underline;
   text-underline-offset: 3px;
+}
+/* Beside the star, the line is only under the words. */
+.pd-rlink:has(.star) {
+  text-decoration: none;
+}
+.pd-rlink .star + span {
+  text-decoration: underline;
 }
 @media (hover: hover) {
   .pd-rlink:hover {

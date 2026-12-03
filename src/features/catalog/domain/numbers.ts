@@ -1,6 +1,7 @@
 // The numbers that come from buyers: ratings (features/reviews/server/queries.ts) and weekly sales with the
 // up/down marker (../server/numbers.ts). Types and the words of Main.dc.html and Item.dc.html (pure: no
 // database, no Next.js).
+import { formatNumber } from '@/lib/number'
 
 /** The average of an item's reviews, from 1 to 5, and how many there are. */
 export type Rating = { average: number; count: number }
@@ -18,12 +19,12 @@ export function ratingAverage(average: number): string {
 
 /** "21 avaliações", "1 avaliação". */
 export function reviewsLabel(count: number): string {
-  return count === 1 ? '1 avaliação' : `${count} avaliações`
+  return count === 1 ? '1 avaliação' : `${formatNumber(count)} avaliações`
 }
 
 /** "41 vendidos na semana", under the first place. */
 export function soldLabel(sales: number): string {
-  return sales === 1 ? '1 vendido na semana' : `${sales} vendidos na semana`
+  return sales === 1 ? '1 vendido na semana' : `${formatNumber(sales)} vendidos na semana`
 }
 
 /** The word after the number of a ranking row: "23 vendas". */
