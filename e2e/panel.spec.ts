@@ -43,6 +43,8 @@ const stockOfStone = async (): Promise<number> =>
 
 const RANKING = `SELECT name FROM items WHERE ranking_position IS NOT NULL ORDER BY ranking_position`
 
+const OFFLINE = 'Não deu para enviar. Confira a internet e tente de novo.'
+
 const header = (page: Page) => page.getByRole('banner')
 const pile = (page: Page) => page.locator('.pn-pile')
 const toast = (page: Page) => page.locator('.pn-toast.on')
@@ -395,10 +397,18 @@ test('what the owner changes in "Loja" is what the site shows', async ({ page, b
   await expect(names).toHaveCount(7)
   await toast(page).getByRole('button', { name: 'Desfazer' }).click()
   await expect(names.first()).toHaveText(second!)
+  await expect(page.getByRole('button', { name: `Tirar ${second} da lista` })).toBeFocused()
   await expectToFit(page)
   await expect
     .poll(async () => (await db.query(RANKING)).rows.slice(0, 3).map(({ name }) => name))
     .toEqual([second, third, first])
+  // Without a connection the list goes back, and the message says so in place of "saiu da lista".
+  await page.context().setOffline(true)
+  await page.getByRole('button', { name: `Tirar ${third} da lista` }).click()
+  await expect(toast(page)).toHaveText(OFFLINE)
+  await expect(toast(page)).toBeInViewport({ ratio: 1 })
+  await expect(names).toHaveCount(8)
+  await page.context().setOffline(false)
 
   await page.goto('/item/pedra-de-fortalecimento-nivel-5')
   await expect(page.getByText(/^Entrega em até 45 minutos, das 9h às 23h\./)).toBeVisible()
@@ -441,6 +451,18 @@ test('the owner gives a role, takes it back and deactivates an account', async (
   await expect(toast(page)).toContainText(`${name} agora é Vendedora.`)
   await expect(team).toHaveCount(1)
   await toast(page).getByRole('button', { name: 'Desfazer' }).click()
+  await expect(team).toHaveCount(0)
+  await expect(role).toBeFocused()
+  await expect(role).toHaveValue('buyer')
+  // A role that could not be taken back is said where she looks, not at the top of the list.
+  await role.selectOption('Vendedora')
+  await expect(team).toHaveCount(1)
+  await page.context().setOffline(true)
+  await toast(page).getByRole('button', { name: 'Desfazer' }).click()
+  await expect(toast(page)).toHaveText(OFFLINE)
+  await expect(toast(page)).toBeInViewport({ ratio: 1 })
+  await page.context().setOffline(false)
+  await role.selectOption('Comprador')
   await expect(team).toHaveCount(0)
   await expect(role).toHaveValue('buyer')
 

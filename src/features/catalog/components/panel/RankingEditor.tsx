@@ -3,9 +3,8 @@
 // press changes the list on the screen at once and saves it whole; presses in a row are saved one after the other.
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { PanelIcon } from '@/lib/ui/panel/PanelIcon'
-import { SendProblem } from '@/lib/ui/panel/SendProblem'
 import { useToast } from '@/lib/ui/panel/Toast'
-import { useSend } from '@/lib/ui/panel/use-send'
+import { OFFLINE, useSend } from '@/lib/ui/panel/use-send'
 import { Price } from '@/lib/ui/Price'
 import { Slot } from '@/lib/ui/Slot'
 import { qualityClass } from '../../domain/card'
@@ -45,7 +44,7 @@ export function RankingEditor({
   ranked: readonly number[]
 }) {
   const toast = useToast()
-  const { pending, problem, send } = useSend()
+  const { pending, send } = useSend()
   const [ids, setIds] = useState(ranked)
   const saved = useRef(ranked)
   const [said, setSaid] = useState('')
@@ -57,15 +56,16 @@ export function RankingEditor({
     if (pending || ids === saved.current) return
     send(
       async () => {
-        try {
-          await updateRanking([...ids])
-          saved.current = ids
-        } catch (error) {
-          setIds(saved.current)
-          throw error
-        }
+        await updateRanking([...ids])
+        saved.current = ids
       },
       () => {},
+      // In the place of "saiu da lista": the end of the list is not on the screen.
+      () => {
+        setIds(saved.current)
+        setSaid('')
+        toast({ text: OFFLINE })
+      },
     )
   })
 
@@ -95,7 +95,10 @@ export function RankingEditor({
     setIds(ids.filter((id) => id !== item.id))
     toast({
       text: `${item.name} saiu da lista.`,
-      undo: () => setIds((now) => putBackInRanking(now, ids, item.id)),
+      undo: () => {
+        focusNext.current = [`[data-item='${item.id}'] .pn-x:last-child`]
+        setIds((now) => putBackInRanking(now, ids, item.id))
+      },
     })
   }
 
@@ -169,7 +172,6 @@ export function RankingEditor({
           />
         ) : null}
       </div>
-      <SendProblem problem={problem} />
       <p className="sr-only" role="status">
         {said}
       </p>

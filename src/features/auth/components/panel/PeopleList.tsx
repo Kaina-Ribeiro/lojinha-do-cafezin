@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from 'react'
 import { PanelDialog } from '@/lib/ui/panel/PanelDialog'
 import { SendProblem } from '@/lib/ui/panel/SendProblem'
 import { useToast } from '@/lib/ui/panel/Toast'
-import { useSend } from '@/lib/ui/panel/use-send'
+import { OFFLINE, useSend } from '@/lib/ui/panel/use-send'
 import { initialOf, type Role } from '../../domain/account'
 import { contactText, ROLE_LABELS, type PersonLine } from '../../domain/people'
 import { updateDeactivated, updateRole } from '../../server/people-actions'
@@ -28,14 +28,16 @@ type RowProps = {
 /** The people of one answer of the server, the team first. */
 export function PeopleList({ people }: { people: PersonLine[] }) {
   const toast = useToast()
-  const undo = useSend()
+  const { send } = useSend()
   const [asked, setAsked] = useState<PersonLine | null>(null)
   const box = useRef<HTMLDivElement>(null)
   const moved = useRef<string | null>(null)
 
-  // Who changed lists is drawn again in the other one, and the focus goes along.
+  // Who changed lists is drawn again in the other one, and the focus goes along: it was on the role, which is
+  // gone, or on "Desfazer", which is on its way out.
   useEffect(() => {
-    if (moved.current && document.activeElement === document.body) {
+    const left = document.activeElement?.matches('body, .pn-toast button')
+    if (moved.current && left) {
       const row = box.current!.querySelector(`[data-person='${CSS.escape(moved.current)}']`)
       row?.querySelector('select')?.focus({ preventScroll: true })
     }
@@ -47,11 +49,17 @@ export function PeopleList({ people }: { people: PersonLine[] }) {
       moved.current = person.id
       toast({
         text: `${person.name} agora é ${labelOf(after)}.`,
-        undo: () =>
-          undo.send(
+        undo: () => {
+          moved.current = person.id
+          // The message that had the button is the one place she is looking at.
+          send(
             () => updateRole(person.id, before),
-            () => {},
-          ),
+            (answer) => {
+              if ('error' in answer) toast({ text: answer.error })
+            },
+            () => toast({ text: OFFLINE }),
+          )
+        },
       })
     },
     onDeactivate: setAsked,
@@ -60,7 +68,6 @@ export function PeopleList({ people }: { people: PersonLine[] }) {
   const buyers = people.filter((person) => person.role === 'buyer')
   return (
     <div ref={box}>
-      <SendProblem problem={undo.problem} />
       {team.length > 0 ? (
         <section>
           <h2 className="pn-h2">Equipe da loja</h2>

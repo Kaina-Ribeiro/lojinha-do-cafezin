@@ -380,7 +380,7 @@ panel: the owner has more sections and more buttons.
 - **Shared pieces** (`src/lib/ui/panel/`): `useToast()` says what was done, with "Desfazer" when there is one,
   and `useToastPlace()` tells it what it must not cover;
   `PanelDialog` is a question in a modal, drawn in `.pn` so that no box around it styles it, with the first focus on
-  `data-first`; `useSend()` runs an action once (or several together, with `together`), and `SendProblem` says when it did not get there; `KeepFresh` asks for
+  `data-first`; `useSend()` runs an action once (or several together, with `together`), and `SendProblem` says when it did not get there, beside the button. Where there is no room beside it, `lost` says it in the message (`OFFLINE`); `KeepFresh` asks for
   the page again every minute and when the person comes back to the tab; `PhoneKeyboard` puts `is-typing` on `<html>`,
   with the size of what is left of the screen, while the keyboard of the phone is open.
 - **Styles:** `panel.css` (base), `panel-fields.css` (forms), `panel-save.css` (the paper of a form and
@@ -469,7 +469,8 @@ For the owner only. The screens are in "The store's screens".
   buttons go through `formatText()` (`domain/write.ts`) and `insertText`, so Ctrl+Z takes them back. A link of the
   preview opens in another tab.
 - **"Mais vendidos"** (`catalog/components/panel/RankingEditor.tsx`): the list changes at once and is saved whole, one
-  save after the other, always the newest list. Without a connection it goes back to what is stored.
+  save after the other, always the newest list. Without a connection it goes back to what is stored,
+  and the message says so in place of "saiu da lista".
 - **"Pessoas"** (`auth/components/panel/PeopleList.tsx`): the team as badges, the buyers in a list that grows 50 at a
   time (`paginas`). A role changes at once, with "Desfazer", and the focus follows the person to the other list. An
   account is deactivated only after a question that opens on "Cancelar".

@@ -6,7 +6,7 @@ import { StoreSaveBar } from '@/lib/ui/panel/StoreSaveBar'
 import { useToast } from '@/lib/ui/panel/Toast'
 import { useSend } from '@/lib/ui/panel/use-send'
 import { legalPages, NOT_PUBLISHED, savedDay, type LegalPageName } from '../../domain/legal-pages'
-import { parseLegalText } from '../../domain/legal-text'
+import { isEmptyLegalText, parseLegalText } from '../../domain/legal-text'
 import { readLegalText } from '../../domain/publish'
 import { formatText, type TextFormat } from '../../domain/write'
 import { submitText } from '../../server/panel-actions'
@@ -145,7 +145,7 @@ export function TextsEditor({ opened }: { opened: Record<LegalPageName, Publishe
           <div className="pn-write-hd">
             <h2>Como fica na página</h2>
           </div>
-          <Preview markdown={draft} />
+          <Preview markdown={draft} published={version !== null} />
         </div>
       </div>
       <StoreSaveBar
@@ -176,7 +176,7 @@ export function TextsEditor({ opened }: { opened: Record<LegalPageName, Publishe
 }
 
 /** The page as the buyer reads it. */
-function Preview({ markdown }: { markdown: string }) {
+function Preview({ markdown, published }: { markdown: string; published: boolean }) {
   const shown = useDeferredValue(markdown)
   const text = useMemo(() => parseLegalText(shown), [shown])
   /** A link of the text opens apart: here it would take the page, and what was typed, away. */
@@ -191,7 +191,8 @@ function Preview({ markdown }: { markdown: string }) {
       {text.notices.map((blocks, index) => (
         <Notice key={index} blocks={blocks} className="lg-note" />
       ))}
-      <LegalText text={text} anchors={false} />
+      {/* An empty page says that there is no text yet, and here there is one on the site. */}
+      {published && isEmptyLegalText(text) ? null : <LegalText text={text} anchors={false} />}
     </div>
   )
 }
