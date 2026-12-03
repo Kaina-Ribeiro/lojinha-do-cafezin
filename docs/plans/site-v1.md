@@ -48,7 +48,7 @@
 | 4 | 4.4 Aviso no Discord da Neru quando o pedido fica pago | ⏳ |
 | 5 | 5.1 Avaliações: avaliar no pedido, estrelas na página do item | ⏳ |
 | 5 | 5.2 Textos editáveis: termos, reembolso, privacidade, rodapé, prazos | ⏳ parte pública feita (as três páginas e os links); falta o editor com pré-visualização, que vai com a 4.3 |
-| 6 | 6.1 Deploy no itodev (Cubeship): app, banco, armazenamento, segredos, health | 🟡 parcial: código dentro e tudo criado no Cubeship; falta o Cubeship ter acesso ao repositório (token do Gabriel) e o primeiro deploy |
+| 6 | 6.1 Deploy no itodev (Cubeship): app, banco, armazenamento, segredos, health | 🟡 parcial: código dentro e tudo criado no Cubeship; falta o Cubeship ter acesso ao repositório (passo a passo do Gabriel em `docs/ITODEV.md`) e o primeiro deploy |
 | 6 | 6.2 E2E de ponta a ponta por papel no itodev e HANDOFF.md | ⏳ |
 | 6 | 6.3 Teste de carga: 500 pessoas ao mesmo tempo no itodev | ⏳ |
 
@@ -394,7 +394,7 @@ Os nomes que as outras fases usam são estes (em inglês, decisão 28); não mud
   - o seed roda quando o servidor sobe (`SEED_ON_BOOT=1`), cria o bucket e é recusado em produção. Rodar o seed de novo = fazer o deploy de novo;
   - ⚠️ cada restart re-semeia: estoque, preços e configurações do itodev voltam aos do seed. A 6.2 precisa contar com isso (ou desligar `SEED_ON_BOOT`).
 - **Falta na 6.1:**
-  - o Cubeship ter acesso ao repositório privado (o token de leitura, com o Gabriel), `BETTER_AUTH_SECRET` e `DEMO_PASSWORD` no app `web`, o primeiro deploy e os prints de `.screenshots/6.1/`;
+  - o passo a passo do Gabriel em `docs/ITODEV.md` (acesso de leitura do Cubeship ao repositório privado, `BETTER_AUTH_SECRET` e `DEMO_PASSWORD` no app `web`), o primeiro deploy e os prints de `.screenshots/6.1/`;
   - conferir no itodev que a rotina interna de expiração (3.3) roda, e o smoke de checkout;
   - o deploy pelo release-kit, com o sim do Gabriel (chave de API do Cubeship, variáveis e segredo do repositório):
     1. `install.sh --deploy` do release-kit neste repositório;
