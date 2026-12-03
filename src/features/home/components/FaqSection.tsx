@@ -53,7 +53,9 @@ export function FaqSection({
       <div className="rs-faq">
         <div className="hm-faq-h">
           <h2 className="hm-h2">Perguntas frequentes</h2>
-          <p className="hm-sub">Não achou sua dúvida? Fale com a gente.</p>
+          {whatsappUrl || discordUrl ? (
+            <p className="hm-sub">Não achou sua dúvida? Fale com a gente.</p>
+          ) : null}
           {whatsappUrl || discordUrl ? (
             <span className="hm-faq-links">
               {whatsappUrl ? (

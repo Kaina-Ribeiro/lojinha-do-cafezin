@@ -18,17 +18,17 @@ function filled(value: string | null): string | null {
 
 /**
  * The second legal line of the footer, as in the artboards ("[Razão social] · CNPJ [...] ·
- * [Cidade/UF] · [e-mail de contato]"), built from the filled values only. Null when none is filled.
+ * [Cidade/UF] · [e-mail de contato]"), in parts: only the filled values, and none when none is filled.
+ * The page draws the "·" between two parts of the same row, so a row never ends with one.
  */
-export function legalLine(values: LegalValues): string | null {
+export function legalParts(values: LegalValues): string[] {
   const taxId = filled(values.legalTaxId)
-  const parts = [
+  return [
     filled(values.legalName),
     taxId ? `CNPJ ${taxId}` : null,
     filled(values.legalCity),
     filled(values.legalEmail),
   ].filter((part): part is string => part !== null)
-  return parts.length > 0 ? parts.join(' · ') : null
 }
 
 /**

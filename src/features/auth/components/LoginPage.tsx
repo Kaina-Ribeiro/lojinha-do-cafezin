@@ -5,6 +5,7 @@ import type { ReactNode } from 'react'
 import { MailIcon } from '@/lib/ui/icons'
 import { LineIcon } from '@/lib/ui/LineIcon'
 import { PurchaseSteps } from '@/lib/ui/PurchaseSteps'
+import { SkyShot } from '@/lib/ui/SkyShot'
 import { SkyStars } from '@/lib/ui/SkyStars'
 import type { LoginError } from '../domain/return-path'
 import type { Provider } from '../server/provider-login'
@@ -49,7 +50,9 @@ export function LoginPage({
                 <h2 className="en-kick">Você está comprando</h2>
                 <div className="en-glass">{purchase}</div>
               </>
-            ) : null}
+            ) : (
+              <SkyShot className="en-shot" />
+            )}
             <ul className="en-trust">
               <li>
                 <LineIcon name="bolt" size={18} />

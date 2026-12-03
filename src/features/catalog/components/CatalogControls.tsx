@@ -32,6 +32,7 @@ import {
 /** Wait after the last letter before the list follows the search box. */
 const TYPING_PAUSE_MS = 250
 const RESULTS_ID = 'todos'
+const COUNT_ID = 'contagem'
 const SEARCH_ID = 'busca'
 const HOT_SEARCHES = ['Cupons', 'Pérolas', 'Pets', 'Kit Bakufu']
 
@@ -42,14 +43,49 @@ type Go = (
 
 const CatalogContext = createContext<{ filters: CatalogFilters; go: Go } | null>(null)
 
-/** Brings the results into view when they are in the lower half of the window or above it. */
-function scrollToResults() {
+/** Brings the results into view when they are lower than `lowest` of the window or above it: true when it did. */
+function scrollToResults(lowest = 0.5, behavior: ScrollBehavior = 'smooth') {
   const results = document.getElementById(RESULTS_ID)
-  if (!results) return
+  if (!results) return false
   const top = results.getBoundingClientRect().top
-  if (top >= 0 && top <= window.innerHeight * 0.5) return
+  if (top >= 0 && top <= window.innerHeight * lowest) return false
   const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-  window.scrollBy({ top: top - 24, behavior: reduce ? 'auto' : 'smooth' })
+  window.scrollBy({ top: top - 24, behavior: reduce ? 'instant' : behavior })
+  return true
+}
+
+/** "3 itens à venda" takes the focus, so a screen reader says it. */
+function focusCount() {
+  document.getElementById(COUNT_ID)?.focus({ preventScroll: true })
+}
+
+/** The address the browser's back or forward button opened while no catalog was on the screen. */
+let cameBackTo = ''
+let catalogOnScreen = false
+if (typeof window !== 'undefined')
+  window.addEventListener('popstate', () => {
+    cameBackTo = catalogOnScreen ? '' : window.location.href
+  })
+
+/**
+ * Arriving with a search (from the home, a shared link): on a phone the results are under the fold, and
+ * "Buscar" seemed to do nothing. Who comes back from an item stays where they were.
+ */
+function useResultsOnArrival(hasSearch: boolean) {
+  const searched = useRef(hasSearch)
+  useEffect(() => {
+    catalogOnScreen = true
+    const frame = requestAnimationFrame(() => {
+      const cameBack = cameBackTo === window.location.href
+      cameBackTo = ''
+      if (!searched.current || cameBack || window.scrollY > 0) return
+      if (scrollToResults(0.75, 'instant')) focusCount()
+    })
+    return () => {
+      catalogOnScreen = false
+      cancelAnimationFrame(frame)
+    }
+  }, [])
 }
 
 /**
@@ -84,10 +120,15 @@ export function CatalogProvider({
           else router.push(href, { scroll: false })
         })
       }
-      if (toResults) requestAnimationFrame(scrollToResults)
+      if (toResults)
+        requestAnimationFrame(() => {
+          // After a search the focus goes along, and the keyboard of the phone leaves the results.
+          if (scrollToResults() && change.search !== undefined) focusCount()
+        })
     },
     [router, setCurrent],
   )
+  useResultsOnArrival(Boolean(filters.search))
   const value = useMemo(() => ({ filters: current, go }), [current, go])
   return <CatalogContext.Provider value={value}>{children}</CatalogContext.Provider>
 }

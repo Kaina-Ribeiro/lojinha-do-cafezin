@@ -1,0 +1,104 @@
+// The widths between the phone and the desktop, where a page can break with nobody looking: a narrow
+// phone, the tablets and a small laptop. The site cuts what goes past its side (`overflow: clip`), so
+// "no sideways scroll" does not see it: here the boxes themselves are measured.
+import { expect, test, type Page } from '@playwright/test'
+
+const WIDTHS = [320, 390, 431, 600, 700, 768, 900, 1000, 1024, 1100, 1199, 1280, 1920]
+
+// The demo mode fills the cards (rating, sales), their widest state.
+test.use({ baseURL: 'http://127.0.0.1:3101', contextOptions: { reducedMotion: 'reduce' } })
+test.skip(({ viewport }) => (viewport?.width ?? 0) < 1000, 'it sets its own widths: once is enough')
+
+async function atEachWidth(page: Page, path: string, check: (width: number) => Promise<void>) {
+  await page.goto(path)
+  for (const width of WIDTHS) {
+    await page.setViewportSize({ width, height: 900 })
+    await check(width)
+  }
+}
+
+for (const path of ['/', '/itens'])
+  test(`the header of ${path} fits every width`, async ({ page }) => {
+    await atEachWidth(page, path, async (width) => {
+      const cut = await page
+        .locator('header')
+        .first()
+        .locator('a:visible, button:visible')
+        .evaluateAll((controls) =>
+          controls
+            .map((control) => ({ text: control.textContent, box: control.getBoundingClientRect() }))
+            .filter(({ box }) => box.left < 0 || box.right > innerWidth)
+            .map(({ text }) => text),
+        )
+      expect(cut, `${width} px`).toEqual([])
+    })
+  })
+
+test("what a card says stays inside it, and its badges don't meet", async ({ page }) => {
+  await atEachWidth(page, '/itens', async (width) => {
+    const broken = await page.locator('.ct-grid .vr').evaluateAll((cards) =>
+      cards.flatMap((card) => {
+        const side = card.getBoundingClientRect()
+        const out = [...card.querySelectorAll('.vr-body *')]
+          .map((part) => part.getBoundingClientRect())
+          .some((box) => box.width > 0 && (box.left < side.left || box.right > side.right))
+        const [quality, tag] = ['.vr-q', '.vr-tag'].map((badge) =>
+          card.querySelector(badge)?.getBoundingClientRect(),
+        )
+        const met =
+          quality &&
+          tag &&
+          quality.right > tag.left &&
+          quality.bottom > tag.top &&
+          tag.bottom > quality.top
+        return out || met ? [card.textContent.slice(0, 40)] : []
+      }),
+    )
+    expect(broken, `${width} px`).toEqual([])
+  })
+})
+
+test('the whole chip under the home search answers the click', async ({ page }) => {
+  await atEachWidth(page, '/', async (width) => {
+    const covered = await page.locator('.hm-chips .chip').evaluateAll((chips) =>
+      chips
+        .filter((chip) => {
+          const box = chip.getBoundingClientRect()
+          const at = document.elementFromPoint(box.left + box.width / 2, box.bottom - 3)
+          return !chip.contains(at)
+        })
+        .map((chip) => chip.textContent),
+    )
+    expect(covered, `${width} px`).toEqual([])
+  })
+})
+
+test('no star of the home lies behind a word', async ({ page }) => {
+  await atEachWidth(page, '/', async (width) => {
+    const touched = await page.evaluate(() => {
+      const words: DOMRect[] = []
+      for (const part of document.querySelectorAll('header, .rs-ht')) {
+        const texts = document.createTreeWalker(part, NodeFilter.SHOW_TEXT)
+        while (texts.nextNode()) {
+          const range = document.createRange()
+          range.selectNodeContents(texts.currentNode)
+          words.push(...[...range.getClientRects()].filter((box) => box.width > 2))
+        }
+      }
+      return [...document.querySelectorAll('.hm-stars span')]
+        .map((star) => star.getBoundingClientRect())
+        .filter((star) => star.width > 0)
+        .filter((star) =>
+          words.some(
+            (word) =>
+              star.right > word.left &&
+              star.left < word.right &&
+              star.bottom > word.top + 2 &&
+              star.top < word.bottom - 2,
+          ),
+        )
+        .map((star) => `${Math.round(star.left)}, ${Math.round(star.top)}`)
+    })
+    expect(touched, `${width} px`).toEqual([])
+  })
+})

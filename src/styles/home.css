@@ -14,6 +14,7 @@
   margin: 0;
   font-weight: 800;
   font-size: 36px;
+  line-height: 1.2;
   letter-spacing: -0.035em;
   color: var(--ink);
 }
@@ -125,6 +126,14 @@
   position: absolute;
   inset: 0;
 }
+/* The same frame as the text and the arc, so no star ever slides behind a word. */
+.hm-stars-d {
+  inset: 0 auto auto 50%;
+  width: 1440px;
+  height: 720px;
+  transform: translateX(-50%);
+  transform-origin: 50% 0;
+}
 .hm-stars span {
   position: absolute;
   border-radius: 999px;
@@ -162,7 +171,6 @@
   top: 0;
   width: 16px;
   height: 16px;
-  margin: -8px 0 0 -8px;
   border-radius: 999px;
   background: radial-gradient(circle, #fff4e0 0%, var(--peach) 45%, var(--orange) 70%);
   box-shadow: 0 0 18px 6px rgba(255, 160, 90, 0.7);
@@ -192,7 +200,8 @@
 .rs-ht {
   position: absolute;
   left: 140px;
-  top: 150px;
+  /* the artboard's 150 px put the chips' feet under the hill */
+  top: 136px;
   width: 540px;
   display: flex;
   flex-direction: column;
@@ -229,6 +238,7 @@
   font-size: 19px;
   color: var(--night-text-2);
   max-width: 500px;
+  text-wrap: balance;
 }
 .hm-find {
   display: flex;
@@ -256,8 +266,12 @@
   color: #5b449c;
   display: inline-flex;
 }
+.hm-chat-total {
+  white-space: nowrap;
+}
 .hm-search input {
   flex: 1;
+  text-overflow: ellipsis;
   min-width: 0;
   border: 0;
   outline: none;
@@ -265,6 +279,13 @@
   color: #1e1b3a;
   font: inherit;
   font-size: 17px;
+}
+.hm-search input::-webkit-search-cancel-button {
+  margin-right: 10px;
+}
+/* The pill is white in both themes. */
+.hm-search input::placeholder {
+  color: #605c7d;
 }
 .hm-search-go {
   height: 46px;
@@ -282,11 +303,29 @@
   gap: 10px;
   flex-wrap: wrap;
 }
+/* the night comes down behind the chips, under the search box: on the sunset their words were hard to
+   read */
+.hm-find {
+  isolation: isolate;
+}
+.hm-chips {
+  position: relative;
+}
+.hm-chips::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: -34px -90px -30px -120px;
+  background: radial-gradient(closest-side, rgba(28, 22, 78, 0.62) 30%, rgba(28, 22, 78, 0) 100%);
+  pointer-events: none;
+}
 .hm-chips > span {
   font-size: 14px;
-  color: var(--night-text-2);
+  color: #e6e2f7;
 }
 .hm-chips .chip {
+  background: rgba(19, 19, 74, 0.58);
+  border-color: rgba(255, 255, 255, 0.3);
   color: var(--white);
   font-size: 14px;
   font-weight: 600;
@@ -297,17 +336,18 @@
   position: relative;
   width: 343px;
   height: 84px;
-  margin: -6px auto -26px;
+  margin: 0 auto -14px;
   max-width: 100%;
 }
 .hm-traj svg {
   position: absolute;
   inset: 0;
+  /* the top of the arc is above the box */
+  overflow: visible;
 }
 .hm-traj .hm-ball {
   width: 14px;
   height: 14px;
-  margin: -7px 0 0 -7px;
   box-shadow: 0 0 16px 5px rgba(255, 160, 90, 0.7);
 }
 .hm-traj .hm-land {
@@ -404,6 +444,7 @@
   align-self: flex-start;
   max-width: 86%;
   padding: 10px 14px;
+  text-wrap: balance;
   border-radius: 4px 16px 16px 16px;
   background: #f1eef9;
 }
@@ -412,6 +453,11 @@
   border-radius: 16px 4px 16px 16px;
   background: #ffe6d4;
   color: #3a1c08;
+}
+/* It passes over the feet of the chips: they stay clickable through it. */
+.rs-wave,
+.hm-wave {
+  pointer-events: none;
 }
 .rs-wave {
   position: absolute;
@@ -492,6 +538,7 @@
 .hm-trust-t span {
   font-size: 14px;
   color: var(--ink-3);
+  text-wrap: balance;
 }
 
 /* --- ranking (#mais) --- */
@@ -532,6 +579,7 @@
   border: 1px solid var(--line);
   font-size: 15px;
   color: var(--ink-2);
+  text-wrap: balance;
 }
 .hm-note svg {
   flex: 0 0 auto;
@@ -612,6 +660,7 @@
   font-weight: 800;
   letter-spacing: -0.02em;
   line-height: 1.2;
+  text-wrap: balance;
 }
 .hm-top-meta {
   display: flex;
@@ -712,11 +761,18 @@
   font-size: 14px;
   color: var(--ink-3);
 }
+.hm-rfoot {
+  gap: 20px;
+}
 .hm-rfoot > span {
   margin-right: auto;
+  text-wrap: balance;
 }
 .hm-rfoot .lnk {
+  padding: 10px 0;
+  margin: -10px 0;
   color: var(--violet-deep);
+  white-space: nowrap;
 }
 
 /* --- kit window with the categories (#cats) --- */
@@ -843,6 +899,7 @@
   color: var(--parch-ink);
 }
 .hm-cat-h span {
+  text-wrap: balance;
   font-size: 15px;
   color: var(--parch-ink-2);
 }
@@ -890,6 +947,7 @@
   color: var(--ink);
 }
 .hm-chatcard-t {
+  text-wrap: balance;
   display: flex;
   flex-direction: column;
   gap: 12px;
@@ -962,6 +1020,7 @@
   justify-content: center;
 }
 .hm-steps-done strong {
+  text-wrap: balance;
   font-size: 16px;
 }
 .hm-step-time {
@@ -1045,6 +1104,10 @@
   font-size: 13px;
   color: var(--night-text-2);
 }
+/* where "Como funciona" of the menu lands */
+#como {
+  scroll-margin-top: 24px;
+}
 .hm-how {
   grid-column: span 12;
   border-radius: 28px;
@@ -1077,7 +1140,8 @@
 .hm-steps-line {
   position: absolute;
   left: 18px;
-  right: 60px;
+  /* ends in the middle of step 4, the last of four columns with 20px between them */
+  right: calc((100% - 60px) / 4 - 18px);
   top: 17px;
   border-top: 2px dashed var(--line-strong);
 }
@@ -1092,7 +1156,8 @@
   width: 36px;
   height: 36px;
   border-radius: 999px;
-  background: var(--violet-tint);
+  /* the tint is see-through in the dark: the dashed line crossed the number */
+  background: linear-gradient(var(--violet-tint), var(--violet-tint)) var(--surface-card);
   border: 3px solid var(--surface-card);
   box-shadow: 0 0 0 1px var(--line-strong);
   color: var(--violet-deep);
@@ -1108,6 +1173,7 @@
 .hm-step > span:last-child {
   font-size: 14px;
   color: var(--ink-2);
+  text-wrap: pretty;
 }
 
 /* --- FAQ (#perguntas) --- */
@@ -1195,7 +1261,8 @@
 
 /* --- Main.dc.html below 1200 px: sizes only, no colour --- */
 @media (min-width: 431px) and (max-width: 1199px) {
-  .rs-hf {
+  .rs-hf,
+  .hm-stars-d {
     transform: translateX(-50%) scale(0.9);
     transform-origin: 50% 0;
   }
@@ -1214,11 +1281,11 @@
     padding: 0 20px;
     font-size: 16px;
   }
+  /* the whole name, in as many lines as it needs */
   .trow .ell {
     white-space: normal;
-    display: -webkit-box;
-    -webkit-line-clamp: 2;
-    -webkit-box-orient: vertical;
+    overflow: visible;
+    text-wrap: balance;
     line-height: 1.25;
   }
   .rs-ks {
@@ -1236,7 +1303,8 @@
   }
 }
 @media (min-width: 431px) and (max-width: 1099px) {
-  .rs-hf {
+  .rs-hf,
+  .hm-stars-d {
     transform: translateX(-50%) scale(0.82);
   }
   .rs-hero {
@@ -1245,10 +1313,22 @@
   .rs-wave {
     height: 123px;
   }
+  /* on the same left edge as the sections, whatever the scale above */
+  .rs-ht {
+    left: calc(720px + (20px - 50vw) / 0.82);
+  }
 }
 @media (min-width: 431px) and (max-width: 999px) {
   .rs-hero {
     height: auto;
+  }
+  /* the text flows with the width here: the phone's stars, which stay by the edge, under the header */
+  .hm-stars-d {
+    display: none;
+  }
+  .hm-stars-p {
+    display: block;
+    top: 72px;
   }
   .rs-hf {
     position: relative;
@@ -1277,7 +1357,6 @@
     left: auto;
     top: auto;
     width: auto;
-    max-width: 430px;
   }
   .rs-wave {
     height: 150px;
@@ -1338,6 +1417,78 @@
     gap: 24px;
   }
 }
+/* The table beside the first place: narrower numbers leave the names two lines at most. */
+@media (min-width: 1000px) and (max-width: 1199px) {
+  .hm-note {
+    flex: 0 0 340px;
+  }
+  .rs-rk {
+    grid-template-columns: 340px minmax(0, 1fr);
+    gap: 20px;
+  }
+  .hm-sales .hm-thead,
+  .hm-sales .hm-row {
+    grid-template-columns: 48px 56px minmax(0, 1fr) 72px 96px 24px;
+    gap: 12px;
+    padding-left: 14px;
+    padding-right: 10px;
+  }
+  .hm-row > .row-go {
+    width: 24px;
+  }
+}
+/* A tablet has room for the text and the order side by side, and for the nine categories in one row. */
+@media (min-width: 768px) and (max-width: 999px) {
+  .rs-hf {
+    max-width: none;
+    flex-direction: row;
+    align-items: center;
+    gap: 32px;
+    padding: 116px 20px 176px;
+  }
+  .rs-ht {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+  .rs-ht h1 {
+    font-size: 44px;
+  }
+  .rs-hf > .hm-order {
+    flex: 0 0 332px;
+  }
+  .hm-chat-total {
+    font-size: 15px;
+  }
+  .hm-chat-what span {
+    font-size: 13px;
+  }
+  .hm-search {
+    gap: 10px;
+    padding-left: 18px;
+  }
+  .hm-search-go {
+    padding: 0 18px;
+  }
+  .hm-top-art {
+    /* room for the badges, which covered the picture's corner */
+    padding: 62px 0 18px;
+  }
+  .rs-cats {
+    grid-template-columns: repeat(9, minmax(0, 1fr));
+    gap: 4px;
+  }
+  .rs-cats .catb .islot {
+    width: 58px;
+    height: 58px;
+    border-radius: 14px;
+  }
+  .rs-cats .catb .islot .in {
+    border-radius: 11px;
+  }
+  .rs-cats .catb strong {
+    font-size: 13px;
+  }
+}
 @media (min-width: 431px) and (max-width: 767px) {
   .rs-hf {
     padding: 116px 20px 168px;
@@ -1364,12 +1515,19 @@
   .hm-row > .row-go {
     display: none;
   }
+  .hm-h2 {
+    font-size: 34px;
+  }
   .rs-ks {
     margin: 48px 0 0 calc(50% - 290px);
     transform-origin: 50% 0;
   }
   .rs-kt {
-    padding: 24px 20px 104px;
+    padding: 24px 32px 104px;
+  }
+  .hm-top-art {
+    /* as on the tablet: the badges above the picture */
+    padding: 62px 0 18px;
   }
   .rs-kt h3 {
     font-size: 32px;
@@ -1391,17 +1549,36 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
     row-gap: 24px;
   }
+  /* two rows: each has its own line, from the first step to the second */
+  .hm-steps-line {
+    display: none;
+  }
+  .hm-step:nth-child(even)::after {
+    content: '';
+    position: absolute;
+    left: 37px;
+    right: -19px;
+    top: 17px;
+    border-top: 2px dashed var(--line-strong);
+  }
 }
 @media (min-width: 431px) and (max-width: 651px) {
   .rs-ks {
     transform: scale(0.84);
     margin-bottom: -58px;
   }
+  /* bigger than drawn, because the scene is scaled down */
+  .hm-page .k-label {
+    font-size: 17px;
+  }
 }
 @media (min-width: 431px) and (max-width: 566px) {
   .rs-ks {
     transform: scale(0.72);
     margin-bottom: -101px;
+  }
+  .hm-page .k-label {
+    font-size: 19px;
   }
   .rs-ks .k-done {
     height: 50px;
@@ -1420,8 +1597,16 @@
 }
 @media (min-width: 431px) and (max-width: 494px) {
   .rs-ks {
-    transform: scale(0.62);
-    margin-bottom: -137px;
+    transform: scale(0.58);
+    margin-bottom: -151px;
+  }
+  .hm-rfoot {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+  }
+  .hm-page .k-label {
+    font-size: 21px;
   }
   .rs-ht h1 {
     font-size: 40px;
@@ -1435,6 +1620,8 @@
   }
   .hm-h2 {
     font-size: 28px;
+    line-height: 1.2;
+    text-wrap: balance;
   }
   .hm-sub {
     font-size: 16px;
@@ -1533,8 +1720,19 @@
   .hm-chips {
     row-gap: 8px;
   }
+  .hm-chips .chip {
+    display: inline-flex;
+    align-items: center;
+    min-height: 40px;
+  }
   .hm-traj {
     display: block;
+  }
+  /* narrower than the drawing: smaller, so the shot leaves from inside the screen */
+  @media (max-width: 374px) {
+    .hm-traj {
+      zoom: 0.82;
+    }
   }
   .rs-hf > .hm-order {
     position: relative;
@@ -1804,6 +2002,8 @@
     top: auto;
     width: auto;
     gap: 14px;
+    /* off the golden line of the frame */
+    padding: 0 6px;
   }
   .rs-kt h3 {
     font-size: 30px;
@@ -1843,18 +2043,22 @@
   .rs-cats {
     display: flex;
     gap: 6px;
-    padding: 2px 18px 6px;
+    /* room for the focus ring, as in the catalog */
+    margin: -8px 0 -4px;
+    padding: 10px 40px 10px 18px;
     overflow-x: auto;
     scroll-snap-type: x mandatory;
     scroll-padding: 0 18px;
     scrollbar-width: none;
-    -webkit-overflow-scrolling: touch;
+    /* as in the catalog: a fade, and a tile cut in the middle */
+    --cats-seen: 3.5;
+    mask-image: linear-gradient(90deg, #000 calc(100% - 34px), transparent);
   }
   .rs-cats::-webkit-scrollbar {
     display: none;
   }
   .rs-cats .catb {
-    flex: 0 0 76px;
+    flex: 0 0 calc((100% + 40px) / var(--cats-seen) - 6px);
     scroll-snap-align: start;
     gap: 8px;
     padding: 4px 0 6px;
@@ -1869,6 +2073,17 @@
   }
   .hm-s-cat .in {
     border-radius: 13px;
+  }
+  @media (max-width: 359px) {
+    .hm-s-cat {
+      width: 62px;
+      height: 62px;
+    }
+  }
+  @media (max-width: 339px) {
+    .rs-cats {
+      --cats-seen: 2.5;
+    }
   }
 
   /* showcase in 2 columns, without the attributes window */
@@ -1962,8 +2177,10 @@
   .hm-page .itip {
     display: none;
   }
-  .hm-page .icard:hover {
-    transform: none;
+  @media (hover: hover) {
+    .hm-page .icard:hover {
+      transform: none;
+    }
   }
   .hm-page .vmorebar {
     margin-top: 20px;

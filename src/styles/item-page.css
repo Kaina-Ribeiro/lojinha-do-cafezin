@@ -370,9 +370,11 @@
     background-color 0.15s ease,
     color 0.15s ease;
 }
-.it-qty button:hover:not(:disabled) {
-  background: var(--violet-tint);
-  color: var(--violet-deep);
+@media (hover: hover) {
+  .it-qty button:hover:not(:disabled) {
+    background: var(--violet-tint);
+    color: var(--violet-deep);
+  }
 }
 .it-qty button:disabled {
   color: var(--ink-3);
@@ -634,9 +636,11 @@
   height: 44px;
   font-size: 15px;
 }
-.it-sgo:hover {
-  border-color: var(--line-hover);
-  background: var(--surface-button-hover);
+@media (hover: hover) {
+  .it-sgo:hover {
+    border-color: var(--line-hover);
+    background: var(--surface-button-hover);
+  }
 }
 .it-trust {
   list-style: none;

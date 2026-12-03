@@ -43,7 +43,7 @@
   padding: 0 18px 0 14px;
   border-radius: 999px;
   background: var(--surface-card);
-  border: 1.5px solid var(--line);
+  border: 1.5px solid var(--line-strong);
   color: var(--ink);
   font-weight: 700;
   text-decoration: none;
@@ -86,6 +86,7 @@
   color: var(--ink-2);
 }
 .btn {
+  text-wrap: balance;
   transition:
     background-color 0.15s ease,
     transform 0.12s ease,
@@ -95,32 +96,49 @@
 .btn:active {
   transform: translateY(1px);
 }
+@media (hover: hover) {
+  .btn-line:hover {
+    border-color: var(--line-hover);
+    background: var(--surface-button-hover);
+  }
+}
+.btn-cta:active {
+  box-shadow: 0 3px 10px rgba(255, 138, 61, 0.35);
+}
 .btn-cta {
   box-shadow: var(--shadow-cta);
 }
-.btn-cta:hover {
-  background: var(--orange-hover) !important;
-  box-shadow: var(--shadow-cta-hover);
+@media (hover: hover) {
+  .btn-cta:hover {
+    background: var(--orange-hover) !important;
+    box-shadow: var(--shadow-cta-hover);
+  }
 }
 .lnk {
   text-decoration: none;
   font-weight: 700;
 }
-.lnk:hover {
-  text-decoration: underline;
+@media (hover: hover) {
+  .lnk:hover {
+    text-decoration: underline;
+  }
 }
 .chip {
   transition:
     background-color 0.15s ease,
     border-color 0.15s ease;
 }
-.chip:hover {
-  background: rgba(255, 255, 255, 0.18) !important;
-  border-color: rgba(255, 255, 255, 0.4) !important;
+@media (hover: hover) {
+  .chip:hover {
+    background: rgba(255, 255, 255, 0.18) !important;
+    border-color: rgba(255, 255, 255, 0.4) !important;
+  }
 }
 .faq-q {
   transition: background-color 0.15s ease;
 }
-.faq-q:hover {
-  background: rgba(255, 255, 255, 0.04);
+@media (hover: hover) {
+  .faq-q:hover {
+    background: rgba(255, 255, 255, 0.04);
+  }
 }

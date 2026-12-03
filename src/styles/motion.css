@@ -156,9 +156,11 @@
     rgba(255, 255, 255, 0) 62%
   );
 }
-.s-spot:hover::before,
-.s-spot:hover::after {
-  opacity: 1;
+@media (hover: hover) {
+  .s-spot:hover::before,
+  .s-spot:hover::after {
+    opacity: 1;
+  }
 }
 .s-bw {
   display: inline-block;

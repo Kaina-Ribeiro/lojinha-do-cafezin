@@ -49,10 +49,10 @@ export function AccountChip({ account, onOpen }: { account: AccountSummary; onOp
         }}
         aria-expanded={open}
         aria-controls={menuId}
-        aria-label={`Sua conta: ${account.name}`}
       >
         <Avatar initial={account.initial} />
         <span className="fl-acc-n">{account.name}</span>
+        <span className="sr-only">, sua conta</span>
       </button>
       <div id={menuId} className="fl-acc-drop" hidden={!open}>
         <LogOutButton />

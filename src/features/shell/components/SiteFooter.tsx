@@ -6,7 +6,7 @@
 // focusable, no destination yet.
 import Link from 'next/link'
 import { legalPages } from '@/features/legal/domain/legal-pages'
-import { copyrightYear, legalLine, safeExternalUrl, type LegalValues } from '../domain/footer'
+import { copyrightYear, legalParts, safeExternalUrl, type LegalValues } from '../domain/footer'
 import { BrandMark } from './icons'
 
 /** The settings values the footer reads. */
@@ -17,7 +17,7 @@ export type FooterSettings = LegalValues & {
 
 /** The footer of every page; `settings` is null on a database without the settings row. */
 export function SiteFooter({ settings }: { settings: FooterSettings | null }) {
-  const legal = settings ? legalLine(settings) : null
+  const legal = settings ? legalParts(settings) : []
   const whatsappUrl = safeExternalUrl(settings?.whatsappUrl)
   const discordUrl = safeExternalUrl(settings?.discordUrl)
 
@@ -76,7 +76,15 @@ export function SiteFooter({ settings }: { settings: FooterSettings | null }) {
           <span>
             © {copyrightYear(new Date())} Lojinha do Cafezin. Todos os direitos reservados.
           </span>
-          {legal ? <span>{legal}</span> : null}
+          {legal.length > 0 ? (
+            <span className="it-ft-parts">
+              <span>
+                {legal.map((part) => (
+                  <span key={part}>{part}</span>
+                ))}
+              </span>
+            </span>
+          ) : null}
         </div>
         <div className="it-ft-links">
           {Object.values(legalPages).map(({ path, title }) => (

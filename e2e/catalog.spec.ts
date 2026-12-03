@@ -121,6 +121,20 @@ test('the search follows the typing and keeps one step in the history', async ({
   await expect(count(page)).toHaveText('24 itens à venda')
 })
 
+test('coming back from an item keeps the place in the results of a search', async ({ page }) => {
+  await page.goto('/itens?q=bakufu')
+  await expect(count(page)).toBeInViewport()
+  const card = cards(page).last()
+  await card.scrollIntoViewIfNeeded()
+  await page.evaluate(() => window.scrollBy(0, 100))
+  const before = await page.evaluate(() => window.scrollY)
+  await card.click()
+  await expect(page).toHaveURL(/\/item\//)
+  await page.goBack()
+  await expect(count(page)).toHaveText(/à venda/)
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeCloseTo(before, -1)
+})
+
 test('an empty list says so and leads back to everything', async ({ page }) => {
   await page.goto('/itens?categoria=kits&qualidade=comum')
   await expect(page.getByText('Nenhum item desse tipo à venda agora.')).toBeVisible()

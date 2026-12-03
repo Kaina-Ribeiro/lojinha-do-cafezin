@@ -43,9 +43,11 @@
     background-color 0.15s ease,
     color 0.15s ease;
 }
-.lg-tabs a:hover {
-  background: var(--surface-hover);
-  color: var(--ink);
+@media (hover: hover) {
+  .lg-tabs a:hover {
+    background: var(--surface-hover);
+    color: var(--ink);
+  }
 }
 .lg-tabs a[aria-current='page'] {
   background: var(--violet);
@@ -61,6 +63,14 @@
 .lg-doc a:focus-visible {
   outline: 3px solid var(--focus);
   outline-offset: 2px;
+}
+/* inside: the card that opens cuts what is out of it */
+.lg-tocm summary:focus-visible {
+  outline-offset: -3px;
+  border-radius: 999px;
+}
+.lg-tocm[open] summary:focus-visible {
+  border-radius: 20px 20px 0 0;
 }
 .lg-note {
   max-width: 760px;
@@ -80,12 +90,11 @@
   padding: 20px 12px 14px;
 }
 .lg-toc h2 {
-  margin: 0 10px 10px;
-  font-size: 13px;
+  margin: 0 12px 10px;
+  font-size: 16px;
   font-weight: 800;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--ink-3);
+  letter-spacing: -0.01em;
+  color: var(--ink);
 }
 .lg-toc ol,
 .lg-tocm ol {
@@ -116,15 +125,17 @@
 }
 .lg-toc a span,
 .lg-tocm a span {
-  flex: 0 0 18px;
+  flex: 0 0 20px;
   font-weight: 800;
   font-variant-numeric: tabular-nums;
   color: var(--ink-3);
 }
-.lg-toc a:hover,
-.lg-tocm a:hover {
-  background: var(--surface-hover);
-  color: var(--ink);
+@media (hover: hover) {
+  .lg-toc a:hover,
+  .lg-tocm a:hover {
+    background: var(--surface-hover);
+    color: var(--ink);
+  }
 }
 .lg-toc a[aria-current='true'] {
   background: var(--violet-tint);
@@ -181,6 +192,17 @@
 .lg-doc {
   padding: 8px 48px 36px;
   min-width: 0;
+}
+/* the dusk line of the order summaries */
+.lg-doc::before {
+  content: '';
+  position: absolute;
+  left: 48px;
+  right: 48px;
+  top: 0;
+  height: 3px;
+  border-radius: 0 0 3px 3px;
+  background: linear-gradient(90deg, var(--sky-4), var(--sky-6), var(--sky-7));
 }
 .lg-sec {
   /* the text starts under the title, not under its number */
@@ -242,9 +264,11 @@
   color: var(--violet);
   font-weight: 700;
 }
-.lg-doc a:hover,
-.lg-note a:hover {
-  color: var(--violet-deep);
+@media (hover: hover) {
+  .lg-doc a:hover,
+  .lg-note a:hover {
+    color: var(--violet-deep);
+  }
 }
 /* What the final texts may have and no artboard draws [proposal]: lists, smaller headings, notes and
    lines inside a section, text before the first heading, a text without headings, a very long word and
