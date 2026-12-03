@@ -51,9 +51,14 @@ describe('logInWithPassword in demo mode', () => {
     expect(await redirectOf(logInWithPassword(form(typed)))).toBe('/itens?q=a')
   })
 
+  it('without a page to go back to, lands where the login page sends each role', async () => {
+    const fromHome = { email: credentials.email, senha: password }
+    expect(await redirectOf(logInWithPassword(form(fromHome)))).toBe('/entrar')
+  })
+
   it('never leaves the site', async () => {
     const evil = { ...credentials, voltar: '//evil.example' }
-    expect(await redirectOf(logInWithPassword(form(evil)))).toBe('/')
+    expect(await redirectOf(logInWithPassword(form(evil)))).toBe('/entrar')
   })
 
   it.each([

@@ -117,9 +117,23 @@ export async function editReview(
   return row ? toOwnReview(row, order.author) : 'missing'
 }
 
+/** The review of any order, for the owner; null when nobody reviewed it. */
+export async function getOrderReview(
+  user: User | null,
+  number: number,
+): Promise<(ReviewText & { visible: boolean }) | null> {
+  if (!isOwner(user)) throw new AccessError(user ? 403 : 401)
+  const [row] = await db
+    .select({ stars: reviews.stars, comment: reviews.comment, visible: reviews.visible })
+    .from(reviews)
+    .innerJoin(orders, eq(orders.id, reviews.orderId))
+    .where(eq(orders.number, number))
+  return row ?? null
+}
+
 /**
  * Hides the review of this order from the item's page and from the average, or shows it again. Only the
- * owner. Returns false when the order has no review. The button comes with the panel (task 4.3).
+ * owner. Returns false when the order has no review. The button is of the panel (./panel-actions.ts).
  */
 export async function setReviewVisible(
   user: User | null,

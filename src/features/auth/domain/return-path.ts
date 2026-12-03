@@ -2,6 +2,8 @@
 // address, so anyone can write it in a link; a careless redirect would send the person to another
 // site right after they trusted this one (an "open redirect").
 
+import type { Role } from './account'
+
 /** Longest return path accepted; the catalog's longest real address is far below it. */
 const maxLength = 2000
 
@@ -41,6 +43,14 @@ export function safeReturnPath(value: unknown): string {
   }
   const [path = ''] = value.split(/[?#]/, 1)
   return isPlainPath(path) ? value : '/'
+}
+
+/**
+ * Where a person who just logged in goes: back to the page they came from. From the home, or from nowhere,
+ * who works in the store goes to the panel.
+ */
+export function landingPath(returnPath: string, role: Role): string {
+  return returnPath === '/' && role !== 'buyer' ? '/painel' : returnPath
 }
 
 /** Why a login did not happen; the login page turns each into a sentence. */

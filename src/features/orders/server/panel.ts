@@ -11,13 +11,13 @@ import {
   inArray,
   isNotNull,
   isNull,
-  lt,
   ne,
   or,
   sql,
   type SQL,
 } from 'drizzle-orm'
 import { alias } from 'drizzle-orm/pg-core'
+import { cache } from 'react'
 import { db } from '@/db/client'
 import { items, kitPieces, messages, orderReads, orders, sellers, users } from '@/db/schema'
 import { AccessError, canSeeBuyerEmail, isOwner, rolesThat } from '@/features/auth/domain/access'
@@ -239,10 +239,11 @@ async function kitPiecesOf(orderIds: number[]): Promise<Map<number, PanelOrder['
   return byOrder
 }
 
-/** How many orders wait for something: the numbers on the tabs and on the menu. */
-export async function getPanelCounts(
-  asking: User | null,
-): Promise<{ toSend: number; sent: number; refundDue: number }> {
+/** How many orders wait for something. */
+export type PanelCounts = { toSend: number; sent: number; refundDue: number }
+
+/** The numbers on the tabs and on the menu, which ask for them once per page. */
+export const getPanelCounts = cache(async (asking: User | null): Promise<PanelCounts> => {
   const user = requireRole(asking, rolesThat.usePanel)
   const [row] = await db
     .select({
@@ -254,15 +255,15 @@ export async function getPanelCounts(
     .innerJoin(sellers, eq(sellers.id, orders.sellerId))
     .where(and(ordersOf(user), or(inArray(orders.status, ['paid', 'shipped']), refundDue)))
   return { ...row!, refundDue: isOwner(user) ? row!.refundDue : 0 }
-}
+})
 
-/** Which list, and for `all` what to look for and from where to go on. */
+/** Which list, and for `all` what to look for and how much of it. */
 export type PanelQuery = {
   view: PanelView
   /** A part of the nick, or the order's number. */
   search?: string
-  /** `next` of the page before. */
-  before?: number
+  /** How many pages, from the newest order on: the page grows, and a link brings back what it showed. */
+  pages?: number
 }
 
 /** The order of each list: sent by the one paid first, which is also the first deadline (`sendBy`). */
@@ -284,26 +285,21 @@ function found(search: string): SQL | undefined {
 }
 
 /**
- * One list of the panel. `all` has every order that was ever paid, in pages: `next` goes in `before` to get
- * the following one, and is null at the end. `refund_due` is the owner's: the seller gets a 403.
+ * One list of the panel. `all` has every order that was ever paid, in pages: `more` says whether there is
+ * another one after these. `refund_due` is the owner's: the seller gets a 403.
  */
 export async function getPanelOrders(
   asking: User | null,
-  { view, search = '', before }: PanelQuery,
-): Promise<{ orders: PanelOrder[]; next: number | null; now: string }> {
+  { view, search = '', pages = 1 }: PanelQuery,
+): Promise<{ orders: PanelOrder[]; more: boolean; now: string }> {
   const user = requireRole(asking, rolesThat.usePanel)
   if (view === 'refund_due' && !isOwner(user)) throw new AccessError(403)
   const { where, order } = lists[view]
   const now = new Date().toISOString()
-  if (view !== 'all') return { orders: await readOrders(user, where, order), next: null, now }
-  const rows = await readOrders(
-    user,
-    and(where, found(search), before === undefined ? undefined : lt(orders.number, before)),
-    order,
-    PANEL_PAGE_SIZE + 1,
-  )
-  const page = rows.slice(0, PANEL_PAGE_SIZE)
-  return { orders: page, next: rows.length > page.length ? page.at(-1)!.number : null, now }
+  if (view !== 'all') return { orders: await readOrders(user, where, order), more: false, now }
+  const size = PANEL_PAGE_SIZE * pages
+  const rows = await readOrders(user, and(where, found(search)), order, size + 1)
+  return { orders: rows.slice(0, size), more: rows.length > size, now }
 }
 
 /**

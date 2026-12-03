@@ -21,10 +21,12 @@ import type { OwnReview } from '../domain/review'
 import { postReview, putReview } from './answers'
 import { reviewLimit } from './limits'
 import { getItemReviews, getRatings, MAX_LISTED } from './queries'
-import { createReview, getReviewBox, setReviewVisible } from './reviews'
+import { showReview } from './panel-actions'
+import { createReview, getOrderReview, getReviewBox, setReviewVisible } from './reviews'
 
 const { current } = vi.hoisted(() => ({ current: { user: null as User | null } }))
 vi.mock('next/headers', () => ({ headers: async () => new Headers() }))
+vi.mock('next/cache', () => ({ refresh: () => {} }))
 vi.mock('@/features/auth/server/session', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/features/auth/server/session')>()),
   getCurrentUser: async () => current.user,
@@ -247,6 +249,24 @@ describe('hiding a review', () => {
 
     expect(await setReviewVisible(people.owner, order.number, true)).toBe(true)
     expect((await getRatings([item.id])).get(item.id)?.count).toBe(2)
+  })
+
+  it('the panel shows it to the owner alone, and its switch is hers', async () => {
+    expect(await getOrderReview(people.owner, order.number)).toBeNull()
+    await post(people.buyer, good)
+    expect(await getOrderReview(people.owner, order.number)).toEqual({ ...good, visible: true })
+    for (const user of [null, people.buyer, people.seller]) {
+      await expect(getOrderReview(user, order.number)).rejects.toThrow(AccessError)
+      current.user = user
+      await expect(showReview(order.number, false)).rejects.toThrow()
+    }
+    current.user = people.owner
+    expect(await showReview(order.number, false)).toBe(true)
+    expect(await getOrderReview(people.owner, order.number)).toEqual({ ...good, visible: false })
+    expect(await showReview(order.number, true)).toBe(true)
+    await expect(showReview(1.5, true)).rejects.toThrow()
+    await expect(showReview(order.number, 'x' as never)).rejects.toThrow()
+    expect((await getOrderReview(people.owner, order.number))?.visible).toBe(true)
   })
 
   it('answers false for an order without a review, and touches no other', async () => {

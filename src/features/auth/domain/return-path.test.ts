@@ -1,6 +1,6 @@
 // Unit tests for `?voltar=`: only a path of this site is accepted, everything else goes home.
 import { describe, expect, it } from 'vitest'
-import { loginErrorOf, loginHref, safeReturnPath } from './return-path'
+import { landingPath, loginErrorOf, loginHref, safeReturnPath } from './return-path'
 
 describe('safeReturnPath', () => {
   it.each([
@@ -65,6 +65,18 @@ describe('loginHref', () => {
   it('adds the error of a login that failed', () => {
     expect(loginHref('/itens', 'limite')).toBe('/entrar?voltar=%2Fitens&erro=limite')
     expect(loginHref('/', 'limite')).toBe('/entrar?erro=limite')
+  })
+})
+
+describe('landingPath', () => {
+  it.each([
+    ['/', 'buyer', '/'],
+    ['/', 'seller', '/painel'],
+    ['/', 'owner', '/painel'],
+    ['/item/perola', 'seller', '/item/perola'],
+    ['/painel/pedido/1187', 'owner', '/painel/pedido/1187'],
+  ] as const)('from %s, the %s goes to %s', (from, role, to) => {
+    expect(landingPath(from, role)).toBe(to)
   })
 })
 

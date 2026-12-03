@@ -112,7 +112,7 @@ describe('linking accounts by e-mail (plan, attention point 5)', () => {
     await logIn('google', googleProfile())
     const response = await logIn('discord', discordProfile({ verified: false }))
 
-    expect(response.headers.get('location')).toBe(`${testSite}/`)
+    expect(response.headers.get('location')).toBe(`${testSite}/entrar`)
     expect(await usersWithProviders()).toEqual([
       { email: 'ana@example.com', role: 'buyer', provider: 'google' },
       { email: 'discord-111@sem-email.invalid', role: 'buyer', provider: 'discord' },

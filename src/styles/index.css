@@ -20,3 +20,6 @@
 @import './legal.css';
 @import './materials.css';
 @import './shell.css';
+@import './panel.css';
+@import './panel-fields.css';
+@import './panel-orders.css';
