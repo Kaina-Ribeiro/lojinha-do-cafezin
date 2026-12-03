@@ -47,7 +47,7 @@
 | 4 | 4.3 Painel da vendedora e da dona (um painel só) | ⏳ |
 | 4 | 4.4 Aviso no Discord da Neru quando o pedido fica pago | ⏳ |
 | 5 | 5.1 Avaliações: avaliar no pedido, estrelas na página do item | ⏳ |
-| 5 | 5.2 Textos editáveis: termos, reembolso, privacidade, rodapé, prazos | ⏳ |
+| 5 | 5.2 Textos editáveis: termos, reembolso, privacidade, rodapé, prazos | ⏳ parte pública feita (as três páginas e os links); falta o editor com pré-visualização, que vai com a 4.3 |
 | 6 | 6.1 Deploy no itodev (Cubeship): app, banco, armazenamento, segredos, health | ⏳ |
 | 6 | 6.2 E2E de ponta a ponta por papel no itodev e HANDOFF.md | ⏳ |
 | 6 | 6.3 Teste de carga: 500 pessoas ao mesmo tempo no itodev | ⏳ |
@@ -352,6 +352,20 @@ Os nomes que as outras fases usam são estes (em inglês, decisão 28); não mud
 - conteúdo em Markdown (um campo de texto no painel, com pré-visualização), guardado em `settings`, com versão e data. Sem o Payload não há editor de texto rico [proposta];
 - o rodapé mostra os dados legais só quando preenchidos, sem colchetes na tela.
 - **Teste:** mudar o texto no painel aparece no site sem novo deploy.
+- **Feito (parte pública):** as três páginas leem o Markdown de `settings`, e o rodapé e o checkout apontam para elas (no checkout, em outra aba, para não perder o que foi digitado). Com o texto mudado no banco, a página muda sem novo build (teste `e2e/legal.spec.ts`). Como o texto vira página: `docs/ARCHITECTURE.md`, "Legal texts".
+- **Falta, junto com a 4.3:**
+  - o editor no painel com a pré-visualização, que deve usar o mesmo `parseLegalText()` e o `LegalText` da página;
+  - ao salvar, gravar a data e subir a versão. Subir `termsVersion` desmarca o aceite de quem está no checkout;
+  - os outros textos da loja (rodapé, prazos, horário).
+- **Propostas a confirmar com o Gabriel:** página sem texto mostra "Este texto ainda não foi publicado."; a data da versão vem do dia em que o texto foi salvo (nos de exemplo, 3 de dezembro de 2026); HTML digitado aparece como texto; Enter quebra a linha; o visual de listas, subtítulos e avisos dentro do texto, que o protótipo não desenha.
+- **Frases provisórias do protótipo que não batem com o dia 0** (mantidas; a Café decide no texto final, decisão 38):
+  - Termos, "Entrega": "Prazo: [a confirmar]", mas o prazo já foi decidido (decisão 48);
+  - Reembolso, "Pix não pago": "Prazo do Pix: [a confirmar]", mas são 15 minutos (decisão 33); e "Você pode gerar um novo Pix" ainda não existe no site (3.4);
+  - Termos e Reembolso, nick errado: "avise no chat antes da entrega", mas a regra é antes do envio (decisão 34). O checkout usa a mesma frase;
+  - Reembolso, "Item que não chegou": o vendedor "entrega ou devolve o valor", mas só a dona cancela e reembolsa;
+  - Privacidade, "Dados que guardamos" e "Senha": "só o nick", mas o login guarda também id, e-mail, nome e avatar do Discord ou Google;
+  - Privacidade, "Contato": "[e-mail de contato]", mas o e-mail já existe (decisão 37); WhatsApp e Discord da loja ainda não têm link;
+  - nenhum texto diz que o pedido vira "entregue" sozinho 3 dias depois do envio (decisão 50), nem fala da regra do DDTank sobre venda por dinheiro (decisão 47).
 
 ## Fase 6 · Demo no itodev
 **Pronto quando:**

@@ -248,6 +248,25 @@ unpaid order past `expiresAt` (by the database's clock) and, in a transaction of
 order that fails is logged and tried again the next minute. The Pix page says the time is over on the
 second, without waiting for the routine.
 
+## Legal texts
+
+`/termos`, `/reembolso` and `/privacidade` show `termsText`, `refundText` and `privacyText` of the
+`settings` row, so a change in the database is on the page at the next visit. The text is Markdown the
+owner types; `parseLegalText()` (`src/features/legal/domain/legal-text.ts`) turns it into the few pieces
+`components/LegalText.tsx` draws, and nothing else reaches the page:
+
+- each `#` or `##` heading is a section: its number, its anchor and its line in "Nesta página" come from
+  it. `###` stays inside the section;
+- a quote (`>`) that opens the text is the notice above it; a line that is only `` `code` `` is the dashed
+  tag ("Texto provisório"). Deleting them from the text takes them off the page;
+- typed HTML shows as the characters typed, never as markup. A link keeps its address only when it is
+  http(s), an e-mail, or a page of this site; otherwise only its words stay;
+- an empty text shows "Este texto ainda não foi publicado.".
+
+`marked` (no dependencies of its own) only reads the Markdown; its HTML output is never used. The date on
+the page is `…UpdatedAt`: who saves a text sets it and raises `…Version`, which for the terms is what an
+order records as accepted. The demo texts are in `src/features/demo/domain/demo-legal-texts.ts`.
+
 ## How to add a feature
 
 1. Create `src/features/<feature>/` with the folders you need: `components/`, `domain/`,

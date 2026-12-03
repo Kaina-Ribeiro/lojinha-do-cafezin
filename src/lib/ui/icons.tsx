@@ -109,7 +109,7 @@ export function InfoIcon() {
   )
 }
 
-/** The small arrow between the breadcrumb's links. */
+/** The small arrow between the breadcrumb's links, and of a box that opens. */
 export function CrumbArrow() {
   return (
     <svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true">
