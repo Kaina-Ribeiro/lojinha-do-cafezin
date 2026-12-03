@@ -448,6 +448,9 @@ an order says which version was accepted, and the words of an older version are 
   from `prototipo/design-system/tokens.json`: light values on `:root`, dark overrides on
   `[data-theme='dark']`. Never edit it by hand; `tests/design-tokens.test.ts` fails when it drifts
   from the JSON. Use the tokens (`var(--ink)`), not hex values, in new CSS.
+- **Focus:** the rings in `base.css` are defaults with no weight (`:where()`), so a component's rule always wins. One ring
+  per control, in the shape of what is seen: a field in a pill has `outline: none` and the pill draws the ring with
+  `:has(input:focus-visible)`. `e2e/focus.spec.ts` counts the rings of every field.
 - **Classes:** the prototype's own class names, split by component in `src/styles/` (`base`,
   `motion`, `buttons`, `item`, `ranking`, `kit`, `showcase`, `home`, `item-page`, `kit-page`,
   `catalog`, `login`, `checkout`, `shell`) and imported once through `src/styles/index.css` by the root layout. A rule can be found in the artboard by its name.
@@ -582,13 +585,13 @@ Server actions and route handlers are public endpoints, whoever the page was mea
 
 ## Tests
 
-| Kind         | Files                        | Runs against                                                                                                                                                                            | Command          |
-| ------------ | ---------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------- |
-| Unit         | `*.test.ts` next to the file | nothing (pure code)                                                                                                                                                                     | `pnpm test:unit` |
-| Integration  | `*.int.test.ts` next to file | real Postgres, a database of this checkout's own (recreated, migrated and dropped by `src/test/integration-setup.ts`)                                                                   | `pnpm test`      |
-| Architecture | `tests/architecture.test.ts` | ESLint API + file system                                                                                                                                                                | `pnpm test:unit` |
-| End to end   | `e2e/*.spec.ts`              | the production build booted on an empty `lojinha_e2e` database, at 375 and 1440 px; `order.spec.ts` and then `checkout.spec.ts` run last and alone, because they write orders and stock | `pnpm e2e`       |
-| Image        | `scripts/docker-smoke.sh`    | the Docker image                                                                                                                                                                        | CI job `docker`  |
+| Kind         | Files                        | Runs against                                                                                                                                                                                                                                                                                                                     | Command          |
+| ------------ | ---------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------- |
+| Unit         | `*.test.ts` next to the file | nothing (pure code)                                                                                                                                                                                                                                                                                                              | `pnpm test:unit` |
+| Integration  | `*.int.test.ts` next to file | real Postgres, a database of this checkout's own (recreated, migrated and dropped by `src/test/integration-setup.ts`)                                                                                                                                                                                                            | `pnpm test`      |
+| Architecture | `tests/architecture.test.ts` | ESLint API + file system                                                                                                                                                                                                                                                                                                         | `pnpm test:unit` |
+| End to end   | `e2e/*.spec.ts`              | the production build booted on an empty `lojinha_e2e` database, at 375 and 1440 px; `order.spec.ts` and then `checkout.spec.ts` run last and alone, because they write orders and stock. A real iPhone (WebKit) and a real Android, with touch, run `focus.spec.ts` and then `phone.spec.ts`, the way from the search to the Pix | `pnpm e2e`       |
+| Image        | `scripts/docker-smoke.sh`    | the Docker image                                                                                                                                                                                                                                                                                                                 | CI job `docker`  |
 
 Integration tests that store images use the local storage container; CI runs the same RustFS image as a
 service. Catalog test rows come from the helpers in `src/test/catalog.ts`; tests outside

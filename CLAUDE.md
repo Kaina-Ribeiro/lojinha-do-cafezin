@@ -23,7 +23,8 @@ Rules for AI coding sessions in this repository. Details: [README.md](README.md)
   `pnpm seed` after changing it.
 - Before every push: `pnpm check` (lint + typecheck + format check + unit and integration tests;
   needs `pnpm db:up`). End to end: `pnpm e2e` (boots on an empty database, then seeds it; a second
-  server of the same build runs with `DEMO_MODE=1` for the login and purchase tests).
+  server of the same build runs with `DEMO_MODE=1` for the login and purchase tests). It also runs on an
+  iPhone (WebKit) and an Android: check every screen there too, with a field focused and the menu open.
 - New table: one file in `src/db/schema/`, re-exported by its `index.ts`, then `pnpm db:generate`;
   never hand-edit generated SQL.
 - Orders: `orders.status` is written only by `transitionOrder()`
@@ -70,6 +71,7 @@ Rules for AI coding sessions in this repository. Details: [README.md](README.md)
 - Styles: global CSS in `src/styles/` with the prototype's class names; `tokens.css` is generated
   by `pnpm tokens` from `prototipo/design-system/tokens.json` (never edit it by hand). Header,
   footer and theme button live in `src/features/shell/`; store values come from `getSettings()`.
+  One focus ring per control, in its own shape; a new field goes into `e2e/focus.spec.ts`.
 - itodev (Cubeship, `docs/ITODEV.md`): `lojinha-do-cafezin/itodev/web`. Re-seed = redeploy: with
   `SEED_ON_BOOT=1` the server writes the demo seed on every start (refused in production), so
   stock and settings changed there go back to the seed's.
