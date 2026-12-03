@@ -124,10 +124,10 @@ describe('rowWhen', () => {
 
 it('writes how much was bought, and only the units in the question', () => {
   const kit = { kind: 'kit' as const, saleUnit: null, quantity: 1, pieces: 3 }
-  expect(amountText(kit)).toBe('1 kit, 3 peças')
+  expect(amountText(kit)).toBe('1\u00a0kit, 3\u00a0peças')
   expect(unitsOnly(kit)).toBe('1 kit')
   const packs = { kind: 'item' as const, saleUnit: 'pacote com 1.000', quantity: 5, pieces: 1 }
-  expect(amountText(packs)).toBe('5 pacotes')
+  expect(amountText(packs)).toBe('5\u00a0pacotes')
   expect(unitsOnly(packs)).toBe('5 pacotes')
 })
 

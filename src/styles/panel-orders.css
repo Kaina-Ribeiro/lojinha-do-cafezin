@@ -649,8 +649,10 @@
   .pn-stamp .w {
     display: none;
   }
-  .is-back .pn-stamp p {
-    padding: 0 16px; /* "sem estoque" in two lines, off the circle */
+  /* a wide last line: smaller and nearer to the middle, off the circle */
+  .pn-stamp .is-wide {
+    padding-bottom: 8px;
+    font-size: 12px;
   }
 }
 @media (max-width: 699px) {
