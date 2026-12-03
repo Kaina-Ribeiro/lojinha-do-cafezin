@@ -107,6 +107,15 @@ test('a touch leaves nothing as if a mouse were over it', async ({ page }) => {
   expect(await more.evaluate((button) => getComputedStyle(button).backgroundColor)).toBe(background)
 })
 
+test('"Ver o kit" opens the kit at every size of phone and tablet', async ({ page }) => {
+  for (const width of [390, 440, 768, 863]) {
+    await page.setViewportSize({ width, height: 800 })
+    await page.goto('/')
+    await page.getByRole('link', { name: 'Ver o kit' }).tap()
+    await expect(page).toHaveURL('/kit/kit-bakufu-feminino-completo')
+  }
+})
+
 test('from the search of the home to the Pix, by touch', async ({ page }) => {
   await page.goto('/')
   await page.getByRole('searchbox').tap()

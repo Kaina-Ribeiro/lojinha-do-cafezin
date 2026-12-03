@@ -14,7 +14,7 @@ import { BagIcon } from './icons'
 
 const promises: { icon: LineIconName; title: string; text: string }[] = [
   { icon: 'bookmark', title: 'Pedidos salvos', text: 'Histórico e chat guardados' },
-  { icon: 'clock', title: 'Avise em até 24 h', text: 'Pelo chat do pedido' },
+  { icon: 'clock', title: 'Avise em até 24 h', text: 'Pelo chat do pedido' },
   { icon: 'support', title: 'Suporte oficial', text: 'WhatsApp e Discord da loja' },
 ]
 

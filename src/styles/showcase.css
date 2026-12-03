@@ -367,6 +367,8 @@
 }
 .vr .of-foot {
   display: flex;
+  /* for a price longer than that */
+  flex-wrap: wrap;
   align-items: flex-end;
   justify-content: space-between;
   gap: 8px;
@@ -397,9 +399,9 @@
   margin-top: 0;
   container-type: inline-size;
 }
-/* In a narrow card the price and the delivery do not fit side by side: one under the other, in every
-   card of the row, so their lines match. */
-@container (max-width: 205px) {
+/* In a narrow card a price like R$ 1.299,90 and the delivery do not fit side by side: one under the other,
+   in every card of the row, so their lines match. */
+@container (max-width: 230px) {
   .vr .of-foot {
     flex-direction: column;
     align-items: flex-start;
