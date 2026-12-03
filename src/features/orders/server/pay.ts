@@ -18,18 +18,22 @@ export async function payOrder(
   orderId: number,
   payment: Pick<OrderChanges, 'provider' | 'providerPaymentId' | 'paidAt'> = {},
 ): Promise<boolean> {
-  // Read first: these columns never change, and after the payment nothing else can fail.
-  const [order] = await db
-    .select({
-      number: orders.number,
-      itemName: orders.itemName,
-      quantity: orders.quantity,
-      nick: orders.nick,
-      itemImageKey: orders.itemImageKey,
-    })
-    .from(orders)
-    .where(eq(orders.id, orderId))
-  if (!order || !(await transitionOrder(orderId, 'awaiting_payment', 'paid', payment))) return false
+  const order = await db.transaction(async (tx) => {
+    if (!(await transitionOrder(orderId, 'awaiting_payment', 'paid', payment, tx))) return null
+    // Read with the row still locked by the move: the owner may have corrected the nick just before it.
+    const [row] = await tx
+      .select({
+        number: orders.number,
+        itemName: orders.itemName,
+        quantity: orders.quantity,
+        nick: orders.nick,
+        itemImageKey: orders.itemImageKey,
+      })
+      .from(orders)
+      .where(eq(orders.id, orderId))
+    return row!
+  })
+  if (!order) return false
   void notifySeller(order)
   return true
 }

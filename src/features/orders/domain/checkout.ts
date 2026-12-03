@@ -19,11 +19,14 @@ export function cleanNick(typed: string): string {
   return typed.replace(spacesAround, '')
 }
 
-/** What is wrong with the form. The two nicks are compared exactly: capitals and accents count. */
-export function checkForm(form: CheckoutForm): CheckoutErrors {
-  const errors: CheckoutErrors = {}
-  const nick = cleanNick(form.nick)
-  const again = cleanNick(form.nickAgain)
+/** The sentences under the two fields of the nick. */
+export type NickErrors = Pick<CheckoutErrors, 'nick' | 'nickAgain'>
+
+/** What is wrong with a nick typed twice. Compared exactly: capitals and accents count. */
+export function checkNicks(typed: string, typedAgain: string): NickErrors {
+  const errors: NickErrors = {}
+  const nick = cleanNick(typed)
+  const again = cleanNick(typedAgain)
   if (nick === '' || nick.length > MAX_NICK_LENGTH || /\p{Cc}/u.test(nick)) {
     errors.nick = 'Digite o nick do personagem.'
   } else if (again === '') {
@@ -31,6 +34,12 @@ export function checkForm(form: CheckoutForm): CheckoutErrors {
   } else if (nick !== again) {
     errors.nickAgain = 'Os dois nicks precisam ser iguais.'
   }
+  return errors
+}
+
+/** What is wrong with the form. */
+export function checkForm(form: CheckoutForm): CheckoutErrors {
+  const errors: CheckoutErrors = checkNicks(form.nick, form.nickAgain)
   if (!form.level20) errors.level20 = 'Confirme o nível do personagem para continuar.'
   if (!form.terms) errors.terms = 'Aceite os termos de compra para continuar.'
   return errors

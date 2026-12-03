@@ -18,6 +18,7 @@ import {
 } from '@/db/schema'
 import { findItemBySlug } from '@/features/catalog/server/queries'
 import { expireOrders } from '@/features/orders/server/expire'
+import { cancelOrder } from '@/features/orders/server/manage'
 import { transitionOrder } from '@/features/orders/server/transition'
 import { env } from '@/lib/env'
 import { resetCatalog } from '@/test/catalog'
@@ -272,6 +273,15 @@ describe('the demo orders', () => {
     expect(again!.shippedAt!.getTime()).toBeGreaterThan(Date.now() - 60 * 60_000)
     expect(await chat(shipped!.id)).toEqual(before)
     expect(await db.$count(orders)).toBe(demoOrders.length)
+  }, 60_000)
+
+  it('come back from a cancelled and refunded one', async () => {
+    const [paid] = await db.select().from(orders).where(eq(orders.status, 'paid'))
+    const [owner] = await db.select().from(users).where(eq(users.role, 'owner'))
+    expect(await cancelOrder({ ...owner!, role: 'owner' }, paid!.number, 'paid', true)).toBe('done')
+    await seedDemo()
+    const [again] = await db.select().from(orders).where(eq(orders.id, paid!.id))
+    expect(again).toMatchObject({ status: 'paid', refundedAt: null, refundedBy: null })
   }, 60_000)
 
   it('leave the orders of other people alone', async () => {

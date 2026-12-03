@@ -78,6 +78,13 @@
       "when": 1796285941766,
       "tag": "0010_misty_multiple_man",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1796286474738,
+      "tag": "0011_ambiguous_fat_cobra",
+      "breakpoints": true
     }
   ]
 }

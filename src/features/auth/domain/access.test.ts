@@ -70,11 +70,11 @@ describe('canSeeOrder', () => {
 })
 
 describe('canEditNick', () => {
-  it('is the buyer until paying, and the owner always', () => {
+  it('is the buyer until paying, and the owner until the order is sent (decision 34)', () => {
     const canEdit = (user: typeof buyer | typeof owner) =>
       orderStatuses.filter((status) => canEditNick(user, { ...order, status }))
     expect(canEdit(buyer)).toEqual(['awaiting_payment'])
-    expect(canEdit(owner)).toEqual(orderStatuses)
+    expect(canEdit(owner)).toEqual(['awaiting_payment', 'paid'])
   })
 })
 
