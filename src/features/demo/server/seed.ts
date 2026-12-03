@@ -4,8 +4,10 @@ import 'server-only'
 // natural key, so running it again restores the demo values and never adds a row; the demo buyer's
 // orders are found by their key (./demo-orders.ts). Images go through saveImage(), and only for rows
 // that have none yet: a second run uploads nothing.
-// Refuses to run in production.
+// Refuses to run in production. Runs from `pnpm seed` and, on itodev, when the server boots with
+// SEED_ON_BOOT=1 (src/instrumentation-node.ts).
 import { readFile } from 'node:fs/promises'
+import path from 'node:path'
 import { and, eq, notInArray, sql } from 'drizzle-orm'
 import { db } from '@/db/client'
 import {
@@ -18,7 +20,7 @@ import {
   settings,
   users,
 } from '@/db/schema'
-import { saveImage } from '@/features/media/server/images'
+import { ensureImageBucket, saveImage } from '@/features/media/server/images'
 import { env } from '@/lib/env'
 import {
   assertCanSeed,
@@ -37,8 +39,12 @@ import {
 import { lockDemoOrders, saveDemoOrders, type SeededItem } from './demo-orders'
 import { saveDemoPasswords } from './demo-passwords'
 
-/** The prototype's item art (`/_blob/<id>` in the artboards), read from the repository. */
-const imageFolder = new URL('../../../../prototipo/imagens/', import.meta.url)
+/**
+ * The prototype's item art (`/_blob/<id>` in the artboards). Resolved from the working directory:
+ * the repository root for `pnpm seed` and the tests, and the standalone server's folder in the
+ * Docker image, where scripts/copy-standalone-assets.mjs copies it to the same relative path.
+ */
+const imageFolder = path.join(process.cwd(), 'prototipo', 'imagens')
 
 /** What one run wrote, for the command's output. */
 export type SeedSummary = {
@@ -55,7 +61,7 @@ function imageUploader() {
   return (image: DemoImage): Promise<string> => {
     let upload = uploads.get(image)
     if (!upload) {
-      upload = readFile(new URL(image, imageFolder)).then(async (file) => {
+      upload = readFile(path.join(imageFolder, image)).then(async (file) => {
         const saved = await saveImage(file)
         return saved.key
       })
@@ -99,6 +105,7 @@ const keepImage = (column: 'icon' | 'image_key', table: 'categories' | 'items') 
 /** Writes the demo data. Safe to run again; throws when APP_ENV is production. */
 export async function seedDemo(): Promise<SeedSummary> {
   assertCanSeed(env.appEnv)
+  await ensureImageBucket()
 
   // Upload first, outside the transaction: a storage call must not hold database locks.
   const stored = await storedImageKeys()

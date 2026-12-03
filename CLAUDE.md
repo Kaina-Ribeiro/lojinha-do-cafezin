@@ -66,6 +66,9 @@ Rules for AI coding sessions in this repository. Details: [README.md](README.md)
 - Styles: global CSS in `src/styles/` with the prototype's class names; `tokens.css` is generated
   by `pnpm tokens` from `prototipo/design-system/tokens.json` (never edit it by hand). Header,
   footer and theme button live in `src/features/shell/`; store values come from `getSettings()`.
+- itodev (Cubeship, `docs/ITODEV.md`): `lojinha-do-cafezin/itodev/web`. Re-seed = redeploy: with
+  `SEED_ON_BOOT=1` the server writes the demo seed on every start (refused in production), so
+  stock and settings changed there go back to the seed's.
 - Delivery time and hours: numbers in `settings` (`deliveryMinutes`, `opensAtHour`, `closesAtHour`). The
   sentences, "send by" and "late" come only from `src/features/settings/domain/store-hours.ts`.
 - Legal pages: Markdown of `settings` (`termsText`, `refundText`, `privacyText`), drawn only through
