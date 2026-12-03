@@ -8,6 +8,7 @@ type Section = { label: string; icon: PanelIconName; roles: readonly Role[] }
 /** Each section by its address, in the menu's order. Everything under an address belongs to it. */
 const sections = {
   '/painel': { label: 'Pedidos', icon: 'mail', roles: rolesThat.usePanel },
+  '/painel/itens': { label: 'Itens', icon: 'bag', roles: rolesThat.usePanel },
 } as const satisfies Record<string, Section>
 
 /** The address of a section. */

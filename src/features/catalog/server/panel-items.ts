@@ -9,10 +9,12 @@ import { categories, items, kitPieces, sellers } from '@/db/schema'
 import { AccessError, canEditItem, isOwner, rolesThat } from '@/features/auth/domain/access'
 import type { User } from '@/features/auth/domain/account'
 import { requireRole } from '@/features/auth/server/session'
+import { getRatings } from '@/features/reviews/server/queries'
 import { getCurrentGameServer } from '@/features/game-servers/server/queries'
 import type { Attribute, PieceRole, Quality } from '../domain/card'
+import type { Rating } from '../domain/numbers'
 import { KIT_CATEGORY } from '../domain/item-form'
-import { toImage, type CatalogImage } from './cards'
+import { onSale, readCards, toImage, type CatalogCard, type CatalogImage } from './cards'
 import { availableStockSql, separatePriceCentsSql } from './queries'
 
 /** An item that is, or may become, a piece of a kit. */
@@ -178,7 +180,10 @@ function kitsWith(pieceId: number): Promise<{ id: number; name: string }[]> {
     .orderBy(asc(kit.id))
 }
 
-/** The choices of the item form: the categories, and who sells the item when the owner adds one. */
+/**
+ * The choices of the forms: the categories, and who may sell a new item. For the owner, everyone who sells; for a
+ * seller, only the person, whose name the card of the shop window has.
+ */
 export async function getItemFormOptions(user: User | null): Promise<{
   categories: { slug: string; name: string }[]
   sellers: { id: number; name: string }[]
@@ -190,15 +195,36 @@ export async function getItemFormOptions(user: User | null): Promise<{
       .from(categories)
       .where(ne(categories.slug, KIT_CATEGORY))
       .orderBy(asc(categories.sortOrder), asc(categories.id)),
-    isOwner(person)
-      ? db
-          .select({ id: sellers.id, name: sellers.name })
-          .from(sellers)
-          .where(eq(sellers.active, true))
-          .orderBy(asc(sellers.name), asc(sellers.id))
-      : [],
+    db
+      .select({ id: sellers.id, name: sellers.name })
+      .from(sellers)
+      .where(and(eq(sellers.active, true), itemsOf(person)))
+      .orderBy(asc(sellers.name), asc(sellers.id)),
   ])
   return { categories: allCategories, sellers: allSellers }
+}
+
+/** What is around an item or kit in the shop window of its form. */
+export type Shelf = {
+  /** Two others on sale, one at each side. */
+  neighbours: CatalogCard[]
+  rating: Rating | null
+}
+
+/** The shelf of the item being edited; `id` is null for a new one. */
+export async function getShelf(user: User | null, id: number | null): Promise<Shelf> {
+  requireRole(user, rolesThat.usePanel)
+  const gameServer = await getCurrentGameServer()
+  if (!gameServer) return { neighbours: [], rating: null }
+  const [cards, ratings] = await Promise.all([
+    readCards(
+      and(onSale(gameServer.id), id === null ? undefined : ne(items.id, id)),
+      [asc(items.id)],
+      2,
+    ),
+    getRatings(id === null ? [] : [id]),
+  ])
+  return { neighbours: cards.map(({ card }) => card), rating: ratings.get(id ?? 0) ?? null }
 }
 
 /**

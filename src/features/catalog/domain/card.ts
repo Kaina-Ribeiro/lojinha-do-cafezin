@@ -75,7 +75,10 @@ const attribute = (facts: CardFacts, label: string) =>
  * the majority, so that pearl shows "Por unidade" [proposal, listed in the PR].
  */
 export function cardTag(facts: CardFacts): string | null {
-  if (facts.kind === 'kit') return `${facts.pieceRoles.length} peças`
+  // With fewer than two it is still being put together, in the panel.
+  if (facts.kind === 'kit') {
+    return facts.pieceRoles.length > 1 ? `${facts.pieceRoles.length} peças` : null
+  }
   const stars = Number(attribute(facts, 'Estrelas'))
   if (Number.isInteger(stars) && stars > 0 && stars <= 5) return '★'.repeat(stars)
   if (facts.saleUnit === 'unidade') return 'Por unidade'

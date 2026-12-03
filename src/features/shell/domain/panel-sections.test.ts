@@ -2,9 +2,9 @@
 import { expect, it } from 'vitest'
 import { currentSection, sectionsOf } from './panel-sections'
 
-it('shows the orders to the seller and the owner, and nothing to a buyer', () => {
-  expect(sectionsOf('seller').map((section) => section.label)).toEqual(['Pedidos'])
-  expect(sectionsOf('owner').map((section) => section.label)).toEqual(['Pedidos'])
+it('shows the orders and the items to the seller and the owner, and nothing to a buyer', () => {
+  expect(sectionsOf('seller').map((section) => section.label)).toEqual(['Pedidos', 'Itens'])
+  expect(sectionsOf('owner').map((section) => section.label)).toEqual(['Pedidos', 'Itens'])
   expect(sectionsOf('buyer')).toEqual([])
 })
 

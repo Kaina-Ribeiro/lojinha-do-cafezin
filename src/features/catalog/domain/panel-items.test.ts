@@ -1,6 +1,16 @@
 // Unit tests of the panel's item list: the state of each one, the search and the counters.
 import { expect, it } from 'vitest'
-import { countItems, filterItems, itemState } from './panel-items'
+import {
+  bagOrder,
+  countItems,
+  countTabs,
+  filterItems,
+  inTab,
+  itemState,
+  nameEnds,
+  pieceLeft,
+  saleFacts,
+} from './panel-items'
 
 const item = (name: string, category: string, availableStock: number, active = true) => ({
   name,
@@ -35,4 +45,60 @@ it('filters by state and searches name and category without accents', () => {
   expect(names({ search: ' NIVEL dano ' })).toEqual(['Pérola'])
   expect(names({ search: 'evolucao' })).toEqual(['Dom'])
   expect(names({ state: 'soldOut', search: 'cupons' })).toEqual([])
+})
+
+it('puts what ran out first, then what is about to, and the hidden ones last', () => {
+  const bag = [
+    { id: 1, active: true, availableStock: 100 },
+    { id: 2, active: false, availableStock: 0 },
+    { id: 3, active: true, availableStock: 1 },
+    { id: 4, active: true, availableStock: 0 },
+    { id: 5, active: false, availableStock: 9 },
+    { id: 6, active: true, availableStock: 1 },
+  ]
+  expect(bagOrder(bag)).toEqual([4, 3, 6, 1, 2, 5])
+})
+
+it('shows what ran out together with the low stock', () => {
+  expect(countTabs(items)).toEqual({ all: 4, low: 2, hidden: 1 })
+  expect(items.filter((each) => inTab(each, 'low')).map((each) => each.name)).toEqual([
+    'Pérola de Dano nível 4',
+    'Dom de Anjo',
+  ])
+  expect(items.filter((each) => inTab(each, 'all'))).toHaveLength(4)
+  expect(items.filter((each) => inTab(each, 'hidden'))).toEqual([items[3]])
+})
+
+it.each([
+  ['Pedra de fortalecimento nível 5', ['Pedra de fortalecimento', ' ', 'nível 5']],
+  ['Pet Bugou Pequeno, 3 estrelas', ['Pet Bugou Pequeno', ', ', '3 estrelas']],
+  ['Coroa de Penas (feminino)', ['Coroa de Penas', ' ', '(feminino)']],
+  ['Pérola nível 4 (7 dias)', ['Pérola', ' ', 'nível 4 (7 dias)']],
+  // Not "pacote com 1.000": on a phone its line has no room for the number, which is what tells two packs apart.
+  ['Cupons, pacote com 1.000', ['Cupons, pacote', ' ', 'com 1.000']],
+  ['Cupons, pacote promocional com 10.000', ['Cupons, pacote promocional', ' ', 'com 10.000']],
+  ['Pergaminho de Evolução 12', ['Pergaminho de Evolução', ' ', '12']],
+  ['Super Faca do Bakufu', null],
+  ['Kit', null],
+])('keeps the end of "%s" when its start is cut', (name, parts) => {
+  expect(nameEnds(name)).toEqual(parts && { start: parts[0], gap: parts[1], end: parts[2] })
+})
+
+it('says what the buyer reads: the pack, then the attributes', () => {
+  const type = { label: 'Tipo', value: 'Moeda do jogo' }
+  expect(saleFacts({ saleUnit: 'pacote com 1.000', attributes: [type] })).toEqual([
+    { label: 'Vendido por', value: 'pacote com 1.000' },
+    type,
+  ])
+  expect(saleFacts({ saleUnit: 'unidade', attributes: [type] })).toEqual([type])
+  expect(saleFacts({ saleUnit: null, attributes: Array(8).fill(type) })).toHaveLength(5)
+})
+
+it('says what is left of a piece', () => {
+  expect([0, 1, 3, 1000].map(pieceLeft)).toEqual([
+    'esgotado',
+    'resta 1',
+    'restam 3',
+    'restam 1.000',
+  ])
 })

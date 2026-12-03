@@ -532,6 +532,24 @@ a.pn-txt {
   font-weight: 800;
   cursor: pointer;
 }
+/* beside the "×" of an open sheet of the phone: as thin as it, so the picture stays in sight */
+.pn-toast.is-paper {
+  gap: 6px;
+  padding: 0 0 0 18px;
+  border-radius: 22px;
+  font-size: 15px;
+  line-height: 1.2;
+  text-align: left;
+}
+.pn-toast.is-paper:not(:has(button)) {
+  min-height: 44px;
+  padding-right: 18px;
+}
+.pn-toast.is-paper button {
+  padding: 0 16px;
+  border-radius: 22px;
+  background: rgba(255, 255, 255, 0.16);
+}
 .pn-dlg {
   width: min(520px, calc(100vw - 32px));
   padding: 28px;
@@ -734,6 +752,15 @@ a.pn-txt {
   }
 }
 @media (max-width: 359px) {
+  .pn-toast.is-paper {
+    padding: 4px 4px 4px 14px;
+    border-radius: 18px;
+    font-size: 14px;
+  }
+  .pn-toast.is-paper button {
+    padding: 0 12px;
+    border-radius: 14px;
+  }
   .pn-top .pn-acts > * {
     padding-inline: 12px;
   }
