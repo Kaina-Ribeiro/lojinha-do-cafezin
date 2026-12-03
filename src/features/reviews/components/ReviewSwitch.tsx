@@ -9,8 +9,16 @@ import type { getOrderReview } from '../server/reviews'
 
 type Review = NonNullable<Awaited<ReturnType<typeof getOrderReview>>>
 
-/** Stars, comment, where it shows, and the button. */
-export function ReviewSwitch({ order, review }: { order: number; review: Review }) {
+/** Stars, comment, where it shows, and the button. `kind`: what was bought, whose page shows it. */
+export function ReviewSwitch({
+  order,
+  kind,
+  review,
+}: {
+  order: number
+  kind: 'item' | 'kit'
+  review: Review
+}) {
   const { pending, problem, send } = useSend()
   const stars = starRow(review.stars)
   return (
@@ -25,7 +33,7 @@ export function ReviewSwitch({ order, review }: { order: number; review: Review 
       {review.comment ? <q>{review.comment}</q> : null}
       <div className="pn-rev-go">
         <p role="status">
-          {review.visible ? 'Aparece na página do item.' : 'Escondida. Só o comprador vê.'}
+          {review.visible ? `Aparece na página do ${kind}.` : 'Escondida. Só o comprador vê.'}
         </p>
         <button
           type="button"

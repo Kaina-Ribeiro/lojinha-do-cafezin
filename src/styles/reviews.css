@@ -279,12 +279,11 @@
   .pd-stars {
     flex-wrap: wrap;
   }
+  /* with its place kept, so that the form does not jump with the first star */
   .pd-rnote {
     flex: 1 0 100%;
+    min-height: 21px;
     margin-left: 12px;
-  }
-  .pd-rnote:empty {
-    display: none;
   }
 }
 .pd-rta {

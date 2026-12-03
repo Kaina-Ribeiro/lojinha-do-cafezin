@@ -40,7 +40,7 @@ export default async function PanelOrderRoute({ params }: Props) {
       <PanelOrderPage
         order={order}
         chat={chat}
-        review={review && <ReviewSwitch order={number} review={review} />}
+        review={review && <ReviewSwitch order={number} kind={order.kind} review={review} />}
       />
       <KeepFresh now={chat.now} />
     </>

@@ -575,7 +575,7 @@
   color: var(--star);
 }
 .pn-stars span + span {
-  color: var(--line-strong);
+  color: var(--ink-faint);
 }
 .pn-rev q {
   display: block;
@@ -586,7 +586,7 @@
 .pn-rev-go {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
+  align-items: flex-start;
   justify-content: space-between;
   gap: 0 16px;
 }
@@ -597,7 +597,7 @@
   margin-bottom: -8px;
 }
 .pn-rev-go p {
-  margin: 0;
+  margin: 11px 0 0; /* on the line of the button, or off the comment when the button goes below */
   font-size: 15px;
   color: var(--ink-2);
 }

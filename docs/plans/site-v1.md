@@ -389,7 +389,7 @@ Os nomes que as outras fases usam são estes (em inglês, decisão 28); não mud
     - testes: `e2e/panel.spec.ts` (por papel, no computador, iPhone e Android); o campo novo entra em `e2e/focus.spec.ts`, e a tela nova em `e2e/widths.spec.ts`;
     - da lista "Detalhes para resolver na construção" do `README.md` do desenho, ficam para B o nome do pacote em 390 px e para C o foco em "Cancelar";
   - sem desenho [proposta]:
-    - avaliação, em "Só a dona vê": "Avaliação", "Aparece na página do item." com "Esconder da loja", e "Escondida. Só o comprador vê." com "Mostrar na loja";
+    - avaliação, em "Só a dona vê": "Avaliação", "Aparece na página do item." (ou "do kit.") com "Esconder da loja", e "Escondida. Só o comprador vê." com "Mostrar na loja";
     - listas: "Mostrar mais pedidos"; "Nenhum pedido enviado agora." com "Quando você marcar um pedido como enviado, ele aparece aqui até o comprador confirmar."; "Nenhum pedido ainda."; "Nenhum pedido com esse nick ou número."; e o atraso em dias ("2 dias");
     - pedido: "O pedido 1366 mudou. Confira como ele está agora." e "Rafa_DD mandou uma foto.";
     - pedido cancelado com o Pix ainda por devolver: "O pedido foi cancelado e o Pix ainda não voltou.", "Já devolvi", "Você já devolveu R$ 45,00 para Rafa_DD?", "O comprador recebe o aviso no chat.", "Ainda não" e "Pix do pedido 1366 devolvido.";
