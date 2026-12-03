@@ -1,6 +1,6 @@
 'use server'
 
-// "Pagar com Pix" of the checkout. A server action is a public endpoint: everything the form brings is
+// "Pagar com Pix" of the checkout and "Confirmar que recebi" of the order. A server action is a public endpoint: everything the form brings is
 // checked here again, and the price and the total never come from it.
 import 'server-only'
 
@@ -21,6 +21,7 @@ import {
   type CheckoutErrors,
   type CheckoutForm,
 } from '../domain/checkout'
+import { deliverOrder } from './deliver'
 import { createOrder, MAX_UNPAID_ORDERS, type OrderRefusal } from './create-order'
 import { placeOrderLimit } from './limits'
 
@@ -81,6 +82,15 @@ export async function placeOrder(
   // Whatever refused it (stock, price, terms) is newer than the page: draw it again.
   refresh()
   return refuse(refusalText(result.refusal, settings?.minOrderCents ?? 0))
+}
+
+/** "Confirmar que recebi". Whatever the order's state is after it, the page shows it. */
+export async function confirmReceipt(order: number): Promise<void> {
+  const number = z.int32().positive().parse(order)
+  await deliverOrder(await getCurrentUser(), number).catch((error) =>
+    answerAccessError(error, `/pedido/${number}`),
+  )
+  refresh()
 }
 
 const refuse = (alert: string): CheckoutAnswer => ({ errors: {}, alert })

@@ -18,7 +18,8 @@ import { orderMessageLimit } from './limits'
 export async function appendMessage(
   tx: Transaction,
   orderId: number,
-  message: Pick<typeof messages.$inferInsert, 'author' | 'authorId' | 'text'>,
+  // Only the demo seed gives `createdAt`.
+  message: Pick<typeof messages.$inferInsert, 'author' | 'authorId' | 'text' | 'createdAt'>,
 ) {
   // A statement of its own: the insert takes its id only after the lock.
   await tx.select({ id: orders.id }).from(orders).where(eq(orders.id, orderId)).for('no key update')

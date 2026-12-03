@@ -49,6 +49,8 @@ function stepDates(to: OrderStatus, extra: OrderChanges): OrderChanges {
  * When stock changes with the state, give the transaction both run in: one never stays without the
  * other.
  *
+ * `stepText` replaces the step's usual line (`stepTexts`).
+ *
  * Throws when the new row breaks a rule of the table, such as a payment that is already on another
  * order.
  */
@@ -58,16 +60,17 @@ export async function transitionOrder(
   to: OrderStatus,
   extra: OrderChanges = {},
   tx?: Transaction,
+  stepText?: string,
 ): Promise<boolean> {
   // Nothing moves to `awaiting_payment`: an order begins there.
   if (!canMove(from, to) || to === 'awaiting_payment') return false
-  if (!tx) return db.transaction((own) => transitionOrder(orderId, from, to, extra, own))
+  if (!tx) return db.transaction((own) => transitionOrder(orderId, from, to, extra, own, stepText))
   const moved = await tx
     .update(orders)
     .set({ ...extra, ...stepDates(to, extra), status: to })
     .where(and(eq(orders.id, orderId), eq(orders.status, from)))
     .returning({ id: orders.id })
   if (moved.length === 0) return false
-  await appendMessage(tx, orderId, { author: 'system', text: stepTexts[to] })
+  await appendMessage(tx, orderId, { author: 'system', text: stepText ?? stepTexts[to] })
   return true
 }

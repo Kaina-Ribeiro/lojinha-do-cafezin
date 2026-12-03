@@ -87,7 +87,10 @@ describe('who reads and writes', () => {
     const read = await get(people[who])
     expect(read.status).toBe(200)
     expect(read.headers.get('cache-control')).toBe('no-store')
-    expect(await list(read)).toEqual([sent.message])
+    const answered = (await read.json()) as { messages: ChatMessage[]; now: string }
+    expect(answered.messages).toEqual([sent.message])
+    // The server's clock: the page says "Hoje" and the store's hours by it.
+    expect(Math.abs(Date.now() - Date.parse(answered.now))).toBeLessThan(10_000)
     expect(await stored()).toMatchObject([{ author: who, authorId: people[who].id }])
   })
 

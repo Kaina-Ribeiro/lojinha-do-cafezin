@@ -1,8 +1,9 @@
 import 'server-only'
 
 // Writes the demo data of ../domain/demo-data.ts (`pnpm seed`). Every row is an upsert on its
-// natural key, so running it again restores the demo values and never adds a row. Images go
-// through saveImage(), and only for rows that have none yet: a second run uploads nothing.
+// natural key, so running it again restores the demo values and never adds a row; the demo buyer's
+// orders are found by their key (./demo-orders.ts). Images go through saveImage(), and only for rows
+// that have none yet: a second run uploads nothing.
 // Refuses to run in production.
 import { readFile } from 'node:fs/promises'
 import { and, eq, notInArray, sql } from 'drizzle-orm'
@@ -21,23 +22,32 @@ import { saveImage } from '@/features/media/server/images'
 import { env } from '@/lib/env'
 import {
   assertCanSeed,
+  demoBuyer,
   demoCategories,
   demoGameServer,
   demoItems,
   demoKit,
+  demoOrders,
   demoSeller,
   demoSettings,
   demoUsers,
   type DemoImage,
   type DemoItem,
 } from '../domain/demo-data'
+import { lockDemoOrders, saveDemoOrders, type SeededItem } from './demo-orders'
 import { saveDemoPasswords } from './demo-passwords'
 
 /** The prototype's item art (`/_blob/<id>` in the artboards), read from the repository. */
 const imageFolder = new URL('../../../../prototipo/imagens/', import.meta.url)
 
 /** What one run wrote, for the command's output. */
-export type SeedSummary = { categories: number; items: number; kits: number; users: number }
+export type SeedSummary = {
+  categories: number
+  items: number
+  kits: number
+  users: number
+  orders: number
+}
 
 /** Uploads each prototype image at most once per run and returns its storage key. */
 function imageUploader() {
@@ -125,7 +135,10 @@ export async function seedDemo(): Promise<SeedSummary> {
       accounts.map((account) => account.id),
       env.auth.demoPassword,
     )
-    const sellerUserId = accounts.find((account) => account.email === demoSeller.userEmail)!.id
+    const accountId = (email: string) => accounts.find((account) => account.email === email)!.id
+    const sellerUserId = accountId(demoSeller.userEmail)
+    const buyer = { id: accountId(demoBuyer.email), nick: demoBuyer.nick }
+    const existingOrders = await lockDemoOrders(tx, buyer.id)
 
     const [seller] = await tx
       .insert(sellers)
@@ -192,6 +205,16 @@ export async function seedDemo(): Promise<SeedSummary> {
       rankingPosition: sql`excluded.ranking_position`,
     }
 
+    /** What an order copies of its item. */
+    const seededItem = {
+      id: items.id,
+      slug: items.slug,
+      name: items.name,
+      priceCents: items.priceCents,
+      imageKey: items.imageKey,
+      sellerId: items.sellerId,
+      gameServerId: items.gameServerId,
+    }
     const itemRows = await tx
       .insert(items)
       .values(
@@ -202,14 +225,14 @@ export async function seedDemo(): Promise<SeedSummary> {
         })),
       )
       .onConflictDoUpdate({ target: [items.gameServerId, items.slug], set: updateItem })
-      .returning({ id: items.id, slug: items.slug })
+      .returning(seededItem)
     const itemId = new Map(itemRows.map((item) => [item.slug, item.id]))
 
     const [kit] = await tx
       .insert(items)
       .values({ ...row(demoKit, itemImages.at(-1)!), kind: 'kit', stock: 0 })
       .onConflictDoUpdate({ target: [items.gameServerId, items.slug], set: updateItem })
-      .returning({ id: items.id })
+      .returning(seededItem)
 
     const pieceIds = demoKit.pieces.map((piece) => itemId.get(piece.slug)!)
     await tx
@@ -236,11 +259,26 @@ export async function seedDemo(): Promise<SeedSummary> {
       .values({ id: 1, ...demoSettings })
       .onConflictDoUpdate({ target: settings.id, set: demoSettings })
 
+    await saveDemoOrders(tx, {
+      buyer,
+      sellerUserId,
+      items: new Map<string, SeededItem>([
+        ...itemRows.map((item): [string, SeededItem] => [
+          item.slug,
+          { ...item, stockItemIds: [item.id] },
+        ]),
+        [kit!.slug, { ...kit!, stockItemIds: pieceIds }],
+      ]),
+      termsVersion: demoSettings.termsVersion,
+      existing: existingOrders,
+    })
+
     return {
       categories: categoryRows.length,
       items: itemRows.length,
       kits: 1,
       users: accounts.length,
+      orders: demoOrders.length,
     }
   })
 }

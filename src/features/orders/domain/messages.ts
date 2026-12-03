@@ -54,3 +54,34 @@ export const stepTexts: Record<Exclude<OrderStatus, 'awaiting_payment'>, string>
   paid_out_of_stock: 'O Pix chegou depois do prazo e o item já tinha esgotado',
   cancelled: 'Pedido cancelado',
 }
+
+/** The line of an order the buyer never confirmed [proposal] (decision 50). */
+export function autoDeliveredText(days: number): string {
+  return `Entregue automaticamente, ${days} ${days === 1 ? 'dia' : 'dias'} depois do envio`
+}
+
+const badSteps: readonly string[] = [
+  stepTexts.expired,
+  stepTexts.paid_out_of_stock,
+  stepTexts.cancelled,
+]
+
+/** Whether a step's line has the green tick of the artboard. */
+export function isGoodStep(text: string): boolean {
+  return !badSteps.includes(text)
+}
+
+/** Several lists as one, oldest first and each message once. */
+export function mergeMessages(...lists: ChatMessage[][]): ChatMessage[] {
+  const byId = new Map(lists.flat().map((message) => [message.id, message]))
+  return [...byId.values()].sort((a, b) => a.id - b.id)
+}
+
+/**
+ * What to send in `?after=`: the last id of the lists that have no holes, which are the ones the server
+ * answered to "everything after". Never include what a POST answered: another person's message with a
+ * lower id may not have been read yet.
+ */
+export function lastId(...lists: ChatMessage[][]): number {
+  return Math.max(0, ...lists.flat().map((message) => message.id))
+}

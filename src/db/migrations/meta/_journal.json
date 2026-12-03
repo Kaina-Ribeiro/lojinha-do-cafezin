@@ -43,6 +43,13 @@
       "when": 1796273782927,
       "tag": "0005_lyrical_fantastic_four",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1796274450846,
+      "tag": "0006_overjoyed_naoko",
+      "breakpoints": true
     }
   ]
 }

@@ -39,14 +39,15 @@ async function answerFor(
   }
 }
 
-/** GET: `{ messages }`, the ones after `?after=<id>`, oldest first. */
+/** GET: `{ messages, now }`, the ones after `?after=<id>`, oldest first, and the server's clock. */
 export function readChat(request: Request, number: string): Promise<Response> {
   return answerFor(number, async (order) => {
     const user = await getCurrentUser()
     if (!user) return refuse(401)
     const after = afterId.safeParse(new URL(request.url).searchParams.get('after') ?? '0')
     if (!after.success) return refuse(400)
-    return json({ messages: await getMessages(user, order, after.data) }, 200)
+    const messages = await getMessages(user, order, after.data)
+    return json({ messages, now: new Date().toISOString() }, 200)
   })
 }
 

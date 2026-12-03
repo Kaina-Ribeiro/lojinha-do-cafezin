@@ -6,6 +6,8 @@ import {
   demoCategories,
   demoItems,
   demoKit,
+  demoOrders,
+  demoSettings,
   demoShowcaseItems,
   demoUsers,
 } from './demo-data'
@@ -22,6 +24,16 @@ describe('demo data', () => {
       'chapeu-bakufu-feminino',
     ])
     expect(demoKit.pieces).toHaveLength(3)
+  })
+
+  it('has orders of items that exist, above the minimum, with a key of their own', () => {
+    const prices = new Map([...demoItems, demoKit].map((item) => [item.slug, item.priceCents]))
+    for (const order of demoOrders) {
+      expect(prices.get(order.itemSlug)! * order.quantity).toBeGreaterThanOrEqual(
+        demoSettings.minOrderCents,
+      )
+    }
+    expect(new Set(demoOrders.map((order) => order.checkoutKey)).size).toBe(demoOrders.length)
   })
 
   it('uses unique, URL-safe slugs', () => {

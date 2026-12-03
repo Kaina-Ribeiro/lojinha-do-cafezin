@@ -19,6 +19,12 @@ export const settings = pgTable(
     autoConfirmDays: integer().notNull(),
     /** "todos os dias, das 9h às 23h" */
     businessHours: text().notNull(),
+    /**
+     * The same hours for the code: the chat shows the notice below outside them. Every day, São Paulo
+     * time. Change them together with the two texts.
+     */
+    opensAtHour: integer().notNull().default(9),
+    closesAtHour: integer().notNull().default(23),
     /** Chat notice outside business hours: "Respondemos a partir das 9h" (decision 49). */
     offHoursNotice: text().notNull(),
     whatsappUrl: text(),
@@ -44,5 +50,9 @@ export const settings = pgTable(
     check('settings_min_order_cents_not_negative', sql`min_order_cents >= 0`),
     check('settings_pix_expiry_minutes_positive', sql`pix_expiry_minutes > 0`),
     check('settings_auto_confirm_days_positive', sql`auto_confirm_days > 0`),
+    check(
+      'settings_hours_of_one_day',
+      sql`opens_at_hour >= 0 AND opens_at_hour < closes_at_hour AND closes_at_hour <= 24`,
+    ),
   ],
 )
