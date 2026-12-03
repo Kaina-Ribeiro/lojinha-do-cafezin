@@ -104,10 +104,10 @@ Quatro regras valem em todas:
 **Todas**
 
 - Celular: o `viewport` do painel precisa de `viewportFit: 'cover'`, senão a linha do iPhone cobre a barra de baixo. O CSS já usa `env(safe-area-inset-*)`.
-- Com o teclado do celular aberto (`visualViewport`, classe `is-typing`), o menu de baixo e o botão de salvar saem da frente do campo. Em Dados da loja e Textos, só o botão fica preso embaixo; o aviso dele faz parte da página. "Publicar" desligado não fica preso.
+- Com o teclado do celular aberto (`visualViewport`, classe `is-typing`), o menu de baixo e o botão de salvar saem da frente do campo. Em Dados da loja e Textos, só o botão fica preso embaixo; o aviso dele faz parte da página. Atrás dele vai o fundo da página até o menu, esfumado em cima (`.pn-dock`): nada aparece por baixo do botão. "Publicar" desligado não fica preso.
 - Todo `:hover` está dentro de `@media (hover: hover)`, para não ficar preso depois do toque.
 - O que recebe o foco nunca fica embaixo do cabeçalho nem das barras de baixo (`scroll-padding` no `html`).
-- Um anel de foco só por controle, no formato dele. Numa caixa com campo, quem desenha o anel é a caixa, com `:has(input:focus-visible)`.
+- Um anel de foco só por controle, no formato dele. Numa caixa com campo, quem desenha o anel é a caixa, com `:has(input:focus-visible)`. Num número solto, o anel cerca o número e a unidade ("15 minutos", "9h"), com folga dos dois lados, e nada sai do lugar.
 - O aviso ("… Desfazer") nunca cobre um botão do que está aberto (`place()`). No computador, fica sobre a bolsa ou acima da barra de salvar. No celular, fica embaixo do cabeçalho; com o pergaminho aberto, fica acima dele ou, se não há espaço, fininho ao lado do ×, e sem o nome do item.
 - O aviso fica 8 segundos quando tem "Desfazer" e 5 quando não tem. Ele espera enquanto o mouse ou o foco está nele.
 - As telas foram conferidas de 320 a 1920 px, sem texto cortado nem um controle por cima do outro.
