@@ -4,7 +4,7 @@
 import Link from 'next/link'
 import type { ReactNode } from 'react'
 import { LineIcon, type LineIconName } from '@/lib/ui/LineIcon'
-import { InfoIcon, MailIcon } from '@/lib/ui/icons'
+import { CrumbArrow, InfoIcon, MailIcon } from '@/lib/ui/icons'
 import { Star } from '@/lib/ui/Star'
 import { Stock } from '@/lib/ui/Stock'
 import { qualityLabel, stockLine, type Quality } from '../domain/card'
@@ -14,7 +14,6 @@ import { ratingAverage, reviewsLabel, salesLabel, type Rating } from '../domain/
 import type { CatalogCard } from '../server/cards'
 import type { ItemPage } from '../server/item-page'
 import { CardGrid } from './CardGrid'
-import { CrumbArrow } from './icons'
 import { ItemCard } from './ItemCard'
 import { BuyLink, QuantityButtons, TotalPrice } from './Quantity'
 

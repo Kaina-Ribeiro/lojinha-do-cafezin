@@ -173,6 +173,29 @@ test('each error of the form says what to do and takes the focus', async ({ page
   await expect(page).toHaveURL(/\/pedido\/\d+\/pix$/)
 })
 
+test('reading the terms and the refund policy loses nothing that was typed', async ({ page }) => {
+  await openCheckout(page, `/comprar/${PEARL}`)
+  await fillForm(page)
+  await terms(page).uncheck()
+  for (const [name, path] of [
+    ['Termos de compra', '/termos'],
+    ['Política de reembolso', '/reembolso'],
+  ] as const) {
+    const opened = page.waitForEvent('popup')
+    await page.locator('main').getByRole('link', { name }).click()
+    const legal = await opened
+    await expect(legal).toHaveURL(path)
+    await expect(legal.getByRole('heading', { level: 1 })).toHaveText(name)
+    await legal.close()
+  }
+  await expect(page).toHaveURL(`/comprar/${PEARL}`)
+  await expect(nick(page)).toHaveValue('Rafa_DD')
+  await expect(nickAgain(page)).toHaveValue('Rafa_DD')
+  await expect(level20(page)).toBeChecked()
+  // Opening a link is not accepting.
+  await expect(terms(page)).not.toBeChecked()
+})
+
 test('one click is enough after typing the wrong nick', async ({ page }) => {
   await openCheckout(page, `/comprar/${PEARL}`)
   await nick(page).fill('Rafa_DD')
@@ -195,6 +218,10 @@ test('the whole checkout by keyboard, with the focus always visible', async ({ p
   await page.keyboard.press('Space')
   await page.keyboard.press('Tab')
   await page.keyboard.press('Space')
+  for (const name of ['Termos de compra', 'Política de reembolso']) {
+    await page.keyboard.press('Tab')
+    await expect(page.locator('main').getByRole('link', { name })).toBeFocused()
+  }
   await page.keyboard.press('Tab')
   await expect(pay(page)).toBeFocused()
   await expect(pay(page)).not.toHaveCSS('outline-style', 'none')

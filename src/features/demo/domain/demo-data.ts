@@ -3,6 +3,7 @@
 // prices, qualities, levels, stock and attributes are the prototype's exact words; the few values
 // the prototype does not show are marked [proposal] and listed in the PR of task 1.3.
 import type { AppEnv } from '@/lib/env'
+import { demoLegalTexts } from './demo-legal-texts'
 
 /** Item quality, as in `items.quality`. */
 export type DemoQuality = 'common' | 'rare' | 'excellent' | 'epic'
@@ -434,8 +435,8 @@ export const demoKit: DemoKit = {
 
 /**
  * The single `settings` row: the defaults agreed with the client (decisions 31 to 37 and 48 to
- * 50). The WhatsApp and Discord links and the legal texts have not arrived: they stay empty. The terms
- * have a version, though, so that purchases work in local and itodev: without one nobody can buy.
+ * 50). The WhatsApp and Discord links have not arrived: they stay empty. The legal texts are the
+ * prototype's provisional ones; the version of the terms lets people buy in local and itodev.
  */
 export const demoSettings = {
   deliveryTimeText:
@@ -452,6 +453,7 @@ export const demoSettings = {
   legalCity: 'Rio de Janeiro',
   legalEmail: 'equipe@lojinhadocafezin.com.br',
   termsVersion: 1,
+  ...demoLegalTexts,
 } as const
 
 /** Throws unless demo data may be written here: never in production. */
