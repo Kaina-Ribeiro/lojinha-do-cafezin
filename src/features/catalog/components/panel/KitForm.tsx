@@ -130,8 +130,8 @@ export function KitForm({
             saleUnit: null,
             attributes: [],
             priceCents: cents,
-            // Without a piece yet it is not sold out either.
-            availableStock: Math.min(...chosen.map((piece) => piece.stock)),
+            // Without a piece there is none to buy, as in the shop (availableStockSql).
+            availableStock: chosen.length ? Math.min(...chosen.map((piece) => piece.stock)) : 0,
             separatePriceCents: separate > cents ? separate : null,
             category: { slug: KIT_CATEGORY, name: 'Kits' },
             sellerName,
@@ -219,9 +219,11 @@ export function KitForm({
                   {...invalid(`${id}-price`, errors.price)}
                 />
               </div>
-              <p className="pn-eco">
-                O comprador economiza <b>{formatBRL(Math.max(0, separate - cents))}</b>
-              </p>
+              {separate > cents ? (
+                <p className="pn-eco">
+                  O comprador economiza <b>{formatBRL(separate - cents)}</b>
+                </p>
+              ) : null}
             </div>
             <FieldError id={`${id}-price`} error={errors.price} />
           </section>

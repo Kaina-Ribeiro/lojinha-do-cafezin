@@ -28,11 +28,13 @@ export function ItemCardFace({ card }: { card: Omit<CatalogCard, 'id' | 'slug'> 
   return (
     <>
       <span className="vr-tile parch">
-        <span className="vr-q">
-          <i />
-          {qualityLabel(card.quality)}
+        <span className="vr-badges">
+          <span className="vr-q">
+            <i />
+            {qualityLabel(card.quality)}
+          </span>
+          {tag ? <span className="vr-tag">{tag}</span> : null}
         </span>
-        {tag ? <span className="vr-tag">{tag}</span> : null}
         <Slot size="s-card" tone="br" src={card.image?.thumb} alt={card.name} />
       </span>
       <span className="vr-body">

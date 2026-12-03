@@ -58,7 +58,10 @@ for (const [path, grid] of [
             quality.right > tag.left &&
             quality.bottom > tag.top &&
             tag.bottom > quality.top
-          return out || met ? [card.textContent.slice(0, 40)] : []
+          const cut = [...card.querySelectorAll('.vr-tag')].some(
+            (badge) => badge.scrollHeight > badge.clientHeight,
+          )
+          return out || met || cut ? [card.textContent.slice(0, 40)] : []
         }),
       )
       expect(broken, `${width} px`).toEqual([])
