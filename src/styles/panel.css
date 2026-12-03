@@ -23,6 +23,10 @@
 .pn * {
   min-width: 0;
 }
+/* The counter comes from shell.css, before the line above. */
+.pn .pn-n {
+  min-width: 22px;
+}
 .pn svg {
   flex: none;
 }
