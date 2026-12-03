@@ -44,7 +44,7 @@
 | 4 | 4.1 Tabela `messages`, API do chat e mensagens de sistema | ✅ |
 | 4 | 4.2 Tela do Pedido com chat e "Confirmar que recebi"; Minhas compras | ✅ |
 | 4 | 4.5 Print no chat (decisão 54) | ✅ |
-| 4 | 4.3 Painel da vendedora e da dona (um painel só) | ⏳ desenho aprovado em `prototipo/painel/` (decisões 56 a 63); lado do servidor feito (4.3a: pedidos; 4.3b: itens, kits, dados da loja, textos, mais vendidos e pessoas); telas: ✅ parte A (a base do painel e os pedidos), ⏳ parte B (itens e kits), ⏳ parte C (loja, textos, mais vendidos e pessoas) |
+| 4 | 4.3 Painel da vendedora e da dona (um painel só) | ⏳ desenho aprovado em `prototipo/painel/` (decisões 56 a 63); lado do servidor feito (4.3a: pedidos; 4.3b: itens, kits, dados da loja, textos, mais vendidos e pessoas); telas: ✅ parte A (a base do painel e os pedidos), ✅ parte B (itens e kits), ⏳ parte C (loja, textos, mais vendidos e pessoas) |
 | 4 | 4.4 Aviso no Discord da Neru quando o pedido fica pago | ✅ (falta a Café criar o webhook: `docs/DISCORD-NOTICE-SETUP.md`; o primeiro aviso de verdade sai com o Pix da 3.4) |
 | 5 | 5.1 Avaliações: avaliar no pedido, estrelas na página do item | ✅ (com o botão da dona para esconder, na 4.3) |
 | 5 | 5.2 Textos editáveis: termos, reembolso, privacidade, rodapé, prazos | ⏳ parte pública feita (as três páginas e os links) e a gravação no servidor (4.3b); faltam as telas do editor, que vão com a 4.3 |
@@ -395,6 +395,19 @@ Os nomes que as outras fases usam são estes (em inglês, decisão 28); não mud
     - pedido cancelado com o Pix ainda por devolver: "O pedido foi cancelado e o Pix ainda não voltou.", "Já devolvi", "Você já devolveu R$ 45,00 para Rafa_DD?", "O comprador recebe o aviso no chat.", "Ainda não" e "Pix do pedido 1366 devolvido.";
     - o e-mail do comprador só aparece quando a conta tem o e-mail confirmado;
     - o texto de exemplo do chat ("Escreva para o comprador") ainda termina em reticências em 320 px; no iPhone SE (375 px) aparece inteiro.
+- **Feito na 4.3, parte B (itens e kits).** As regras estão em `docs/ARCHITECTURE.md`, "Items and kits in the panel":
+  - telas: `/painel/itens` (a bolsa e o pergaminho), `/painel/itens/novo`, `/painel/itens/novo-kit` e `/painel/itens/<id>` (editar um item ou um kit). A Neru vê e muda só os dela; a dona, os de todos;
+  - preço, estoque e "Na loja" mudam no pergaminho, são salvos na hora e têm "Desfazer". A loja mostra na visita seguinte;
+  - "Cupons, pacote com 1.000" mantém o "com 1.000" em 390 px: quando o nome não cabe, quem é cortado é o começo;
+  - peças novas para a parte C em `src/lib/ui/panel/`: `useToastPlace()` (o que o aviso não pode cobrir), `useNarrow()` e os ícones de olho, lápis, foto, mais, menos e fechar;
+  - sem desenho [proposta]:
+    - o que "Trocar" abre no kit: "Escolha a roupa" (ou "o chapéu", "a arma"), a busca "Buscar item", a lista com preço e estoque, "Tirar do kit" e "Cancelar". O lugar vazio tem "Escolher". Entram os itens da mesma vendedora que não estão em outro lugar do kit;
+    - kit com duas peças: "o estoque das duas baixa junto". Sem desconto, "O comprador economiza R$ 0,00";
+    - títulos "Novo kit" e "Editar o kit"; "Nome do kit" no cartão enquanto não há nome; "Escolha a categoria" em vez de uma categoria já marcada; item novo com estoque 1 e o atributo "Tipo";
+    - só para a dona, com mais de uma vendedora: "Quem vende", "Escolha quem vende" e "Escolha quem vende este item.";
+    - foto: "Escolher a foto" quando não há uma, "Enviando a foto", e as frases de erro do chat;
+    - depois de salvar, a pessoa fica na página, com "Item salvo." ou "Kit salvo.";
+  - ⚠️ esconder um item que é peça não tira o kit da loja (é a regra da 4.3b). O servidor sabe em quais kits ele está (`inKits`), mas o desenho não tem onde dizer isso.
 
 **4.4 Aviso no Discord** (decisão 24):
 - quando o pedido vai para `paid`, `notifySeller` manda uma mensagem no canal da Neru pelo webhook `DISCORD_WEBHOOK_PEDIDOS`, com o número do pedido, o item, a quantidade e o link do painel. O texto é [proposta];

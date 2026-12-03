@@ -38,6 +38,11 @@ describe('cardTag', () => {
     ['princesa-risonha-feminino', null],
     ['super-faca-do-bakufu', null],
   ])('%s shows %s', (slug, tag) => expect(cardTag(demo(slug))).toBe(tag))
+
+  it('says nothing of a kit that is still being put together', () => {
+    const kit = demo('kit-bakufu-feminino-completo')
+    expect(cardTag({ ...kit, pieceRoles: ['hat'] })).toBeNull()
+  })
 })
 
 describe('tooltipLines', () => {

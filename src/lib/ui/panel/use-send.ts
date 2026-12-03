@@ -2,18 +2,20 @@
 // How a button of the panel asks the server for something.
 import { startTransition, useState, useTransition } from 'react'
 
-const OFFLINE = 'Não deu para enviar. Confira a internet e tente de novo.'
+/** What every sending of the panel says without a connection. */
+export const OFFLINE = 'Não deu para enviar. Confira a internet e tente de novo.'
 
 /**
  * `send(action, done)` runs a server action, one at a time, and `done` gets its answer together with the page
- * the server drew again. Without a connection nothing changes: `problem` says so, for <SendProblem>.
+ * the server drew again. Without a connection nothing changes: `problem` says so, for <SendProblem>. With
+ * `together`, a second action does not wait for the first: for controls that show the change at once.
  */
-export function useSend() {
+export function useSend({ together = false } = {}) {
   const [pending, startSending] = useTransition()
   const [problem, setProblem] = useState<string | null>(null)
 
   function send<Answer>(action: () => Promise<Answer>, done: (answer: Answer) => void) {
-    if (pending) return
+    if (pending && !together) return
     setProblem(null)
     startSending(async () => {
       try {

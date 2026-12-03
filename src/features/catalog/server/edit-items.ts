@@ -16,6 +16,7 @@ import {
   checkKitForm,
   itemSlug,
   KIT_CATEGORY,
+  NO_SELLER,
   stockAfter,
   UNKNOWN_CATEGORY,
   WRONG_PIECE,
@@ -38,7 +39,6 @@ export type Change<Value> = { before: Value; after: Value }
 export type ItemTarget = { id: null; sellerId?: number } | { id: number; stockSeen: number }
 
 const LOST_PHOTO = 'Essa foto não está mais guardada. Escolha de novo.'
-const NO_SELLER = 'Escolha quem vende este item.'
 
 type ItemRow = typeof items.$inferSelect
 type Kind = ItemRow['kind']

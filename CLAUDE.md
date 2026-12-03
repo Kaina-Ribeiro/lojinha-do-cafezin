@@ -66,7 +66,7 @@ Rules for AI coding sessions in this repository. Details: [README.md](README.md)
 - Items and kits are written only by `src/features/catalog/server/edit-items.ts` (actions for the panel's
   screens: `panel-actions.ts`). A stock edit is never a plain value: the screen also sends the stock it was
   showing, and `stockAfter()` puts the difference on the stock of now. An item's `slug` never changes, and
-  an item is hidden, never deleted.
+  an item is hidden, never deleted. The shop's card without its link is `ItemCardFace` (the form's preview).
 - People: a role, `users.deactivatedAt` and the seller profile of an account change only through
   `src/features/auth/server/people.ts`, which keeps at least one owner.
 - The `settings` row: `saveStore()` (`src/features/settings/server/edit-settings.ts`) writes the store's data and
