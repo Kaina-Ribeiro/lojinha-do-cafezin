@@ -47,6 +47,7 @@ Quatro regras valem em todas:
 
 - "Enviar até" e "atrasado" são `sendBy()` e `isLate()` de `src/features/settings/domain/store-hours.ts`.
 - Os dados vêm de `getPanelCounts`, `getPanelOrders` e `getPanelOrder` (tarefa 4.3a); "Mensagem nova" é `hasNewMessage`.
+- A busca aparece só em "Todos" e fica depois das abas, para nenhuma aba sair de baixo do dedo.
 - O chat é o `OrderChat` do site, sem outro chat.
 - "Corrigir o nick" usa os dois campos do checkout, com as mesmas palavras e os mesmos erros (`checkForm`).
 
@@ -57,7 +58,8 @@ Quatro regras valem em todas:
 - A cor da qualidade é a moldura do quadrado (`--qr`). No card da loja a moldura continua dourada. No couro, o Épico usa um laranja mais puro que o da loja, para não virar o dourado da bolsa, e o item escolhido tem um anel creme. Para quem não vê a cor, a qualidade também está no nome lido em voz alta.
 - **Estoque baixo** [proposta]: de 1 a `LOW_STOCK_MAX` (5), o mesmo limite do "Restam 5" da loja. A marca é só um ponto laranja ao lado do número, porque muito item existe em uma unidade só e isso não é um problema. Com zero, a faixa vermelha "Esgotado".
 - A aba "Estoque baixo" junta `low` e `soldOut` (`countItems` e `filterItems` contam um estado por vez).
-- Nome: até 2 linhas no quadrado, com a mesma altura em todos; inteiro no pergaminho.
+- Nome: até 2 linhas no quadrado, com a mesma altura em todos; inteiro no pergaminho. Quando não cabe, corta o começo e fica o fim, que é o que separa um item do outro: "Pedra de fortaleci… / nível 5" (`ends()` e `trim()`).
+- O maior preço (R$ 10.000,00) e o maior estoque (99.999) cabem, a partir de 320 px. De R$ 1.000,00 para cima, o número do preço diminui.
 - A busca não redesenha o campo nem a coluna do lado: ele fica no lugar, com o foco, mesmo sem resultado.
 
 **Itens: o pergaminho**
@@ -84,6 +86,7 @@ Quatro regras valem em todas:
 
 - As frases vêm de `deliveryTimeText()` e `offHoursNotice()`. A tela só edita os números.
 - A prévia dos textos usa `parseLegalText()` e `LegalText`. "Publicar" só liga depois de uma mudança.
+- "Título" e "Lista" valem para a linha inteira e põem a linha em branco que faltar em volta. Sem nada selecionado, escrevem "Título" ou "item" numa linha nova e deixam a palavra selecionada, para digitar por cima.
 
 **Pessoas**
 
@@ -95,7 +98,9 @@ Quatro regras valem em todas:
 - Com o teclado do celular aberto (`visualViewport`, classe `is-typing`), o menu de baixo e o botão de salvar saem da frente do campo. Em Dados da loja e Textos, só o botão fica preso embaixo; o aviso dele faz parte da página. "Publicar" desligado não fica preso.
 - Todo `:hover` está dentro de `@media (hover: hover)`, para não ficar preso depois do toque.
 - Um anel de foco só por controle, no formato dele. Numa caixa com campo, quem desenha o anel é a caixa, com `:has(input:focus-visible)`.
-- O aviso de baixo espera enquanto o mouse ou o foco está nele.
+- O aviso ("… Desfazer") nunca cobre um botão do que está aberto (`place()`). No computador, fica sobre a bolsa ou acima da barra de salvar. No celular, fica embaixo do cabeçalho; com o pergaminho aberto, fica acima dele ou, se não há espaço, fininho ao lado do ×, e sem o nome do item.
+- O aviso fica 8 segundos quando tem "Desfazer" e 5 quando não tem. Ele espera enquanto o mouse ou o foco está nele.
+- As telas foram conferidas de 320 a 1920 px, sem texto cortado nem um controle por cima do outro.
 - `field-sizing: content`, que ajusta a largura dos números, não existe em todo navegador; o atributo `size`, atualizado a cada tecla (`fit()`), é a reserva. O desenho foi conferido no motor do Safari com a tela de dois iPhones e no Chrome com a de um Android, com toque e com o teclado simulado, mas não no Firefox nem num celular de verdade.
 - A Neru tem a própria lista de itens e pedidos; a dona vê a de todos.
 

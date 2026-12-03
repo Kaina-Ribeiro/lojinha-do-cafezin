@@ -4,8 +4,10 @@
   const IMG = '../imagens/'
   const $ = (s, r = document) => r.querySelector(s)
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`)
-  const brl = (c) => `R$ ${(c / 100).toFixed(2).replace('.', ',')}`
-  const num = (c) => (c / 100).toFixed(2).replace('.', ',')
+  // formatBRL(), brlInput() and parseBRL() of src/lib/money.ts
+  const num = (c) => (c / 100).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+  const brl = (c) => `R$\u00a0${num(c)}`
+  const many = (n) => n.toLocaleString('pt-BR')
   const price = (c, cls = '') => { const [a, b] = num(c).split(','); return `<span class="pr ${cls}"><span class="cur">R$</span>${a}<span class="ct">,${b}</span></span>` }
 
   /* ---------- icons: the site's paths ---------- */
@@ -142,8 +144,8 @@
       const list = st.tab === 'sent' ? sent : orders.filter((o) => st.owner || o.st !== 'noStock').sort((a, b) => b.n - a.n)
       body = (st.tab === 'sent' ? `<p class="pn-lead" style="margin:0 0 14px">Falta o comprador confirmar. Depois de ${store.auto} dias o pedido vira entregue sozinho.</p>` : '') + `<div class="pn-list"><ul>${list.map(row).join('')}</ul></div>`
     }
-    return `<div class="pn-top"><h1 class="pn-h1">Pedidos</h1>${st.tab === 'all' ? `<div class="pn-search">${ic('search', 18, 2.2)}<input class="pn-in" type="search" placeholder="Nick ou número do pedido" aria-label="Buscar pedido" data-find></div>` : ''}</div>
-      <div class="pn-tabs" role="group" aria-label="Mostrar">${tabs.map(([k, l]) => `<button class="pn-tab" data-act="tab" data-k="${k}" aria-pressed="${st.tab === k}">${l}</button>`).join('')}</div>${body}`
+    // the search comes after the tabs: none of them moves from under the finger
+    return `<h1 class="pn-h1">Pedidos</h1><div class="pn-filter"><div class="pn-tabs" role="group" aria-label="Mostrar">${tabs.map(([k, l]) => `<button class="pn-tab" data-act="tab" data-k="${k}" aria-pressed="${st.tab === k}">${l}</button>`).join('')}</div>${st.tab === 'all' ? `<div class="pn-search">${ic('search', 18, 2.2)}<input class="pn-in" type="search" placeholder="Nick ou número do pedido" aria-label="Buscar pedido" data-find></div>` : ''}</div>${body}`
   }
 
   /* ---------- one order ---------- */
@@ -182,12 +184,16 @@
   // the screen opens, so an item never jumps while its stock is being changed.
   const sortBag = () => { const k = (i) => (i.on ? left0(i) : 1e9); st.bag = [...items].sort((a, b) => k(a) - k(b)).map((i) => i.id) }
   const bagList = () => st.bag.map(byId).filter(inBag[st.itab]).filter((i) => norm(`${i.name} ${i.cat}`).includes(norm(st.find)))
+  // What tells two items apart closes the name ("nível 5", "3 estrelas", "(feminino)"). When the name does not
+  // fit the two lines, the start is cut and the end stays (trim).
+  const ends = (name) => { const m = name.match(/^(.+?)(,\s+[^,]+|\s+nível \S+.*|\s+\([^)]+\).*)$/i); return m ? `<span>${esc(m[1])}</span><span class="e"><i>${esc(m[2].match(/^,?\s+/)[0])}</i>${esc(m[2].replace(/^,?\s+/, ''))}</span>` : esc(name) }
+  const trim = () => { const all = [...document.querySelectorAll('.pn-cell-n:has(.e)')]; all.forEach((e) => e.classList.remove('is-cut')); all.filter((e) => e.scrollHeight > e.clientHeight + 2).forEach((e) => e.classList.add('is-cut')) }
   function cell(i) {
     const n = left0(i), state = !i.on ? 'is-off' : !n ? 'is-out' : n <= LOW ? 'is-low' : ''
-    const tag = !i.on ? `${ic('off', 16, 2.1)}<span class="sr-only">Escondido.</span>` : !n ? 'Esgotado' : `<span class="sr-only">Estoque${n <= LOW ? ' baixo' : ''}: </span>${n <= LOW ? '<i></i>' : ''}${n}<span class="sr-only">.</span>`
+    const tag = !i.on ? `${ic('off', 16, 2.1)}<span class="sr-only">Escondido.</span>` : !n ? 'Esgotado' : `<span class="sr-only">Estoque${n <= LOW ? ' baixo' : ''}: </span>${n <= LOW ? '<i></i>' : ''}${many(n)}<span class="sr-only">.</span>`
     return `<li role="none"><button class="pn-cell ${state}" data-act="sel" data-id="${i.id}" ${phone() ? 'aria-haspopup="dialog"' : `aria-pressed="${i.id === st.sel}"`} tabindex="${i.id === st.sel ? 0 : -1}">
       <span class="pn-cell-art">${slot(i, 'pn-cell-slot')}<span class="pn-tag">${tag}</span></span>
-      <span class="pn-cell-pr"><small>R$</small> ${num(i.cents)}</span><span class="pn-cell-n">${esc(i.name)}</span><span class="sr-only">, ${Q[i.q]}</span></button></li>`
+      <span class="pn-cell-pr ${i.cents >= 1e5 ? 'is-long' : ''}"><small>R$</small> ${num(i.cents)}</span><span class="pn-cell-n">${ends(i.name)}</span><span class="sr-only">, ${Q[i.q]}</span></button></li>`
   }
   // What the buyer reads about the item, or the pieces of the kit with what is left of each one.
   function facts(i) {
@@ -224,7 +230,7 @@
     if (!keepGrid) $('[data-grid]').innerHTML = grid(list)
     else for (const c of document.querySelectorAll('.pn-grid .pn-cell')) { const on = c.dataset.id === st.sel; if (c.dataset.id) c.setAttribute('aria-pressed', on); c.tabIndex = on ? 0 : -1 }
     $('[data-sheet]').innerHTML = list.length ? sheet(byId(st.sel)) : ''
-    $('.pn-bag').classList.toggle('is-none', !list.length); fit()
+    $('.pn-bag').classList.toggle('is-none', !list.length); fit(); trim()
   }
   // One stop of Tab for the whole grid, however many items: the arrows walk inside it. On the computer the
   // parchment follows; on the phone it opens only with Enter or a tap.
@@ -294,8 +300,8 @@
   const field = (k, l, ph = '') => `<div class="pn-f"><label for="c-${k}">${l}</label><input class="pn-in" id="c-${k}" value="${esc(firm[k])}" placeholder="${ph}" data-firm="${k}"></div>`
   const footLine = () => `<span>© 2026 Lojinha do Cafezin. Todos os direitos reservados.</span><span>${[firm.name, firm.cnpj && `CNPJ ${firm.cnpj}`, firm.city, firm.email].filter(Boolean).map(esc).join(', ')}</span><span class="l">${[firm.whats && 'WhatsApp', firm.discord && 'Discord'].filter(Boolean).map((t) => `<b>${t}</b>`).join('') || 'Sem link, o WhatsApp e o Discord não aparecem.'}</span>`
   const Loja = () => shop('loja', `<h1 class="pn-h1">Dados da loja</h1><form class="pn-form" data-save-store>
-      <section class="pn-promise"><h2>Prazo de entrega</h2><p class="pn-say">Entrega em até ${blank('send', 'Enviar em até, em minutos')} minutos, das ${blank('opens', 'A loja abre às, em horas')}h às ${blank('closes', 'A loja fecha às, em horas')}h. Fora desse horário, a partir das <span data-opens>${store.opens}</span>h.</p>
-        <p class="pn-where">Toque num número para mudar. O comprador lê esta frase na página do item, na hora de comprar e no pedido. Fora do horário, o chat avisa: “Respondemos a partir das <span data-opens>${store.opens}</span>h”.</p></section>
+      <section class="pn-promise"><h2>Prazo de entrega</h2><p class="pn-say">Entrega em até ${blank('send', 'Enviar em até, em minutos')} minutos, das <span class="pn-nb">${blank('opens', 'A loja abre às, em horas')}h</span> às <span class="pn-nb">${blank('closes', 'A loja fecha às, em horas')}h.</span> Fora desse horário, a partir das <span class="pn-nb"><span data-opens>${store.opens}</span>h.</span></p>
+        <p class="pn-where">Toque num número para mudar. O comprador lê esta frase na página do item, na hora de comprar e no pedido. Fora do horário, o chat avisa: “Respondemos a partir das <span class="pn-nb"><span data-opens>${store.opens}</span>h”.</span></p></section>
       <section class="fl-card pn-paper pn-rules"><h2>Regras da compra</h2>${rule('min', 'Valor mínimo por compra', '', '', 'R$')}${rule('pix', 'O Pix vence em', 'Depois disso o item volta para o estoque.', 'minutos')}${rule('auto', 'Pedido enviado vira entregue em', 'Só se o comprador não confirmar antes.', 'dias')}</section>
       <section class="fl-card pn-paper pn-firm"><h2>Contato e dados da empresa</h2><div class="pn-fields"><div class="pn-row">${field('whats', 'Link do WhatsApp', 'https://wa.me/55…')}${field('discord', 'Link do Discord', 'https://discord.gg/…')}</div><div class="pn-row">${field('name', 'Razão social')}${field('cnpj', 'CNPJ')}</div><div class="pn-row">${field('city', 'Cidade')}${field('email', 'E-mail')}</div></div>
         <div class="pn-night"><p>No rodapé de todas as páginas</p><div data-foot>${footLine()}</div></div></section>
@@ -304,7 +310,7 @@
   const md = (s) => {
     const inl = (t) => esc(t).replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
     return s.split(/^## /m).filter((b) => b.trim()).map((b, n) => { const has = s.startsWith('## ') || n > 0, L = b.split('\n'), h = has ? L.shift() : ''
-      return `<section class="lg-sec">${has ? `<h2><span class="lg-n">${n + 1}</span>${inl(h)}</h2>` : ''}${L.join('\n').split(/\n{2,}/).filter((p) => p.trim()).map((p) => { const l = p.trim().split('\n'); return l.every((x) => x.startsWith('- ')) ? `<ul>${l.map((x) => `<li>${inl(x.slice(2))}</li>`).join('')}</ul>` : `<p>${l.map(inl).join('<br>')}</p>` }).join('')}</section>` }).join('')
+      return `<section class="lg-sec">${has ? `<h2><span class="lg-n">${n + 1}</span>${inl(h)}</h2>` : ''}${L.join('\n').split(/\n{2,}/).filter((p) => p.trim()).map((p) => { const out = []; for (const x of p.trim().split('\n')) { const ul = out.at(-1)?.ul; if (x.startsWith('- ')) ul ? ul.push([x.slice(2)]) : out.push({ ul: [[x.slice(2)]] }); else if (ul) ul.at(-1).push(x); else out.length ? out[0].p.push(x) : out.push({ p: [x] }) } return out.map((b) => (b.ul ? `<ul>${b.ul.map((x) => `<li>${x.map(inl).join('<br>')}</li>`).join('')}</ul>` : `<p>${b.p.map(inl).join('<br>')}</p>`)).join('') }).join('')}</section>` }).join('')
   }
   function Textos() {
     const t = texts[st.text], same = t.md === t.live
@@ -327,7 +333,7 @@
     const team = people.filter((p) => p.role !== 'Comprador'), buyers = people.filter((p) => !team.includes(p))
     return shop('pessoas', `<div class="pn-top"><h1 class="pn-h1">Pessoas</h1><div class="pn-search">${ic('search', 18, 2.2)}<input class="pn-in" type="search" placeholder="Nome ou e-mail" aria-label="Buscar pessoa" enterkeyhint="search" data-find></div></div>
       <section data-group><h2 class="pn-h2">Equipe da loja</h2><ul class="pn-team">${team.map(badge).join('')}</ul></section>
-      <section data-group><h2 class="pn-h2">Compradores</h2><div class="fl-card pn-ppl"><ul>${buyers.map(row).join('')}</ul></div></section><p class="pn-none is-plain" data-none hidden>Ninguém com esse nome ou e-mail.</p>`)
+      <section data-group><h2 class="pn-h2">Compradores</h2><div class="fl-card pn-ppl"><ul>${buyers.map(row).join('')}</ul></div></section><p class="pn-none is-plain" data-none hidden>Ninguém com esse nome ou <span class="pn-nb">e-mail</span>.</p>`)
   }
 
   /* ---------- the site, as Neru and the owner see it: only the header is new ---------- */
@@ -360,7 +366,7 @@
   }
   function render() {
     const back = focused(), top = $('.pn-sheet')?.scrollTop
-    draw(); fit(); locked()
+    draw(); fit(); trim(); locked(); place()
     if (top) $('.pn-sheet')?.scrollTo(0, top)
     if (back) $(back)?.focus({ preventScroll: true })
   }
@@ -388,14 +394,31 @@
     render(); scrollTo(0, 0)
     document.title = `${$('.pn-h1').textContent} | ${st.view === 'site' ? 'Lojinha do Cafezin' : 'Painel da Lojinha'}`
   }
-  let tt, run = null
-  function toast(msg, undo) {
-    const t = $('#toast')
-    t.innerHTML = `<span>${esc(msg)}</span>${undo ? '<button>Desfazer</button>' : ''}`
+  let tt, run = null, note = null
+  // `short` is the message without the item's name, for when its parchment is open on the phone.
+  function toast(msg, undo, short) {
+    const t = $('#toast'); note = { msg, short }
+    t.innerHTML = `<span></span>${undo ? '<button>Desfazer</button>' : ''}`
     if (undo) $('button', t).onclick = () => { undo(); t.classList.remove('on'); render() }
-    const go = () => { clearTimeout(tt); tt = setTimeout(() => { t.classList.remove('on'); run = null }, 8000) }
+    const go = () => { clearTimeout(tt); tt = setTimeout(() => { t.classList.remove('on'); run = null }, undo ? 8000 : 5000) }
     t.onmouseenter = t.onfocusin = () => clearTimeout(tt); t.onmouseleave = t.onfocusout = go
-    t.classList.add('on'); go()
+    place(); t.classList.add('on'); go()
+  }
+  // The message never covers a control of what is open: on the computer it stands over the bag, or over the save
+  // bar; on the phone, under the header, above the open parchment or, with no room there, beside its "×".
+  function place() {
+    const t = $('#toast'), s = t.style, paper = phone() && st.sheet && $('.pn-sheet'), bag = !phone() && $('.pn-bag-l')
+    if (!note || !$('span', t)) return
+    $('span', t).textContent = (paper && note.short) || note.msg
+    s.left = s.top = s.bottom = s.maxWidth = ''; t.classList.toggle('is-paper', !!paper)
+    const middle = (l, w) => (s.left = l + w / 2 + 'px')
+    if (paper) {
+      const top = paper.offsetTop, w = paper.offsetWidth, x = (document.documentElement.clientWidth - w) / 2; s.bottom = 'auto'
+      s.maxWidth = w - 24 + 'px'; middle(x, w); s.top = top - t.offsetHeight - 10 + 'px'
+      if (top - t.offsetHeight < 18) { s.maxWidth = w - 88 + 'px'; middle(x + 16, t.offsetWidth); s.top = top + 16 + 'px' }
+    } else if (matchMedia('(max-width: 699px)').matches) s.top = Math.max(0, $('#app header')?.getBoundingClientRect().bottom ?? 0) + 8 + 'px'
+    else if (bag) { const r = bag.getBoundingClientRect(); s.maxWidth = r.width - 24 + 'px'; middle(r.left, r.width) }
+    else if ($('.pn-save')) s.bottom = '100px'
   }
   function dialog(html, onOk, valid = () => true) {
     const d = $('#dlg'); d.innerHTML = html
@@ -410,8 +433,8 @@
     const same = !wrong && !!$('#nk').value.trim() && $('#nk').value.trim() === $('#nk2').value.trim()
     $('#nk2').classList.toggle('is-ok', same); $('#nk2-ok').hidden = !same
   }
-  const cents = (v) => Math.round(parseFloat(String(v).replace(/\./g, '').replace(',', '.')) * 100)
-  const setStock = (i, v) => { const was = run?.id === i.id ? run.was : i.stock; i.stock = Math.max(0, Math.floor(v) || 0); if (i.stock === was) { run = null; return $('#toast').classList.remove('on') } run = { id: i.id, was }; toast(`${i.name}: estoque de ${was} para ${i.stock}.`, () => { i.stock = was; run = null }) }
+  const cents = (v) => { const t = String(v).replace(/^\s*R\$/, '').trim(), m = t.match(/^(\d{1,3}(?:\.\d{3})+|\d{1,12})(?:,(\d{1,2}))?$/) ?? t.match(/^(\d{1,12})\.(\d{1,2})$/); return m ? +m[1].replaceAll('.', '') * 100 + +(m[2] ?? '').padEnd(2, '0') : NaN }
+  const setStock = (i, v) => { const was = run?.id === i.id ? run.was : i.stock; i.stock = Math.max(0, Math.floor(v) || 0); if (i.stock === was) { run = null; return $('#toast').classList.remove('on') } run = { id: i.id, was }; const what = `stoque de ${many(was)} para ${many(i.stock)}.`; toast(`${i.name}: e${what}`, () => { i.stock = was; run = null }, `E${what}`) }
   const formCard = () => { const f = $('[data-edit]'), kit = f.dataset.edit === 'kit', i = kit ? byId('kit') : byId(st.item) ?? (st.item === 'novo' ? { img: '' } : byId('perola4')), g = new FormData(f), c = cents(g.get('cents')) || 0; $('[data-card]').innerHTML = card({ ...i, name: g.get('name'), cat: g.get('cat') ?? 'Kits', q: g.get('q'), level: g.get('level'), cents: c, stock: kit ? left0(i) : +g.get('stock') || 0, old: kit ? 9000 : 0 }); $('[data-thumb]').innerHTML = thumb({ ...i, q: g.get('q') }); $('#f-n').className = `pn-name q-${g.get('q')}`; if (kit) $('[data-save]').textContent = brl(Math.max(0, 9000 - c)) }
 
   // the focus goes with the item that moved, or to what is left when its button is gone
@@ -454,12 +477,24 @@
       $('#nk').oninput = $('#nk2').oninput = () => nickState(null) },
     delivered: (d) => { const o = orders.find((x) => x.n === +d.n); dialog(`<h2>Marcar o pedido ${o.n} como entregue?</h2><p>Normalmente é o comprador que confirma. Use quando ele avisou por outro lugar que recebeu.</p><div class="pn-acts"><button class="pn-lbtn is-lg" data-ok>Marcar como entregue</button><button class="pn-btn2" data-no>Cancelar</button></div>`, () => { o.st = 'delivered'; render(); toast(`Pedido ${o.n} entregue.`) }) },
     less: (d) => { const i = byId(d.id); setStock(i, i.stock - 1); render() }, more: (d) => { const i = byId(d.id); setStock(i, i.stock + 1); render() },
-    on: (d) => { const i = byId(d.id); i.on = !i.on; render(); toast(i.on ? `${i.name} voltou para a loja.` : `${i.name} saiu da loja.`, () => (i.on = !i.on)) },
+    on: (d) => { const i = byId(d.id); i.on = !i.on; render(); toast(i.on ? `${i.name} voltou para a loja.` : `${i.name} saiu da loja.`, () => (i.on = !i.on), i.on ? 'Voltou para a loja.' : 'Saiu da loja.') },
     'f-less': () => { const f = $('#f-s'); f.value = Math.max(0, +f.value - 1); formCard() }, 'f-more': () => { const f = $('#f-s'); f.value = +f.value + 1; formCard() },
     'f-on': (d, e, b) => { const on = b.getAttribute('aria-checked') !== 'true'; b.setAttribute('aria-checked', on); $('span', b).textContent = on ? 'Na loja' : 'Escondido' },
     'attr-add': () => { const w = $('.pn-attr')?.parentNode; st.attrs.push(['', '']); render(); w && $(`[data-a="${st.attrs.length - 1}-0"]`).focus() }, 'attr-x': (d) => { st.attrs.splice(+d.k, 1); render(); kept('[data-act=attr-add]') },
     text: (d) => { st.text = d.k; render() },
-    md: (d) => { const t = $('[data-md]'), s = t.value.slice(t.selectionStart, t.selectionEnd); t.setRangeText({ title: `\n\n## ${s || 'Título'}\n`, bold: `**${s || 'texto'}**`, list: `\n- ${s || 'item'}` }[d.k]); t.focus(); t.dispatchEvent(new Event('input', { bubbles: true })) },
+    // Title and list take whole lines, with the blank line the page needs around them. What was put in stays selected, to type over.
+    md: (d) => {
+      const t = $('[data-md]'), v = t.value, a = t.selectionStart, b = t.selectionEnd, mark = { title: '## ', list: '- ' }[d.k]
+      const put = (from, to, before, text, after, skip) => { t.setRangeText(before + text + after, from, to); t.setSelectionRange(from + before.length + skip, from + before.length + text.length - (mark ? 0 : skip)) }
+      if (!mark) put(a, b, '', `**${v.slice(a, b) || 'texto'}**`, '', 2)
+      else {
+        const from = v.slice(0, a).lastIndexOf('\n') + 1, to = (v + '\n').indexOf('\n', b), line = v.slice(from, to), add = a === b
+        const lines = add ? [mark + (d.k === 'list' ? 'item' : 'Título')] : line.split('\n').filter((x) => x.trim()).map((x) => mark + x.replace(/^(- |#+ )/, ''))
+        const top = v.slice(0, add && line.trim() ? to : from).trimEnd(), end = v.slice(to).trimStart(), list = d.k === 'list'
+        put(top.length, v.length - end.length, !top ? '' : list && /(^|\n)- [^\n]*$/.test(top) ? '\n' : '\n\n', lines.join('\n'), !end ? '' : !list || end.startsWith('- ') ? '\n' : '\n\n', mark.length)
+      }
+      t.focus(); t.dispatchEvent(new Event('input', { bubbles: true }))
+    },
     publish: () => { const t = texts[st.text]; t.v++; t.live = t.md; render(); toast(`${t.name}: versão ${t.v} publicada.`) },
     'rk-up': (d) => climb(+d.k, -1), 'rk-down': (d) => climb(+d.k, 1),
     'rk-x': (d) => { const k = +d.k, [id] = ranking.splice(k, 1); render(); kept('[data-rk]'); toast(`${byId(id).name} saiu da lista.`, () => ranking.splice(k, 0, id)) }, 'rk-add': () => { ranking.push($('[data-rk]').value); render() },
@@ -485,7 +520,7 @@
   })
   document.addEventListener('change', (e) => {
     const t = e.target, d = t.dataset
-    if (d.price) { const i = byId(d.price), was = i.cents, c = cents(t.value); if (!(c > 0)) { t.value = num(was); return toast('Escreva um preço, como 6,00.') } i.cents = c; t.value = num(c); if (c !== was) { render(); toast(`${i.name}: preço de ${brl(was)} para ${brl(c)}.`, () => (i.cents = was)) } }
+    if (d.price) { const i = byId(d.price), was = i.cents, c = cents(t.value); if (!(c > 0)) { t.value = num(was); return toast('Escreva um preço, como 6,00.') } i.cents = c; t.value = num(c); if (c !== was) { render(); toast(`${i.name}: preço de ${brl(was)} para ${brl(c)}.`, () => (i.cents = was), `Preço de ${brl(was)} para ${brl(c)}.`) } }
     if (d.stock) { setStock(byId(d.stock), +t.value); render() }
     if (d.store) { const c = d.store === 'min' ? cents(t.value) : +t.value; if (!(c > 0)) toast('Escreva um número maior que zero.'); else store[d.store] = c; t.value = d.store === 'min' ? num(store.min) : store[d.store] }
     if (d.role) { const p = people[+d.role], was = p.role; p.role = t.value; render(); toast(`${p.name} agora é ${p.role}.`, () => (p.role = was)) }
@@ -509,8 +544,10 @@
     document.documentElement.style.setProperty('--pn-kb', kb ? Math.max(0, lost - screen.offsetTop) + 'px' : '0px')
     document.documentElement.style.setProperty('--pn-vh', kb ? screen.height + 'px' : '100dvh')
     if (kb && st.sheet) document.activeElement?.closest('.pn-ctl')?.scrollIntoView({ block: 'center' })
+    place()
   }
   screen?.addEventListener('resize', onScreen); screen?.addEventListener('scroll', onScreen)
+  addEventListener('resize', () => { trim(); place() })
   addEventListener('hashchange', route)
   route()
 }
