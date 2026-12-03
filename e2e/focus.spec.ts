@@ -43,7 +43,9 @@ async function expectOneRing(control: Locator, box: string) {
 
 const search = (page: Page) => page.getByRole('searchbox', { name: 'Buscar itens' })
 
-test('the searches and the sort box have one ring, on the box the visitor sees', async ({ page }) => {
+test('the searches and the sort box have one ring, on the box the visitor sees', async ({
+  page,
+}) => {
   const isPhone = (page.viewportSize()?.width ?? 0) < 1000
   await page.goto('/')
   await expectOneRing(search(page), 'hm-search')
