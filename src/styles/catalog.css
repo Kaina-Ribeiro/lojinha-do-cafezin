@@ -75,7 +75,7 @@
 .ct-q::-webkit-search-cancel-button {
   -webkit-appearance: none;
 }
-.ct-find:focus-within {
+.ct-find:has(input:focus-visible) {
   border-color: var(--violet);
   box-shadow:
     0 0 0 3px var(--violet-tint),
@@ -444,6 +444,8 @@
     flex: 1;
     text-align: right;
     text-align-last: right;
+    /* Under 16px the iPhone zooms the page in on the focus. */
+    font-size: 16px;
   }
 }
 @media (max-width: 599px) {
@@ -467,7 +469,7 @@
     background: transparent;
     box-shadow: none;
   }
-  .ct-find:focus-within {
+  .ct-find:has(input:focus-visible) {
     box-shadow: none;
   }
   .ct-search {
@@ -479,7 +481,7 @@
     border: 1px solid var(--line);
     box-shadow: var(--shadow-search);
   }
-  .ct-search:focus-within {
+  .ct-search:has(input:focus-visible) {
     border-color: var(--violet);
     box-shadow:
       0 0 0 3px var(--violet-tint),

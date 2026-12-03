@@ -1,0 +1,126 @@
+// The store in the hand: an iPhone (WebKit, the engine of every browser there) and an Android phone
+// (Chromium), both with touch, their real sizes and the fonts' real widths. Only what a phone changes is
+// here; the rest of the suite covers the rules at 375 px. The purchase writes orders and stock, so these
+// projects run last, one phone after the other (playwright.config.ts).
+import { expect, test, type Page } from '@playwright/test'
+import pg from 'pg'
+import { runOnE2eDatabase } from './seed-database'
+
+test.use({ baseURL: 'http://127.0.0.1:3101' })
+
+const adminBase = (process.env.DATABASE_URL_ADMIN ?? 'postgres://lojinha:lojinha@127.0.0.1:5435')
+  .trim()
+  .replace(/\/+$/, '')
+const db = new pg.Pool({ connectionString: `${adminBase}/lojinha_e2e`, max: 1 })
+
+const PEARL = 'perola-de-dano-nivel-4'
+
+/** Back to the demo stock and orders, which the purchase tests of the other projects may have left changed. */
+async function reset() {
+  await db.query('TRUNCATE orders, last_nicks, rate_limits CASCADE')
+  runOnE2eDatabase('pnpm seed')
+}
+test.beforeAll(reset)
+test.afterAll(async () => {
+  await reset()
+  await db.end()
+})
+
+async function expectToFit(page: Page) {
+  const extra = await page.evaluate(
+    () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+  )
+  expect(extra, `${page.url()} scrolls sideways`).toBeLessThanOrEqual(0)
+}
+
+/** Under 16 px, the iPhone zooms the page in when the field gets the focus, and does not zoom back. */
+async function expectNoZoomOnFocus(page: Page) {
+  const small = await page
+    .locator('input:visible, select:visible, textarea:visible')
+    .evaluateAll((fields) =>
+      fields
+        .filter((field) => !['checkbox', 'radio'].includes((field as HTMLInputElement).type))
+        .filter((field) => parseFloat(getComputedStyle(field).fontSize) < 16)
+        .map((field) => field.outerHTML.slice(0, 80)),
+    )
+  expect(small, page.url()).toEqual([])
+}
+
+test('every public page fits the phone and no field zooms it', async ({ page }) => {
+  for (const path of [
+    '/',
+    '/itens',
+    '/itens?q=xyzxyz',
+    `/item/${PEARL}`,
+    '/kit/kit-bakufu-feminino-completo',
+    '/entrar',
+    '/termos',
+    '/reembolso',
+    '/privacidade',
+    '/nao-existe',
+  ]) {
+    await page.goto(path)
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+    await expectToFit(page)
+    await expectNoZoomOnFocus(page)
+  }
+})
+
+test('the menu opens, leads to a section and closes, by touch', async ({ page }) => {
+  await page.goto('/itens')
+  const header = page.getByRole('banner')
+  const menu = header.getByRole('navigation', { name: 'Menu', exact: true })
+  await header.getByRole('button', { name: 'Abrir o menu' }).tap()
+  await expect(menu.getByRole('link', { name: 'Como funciona' })).toBeVisible()
+  await expectToFit(page)
+  await header.getByRole('button', { name: 'Fechar o menu' }).tap()
+  await expect(menu).toBeHidden()
+
+  await header.getByRole('button', { name: 'Abrir o menu' }).tap()
+  await menu.getByRole('link', { name: 'Como funciona' }).tap()
+  await expect(page).toHaveURL(/\/#/)
+  await expect(menu).toBeHidden()
+})
+
+test('from the search of the home to the Pix, by touch', async ({ page }) => {
+  await page.goto('/')
+  await page.getByRole('searchbox').tap()
+  await page.getByRole('searchbox').fill('perola dano')
+  await page.locator('main').getByRole('button', { name: 'Buscar' }).tap()
+  await expect(page).toHaveURL(/\/itens\?q=/)
+  await page.locator('.ct-grid a.icard').filter({ hasText: 'Pérola de Dano nível 4' }).tap()
+  await expect(page).toHaveURL(`/item/${PEARL}`)
+
+  await page.getByRole('button', { name: 'Aumentar a quantidade' }).tap()
+  await page.getByRole('link', { name: 'Comprar agora' }).first().tap()
+  await expect(page).toHaveURL(/\/entrar\?/)
+  await page.getByLabel('E-mail').fill('comprador@lojinha.test')
+  await page.getByLabel('Senha').fill('cafezin-e2e')
+  await page.getByRole('button', { name: 'Entrar com a conta de teste' }).tap()
+
+  await expect(page).toHaveURL(`/comprar/${PEARL}?qtd=2`)
+  await expectToFit(page)
+  await expectNoZoomOnFocus(page)
+  await page.getByLabel('Nick no DDTank').fill('Rafa_DD')
+  await page.getByLabel('Digite o nick de novo').fill('Rafa_DD')
+  await page
+    .locator('.co-check')
+    .filter({ hasText: 'LV 20' })
+    .tap({ position: { x: 24, y: 24 } })
+  await page
+    .locator('.co-check')
+    .filter({ hasText: 'Li e aceito' })
+    .tap({ position: { x: 24, y: 24 } })
+  await page.getByRole('button', { name: 'Pagar com Pix' }).tap()
+
+  await expect(page).toHaveURL(/\/pedido\/\d+\/pix$/)
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Pague com Pix')
+  await expectToFit(page)
+
+  await page.goto('/minhas-compras')
+  await expectToFit(page)
+  await page.getByRole('link', { name: /Enviado no correio do jogo/ }).tap()
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('Pedido')
+  await expectToFit(page)
+  await expectNoZoomOnFocus(page)
+})

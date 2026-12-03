@@ -1,0 +1,86 @@
+// Focus: every field shows one ring, and only one, in the shape of the box the visitor sees. It checks the
+// production build, where the order of the CSS rules is the one that ships, at both widths and on both
+// phones (playwright.config.ts). It only looks: nothing is sent, so it runs next to the catalog tests.
+import { expect, test, type Locator, type Page } from '@playwright/test'
+
+const demoSite = 'http://127.0.0.1:3101'
+
+// Without transitions, the ring is complete as soon as the field has the focus.
+test.use({ contextOptions: { reducedMotion: 'reduce' } })
+
+/** What draws a ring when `control` has the focus: itself or a box around it. */
+async function rings(control: Locator): Promise<{ box: string; rounded: boolean }[]> {
+  await control.scrollIntoViewIfNeeded()
+  await control.focus()
+  await expect(control).toBeFocused()
+  return control.evaluate((field: HTMLElement) => {
+    const look = () => {
+      const boxes: { element: Element; outline: boolean; shadow: string }[] = []
+      for (let at: Element | null = field; at && at !== document.body; at = at.parentElement) {
+        const style = getComputedStyle(at)
+        const outline = style.outlineStyle !== 'none' && parseFloat(style.outlineWidth) > 0
+        boxes.push({ element: at, outline, shadow: style.boxShadow })
+        // A see-through control (the checkbox under its drawing) shows no ring of its own.
+        if (style.opacity === '0') boxes.pop()
+      }
+      return boxes
+    }
+    const focused = look()
+    field.blur()
+    const resting = look()
+    return focused
+      .filter(({ outline, shadow }, at) => outline || shadow !== resting[at]?.shadow)
+      .map(({ element }) => ({
+        box: element.className || element.tagName,
+        rounded: parseFloat(getComputedStyle(element).borderTopLeftRadius) >= 8,
+      }))
+  })
+}
+
+async function expectOneRing(control: Locator, box: string) {
+  expect(await rings(control)).toEqual([{ box, rounded: true }])
+}
+
+const search = (page: Page) => page.getByRole('searchbox', { name: 'Buscar itens' })
+
+test('the search of the home and of the catalog has one ring, on the pill', async ({ page }) => {
+  const isPhone = (page.viewportSize()?.width ?? 0) < 1000
+  await page.goto('/')
+  await expectOneRing(search(page), 'hm-search')
+  await page.goto('/itens')
+  await expectOneRing(search(page), isPhone ? 'ct-search' : 'ct-find')
+  await expect(page.getByLabel('Ordenar por')).toBeVisible()
+  expect(await rings(page.getByLabel('Ordenar por'))).toHaveLength(1)
+})
+
+test('the button inside the pill has its own ring, and the pill has none', async ({ page }) => {
+  test.skip((page.viewportSize()?.width ?? 0) < 1000, 'on a phone the button is under the pill')
+  for (const path of ['/', '/itens']) {
+    await page.goto(path)
+    await search(page).focus()
+    await page.keyboard.press('Tab')
+    const button = page.locator('.hm-search-go, .ct-go')
+    expect(await rings(button), path).toHaveLength(1)
+  }
+})
+
+test('the fields of the login, the checkout and the chat have one ring each', async ({ page }) => {
+  await page.goto(`${demoSite}/entrar`)
+  await expectOneRing(page.getByLabel('E-mail'), 'co-in')
+  await expectOneRing(page.getByLabel('Senha'), 'co-in')
+
+  await page.getByLabel('E-mail').fill('comprador@lojinha.test')
+  await page.getByLabel('Senha').fill('cafezin-e2e')
+  await page.getByRole('button', { name: 'Entrar com a conta de teste' }).click()
+  await expect(page).toHaveURL(`${demoSite}/`)
+
+  await page.goto(`${demoSite}/comprar/perola-de-dano-nivel-4`)
+  await expectOneRing(page.getByLabel('Nick no DDTank'), 'co-in')
+  await expectOneRing(page.getByLabel('Digite o nick de novo'), 'co-in')
+  await expectOneRing(page.getByRole('checkbox', { name: /LV 20/ }), 'co-check')
+  await expectOneRing(page.getByRole('checkbox', { name: /Li e aceito/ }), 'co-check')
+
+  await page.goto(`${demoSite}/minhas-compras`)
+  await page.getByRole('link', { name: /Enviado no correio do jogo/ }).click()
+  await expectOneRing(page.getByLabel('Mensagem para o vendedor'), 'pd-in')
+})
