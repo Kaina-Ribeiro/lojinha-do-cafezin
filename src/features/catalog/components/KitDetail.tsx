@@ -9,6 +9,7 @@ import { Price } from '@/lib/ui/Price'
 import { Slot } from '@/lib/ui/Slot'
 import { joinPt, pieceRoleLabel, qualityClass } from '../domain/card'
 import { attributeRows, qualityLine } from '../domain/item-page'
+import { pieceWell } from '../domain/piece-picture'
 import type { CatalogCard } from '../server/cards'
 import type { ItemPage } from '../server/item-page'
 import { AttributeRows } from './AttributeRows'
@@ -25,7 +26,7 @@ import {
   SellerCard,
   UnitsLeft,
 } from './detail-parts'
-import { KitScene, pieceWell } from './KitScene'
+import { KitScene } from './KitScene'
 import { QuantityProvider, TotalSaving } from './Quantity'
 
 const ACTION = 'Comprar o kit'

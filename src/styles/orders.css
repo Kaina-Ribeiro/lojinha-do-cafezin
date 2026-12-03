@@ -1285,6 +1285,15 @@
     padding: 0 14px;
   }
 }
+/* An iPhone SE loses the last letter; smaller text in the field itself would make it zoom. */
+@media (max-width: 384px) {
+  .pd-in {
+    padding: 0 12px;
+  }
+  .pd-in::placeholder {
+    font-size: 15px;
+  }
+}
 
 /* the photo large, over the page; the same night in both themes */
 html:has(.pd-view[open]) {

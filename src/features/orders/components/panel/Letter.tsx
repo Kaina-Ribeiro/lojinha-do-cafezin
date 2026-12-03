@@ -4,6 +4,7 @@
 import Link from 'next/link'
 import { useEffect, useRef, useState } from 'react'
 import { pieceRoleLabel, qualityClass, unbrokenName } from '@/features/catalog/domain/card'
+import { pieceWell } from '@/features/catalog/domain/piece-picture'
 import { formatBRL } from '@/lib/money'
 import { PanelIcon } from '@/lib/ui/panel/PanelIcon'
 import { SendProblem } from '@/lib/ui/panel/SendProblem'
@@ -225,7 +226,11 @@ export function Letter({
           <ul className="pn-pieces" aria-label="Peças do kit">
             {order.kitPieces.map((piece) => (
               <li key={piece.name}>
-                <Slot size={quality} tone="br" src={piece.image?.thumb} />
+                <Slot
+                  size={quality}
+                  tone="br"
+                  well={pieceWell(piece.role, piece.image, order.image)}
+                />
                 {piece.role ? pieceRoleLabel(piece.role) : piece.name}
               </li>
             ))}

@@ -192,7 +192,8 @@
   font-weight: 800;
   letter-spacing: -0.03em;
 }
-.pn-mark.is-word strong {
+/* a word in the place of the hour: off the circle */
+.pn-mark.is-word .pn-stamp strong {
   font-size: 20px;
 }
 .pn-letter.is-late .pn-mark,
@@ -314,7 +315,9 @@
   color: var(--ink-2);
 }
 .pn-refund a {
+  padding: 12px 0; /* inside a sentence, and still easy to touch */
   font-weight: 700;
+  white-space: nowrap;
 }
 /* the letters below it in the pile */
 .pn-next {
@@ -640,6 +643,9 @@
   .pn-stamp p {
     font-size: 13px;
   }
+  .pn-mark.is-word .pn-stamp strong {
+    font-size: 16px;
+  }
   .pn-stamp .w {
     display: none;
   }
@@ -653,6 +659,10 @@
     grid-template-columns: 92px minmax(0, 1fr);
     gap: 10px 14px;
     padding: 20px 22px;
+  }
+  /* the one that opens comes whole into what the header and the bar leave */
+  .pn-letter {
+    scroll-margin: -36px 0 -84px;
   }
   .pn-mail .pn-stamp {
     width: 104px;

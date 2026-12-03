@@ -10,7 +10,7 @@ import { getSettings } from '@/features/settings/server/queries'
 import { KeepFresh } from '@/lib/ui/panel/KeepFresh'
 
 // The template of layout.tsx is for the addresses under this one.
-export const metadata: Metadata = { title: 'Pedidos | Painel da Lojinha' }
+export const metadata: Metadata = { title: { absolute: 'Pedidos | Painel da Lojinha' } }
 
 /** The orders, in the list the address asks for. */
 export default async function PanelOrdersPage({ searchParams }: PageProps<'/painel'>) {

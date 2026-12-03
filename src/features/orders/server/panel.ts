@@ -23,16 +23,14 @@ import { items, kitPieces, messages, orderReads, orders, sellers, users } from '
 import { AccessError, canSeeBuyerEmail, isOwner, rolesThat } from '@/features/auth/domain/access'
 import type { User } from '@/features/auth/domain/account'
 import { requireRole } from '@/features/auth/server/session'
+import { toImage, type CatalogImage } from '@/features/catalog/server/cards'
 import type { ItemPage } from '@/features/catalog/server/item-page'
-import { imageUrl } from '@/features/media/server/images'
 import { isLate, sendBy } from '@/features/settings/domain/store-hours'
 import { getSettings } from '@/features/settings/server/queries'
 import type { MessageAuthor } from '../domain/messages'
 import { parseOrderNumber } from '../domain/order-number'
 import type { OrderStatus } from '../domain/order-status'
 import type { PanelView } from '../domain/panel'
-
-type Image = { thumb: string } | null
 
 /** An order as the panel shows it. Name, price and picture are the order's own copies; dates are ISO. */
 export type PanelOrder = {
@@ -41,7 +39,7 @@ export type PanelOrder = {
   nick: string
   buyerName: string
   name: string
-  image: Image
+  image: CatalogImage | null
   quality: ItemPage['quality']
   kind: ItemPage['kind']
   saleUnit: string | null
@@ -52,7 +50,11 @@ export type PanelOrder = {
    * The pieces of a kit that was bought; empty for an item. Which ones is the order's own list; their names
    * and pictures are today's. `role` is null for one that left the kit.
    */
-  kitPieces: { role: 'outfit' | 'hat' | 'weapon' | null; name: string; image: Image }[]
+  kitPieces: {
+    role: 'outfit' | 'hat' | 'weapon' | null
+    name: string
+    image: CatalogImage | null
+  }[]
   totalCents: number
   paidAt: string | null
   shippedAt: string | null
@@ -99,7 +101,6 @@ const ordersOf = (user: User): SQL | undefined =>
     : and(eq(sellers.userId, user.id), ne(orders.status, 'paid_out_of_stock'))
 
 const iso = (date: Date | null) => date?.toISOString() ?? null
-const image = (key: string | null): Image => (key ? { thumb: imageUrl(key, 'thumb') } : null)
 
 async function readOrders(
   user: User,
@@ -183,7 +184,7 @@ async function readOrders(
       nick: row.nick,
       buyerName: row.buyerName,
       name: row.name,
-      image: image(row.imageKey),
+      image: toImage(row.imageKey),
       quality: row.quality,
       kind: row.kind,
       saleUnit: row.saleUnit,
@@ -234,7 +235,7 @@ async function kitPiecesOf(orderIds: number[]): Promise<Map<number, PanelOrder['
     .orderBy(asc(orders.id), asc(kitPieces.sortOrder), asc(items.id))
   for (const { orderId, imageKey, ...piece } of rows) {
     const pieces = byOrder.get(orderId) ?? []
-    byOrder.set(orderId, [...pieces, { ...piece, image: image(imageKey) }])
+    byOrder.set(orderId, [...pieces, { ...piece, image: toImage(imageKey) }])
   }
   return byOrder
 }
