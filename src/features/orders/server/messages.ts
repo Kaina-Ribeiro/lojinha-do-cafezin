@@ -1,9 +1,9 @@
 import 'server-only'
 
 // The messages of an order: reads them, and is the only place that writes them.
-import { and, asc, eq, gt } from 'drizzle-orm'
+import { and, asc, eq, gt, sql } from 'drizzle-orm'
 import { db, type Transaction } from '@/db/client'
-import { messages, orders, sellers } from '@/db/schema'
+import { messages, orderReads, orders, sellers } from '@/db/schema'
 import { AccessError, canSeeOrder } from '@/features/auth/domain/access'
 import type { User } from '@/features/auth/domain/account'
 import {
@@ -90,7 +90,24 @@ function toChatMessage(row: Row, user: User, number: number): ChatMessage {
   }
 }
 
-/** The order's messages with an id above `after` (0 for all of them), oldest first. */
+/**
+ * Remembers that this person has seen the order's chat up to this message: the panel's "Mensagem nova"
+ * (./panel.ts). Never goes back, whichever of two open pages answers last.
+ */
+async function markRead(userId: string, orderId: number, lastMessageId: number): Promise<void> {
+  await db
+    .insert(orderReads)
+    .values({ userId, orderId, lastMessageId })
+    .onConflictDoUpdate({
+      target: [orderReads.orderId, orderReads.userId],
+      set: { lastMessageId: sql`greatest(${orderReads.lastMessageId}, excluded.last_message_id)` },
+    })
+}
+
+/**
+ * The order's messages with an id above `after` (0 for all of them), oldest first, for a person who has the
+ * chat open: they count as read. A list that only shows a piece of the chat never calls this.
+ */
 export async function getMessages(
   user: User | null,
   number: number,
@@ -103,6 +120,8 @@ export async function getMessages(
     .from(messages)
     .where(and(eq(messages.orderId, order.id), gt(messages.id, after)))
     .orderBy(asc(messages.id))
+  const last = rows.at(-1)
+  if (last) await markRead(user.id, order.id, last.id)
   return rows.map((row) => toChatMessage(row, user, number))
 }
 

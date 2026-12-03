@@ -96,6 +96,8 @@ export async function saveDemoOrders(
       paidAt,
       shippedAt,
       deliveredAt,
+      refundedAt: null,
+      refundedBy: null,
       checkoutKey: order.checkoutKey,
       createdAt,
     }

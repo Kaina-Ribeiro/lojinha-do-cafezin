@@ -305,7 +305,7 @@ O que quebra primeiro:
 | Preço de cada peça do kit vendida sozinha (segunda parte da pergunta 26, sem resposta) | Café | Vender as peças soltas. Até lá, a Roupa e o Chapéu do Kit Bakufu ficam no seed como itens inativos, a R$ 30,00 cada [valor inventado para a demo]; a Arma é a "Super Faca do Bakufu" da vitrine, a R$ 30,00, e as três somam os R$ 90,00 do protótipo |
 | Ícone e posição da categoria "Roupas" (decisão 51). Não está no protótipo nem no design system | Gabriel (aprovar no protótipo) | Mostrar a categoria na loja. Até lá ela existe no banco e fica escondida [proposta: categoria sem item ativo não aparece] |
 | Ranking com item escolhido pela dona (decisão 52): o que a linha mostra no lugar de "vendas na semana" e de "subiu ou desceu", e a regra de mistura com os itens vendidos. Não está no protótipo | Gabriel | Nada na demo (o seed cria pedidos de exemplo). Define a home no primeiro dia |
-| Como a loja corrige um nick errado antes do envio (decisão 34): botão no painel ou só combinando pelo chat. Não há prancheta para isso | Gabriel | Nada até a fase 4 (painel) |
+| ✅ Como a loja corrige um nick errado antes do envio (decisão 34): "Corrigir o nick" no painel, só da dona, com o nick digitado duas vezes e uma linha no chat (4.3a) [proposta] | Gabriel (aprovar com o desenho do painel) | Nada |
 | Links do WhatsApp e do Discord da loja (pergunta 8, sem resposta) | Café | Os botões do rodapé em produção |
 | Textos de termos, reembolso e privacidade, que a Café vai escrever (decisão 38) | Café | Abrir a produção. A demo usa um texto de exemplo marcado como exemplo |
 | Lista real de itens, preços e fotos (pergunta 11: "será anexado") | Café | Só a carga de dados da produção (a demo usa os itens do protótipo) |

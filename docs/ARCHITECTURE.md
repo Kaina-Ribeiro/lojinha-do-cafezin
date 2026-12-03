@@ -200,7 +200,8 @@ what came after the last message it has; there is no open connection.
   repeats one. Only `GET` moves the cursor: the answer of a `POST` may come with an id above a message
   the page has not seen yet.
 - **Steps of the order:** `transitionOrder` writes the step's line (`stepTexts`, author `system`) in the
-  same transaction and only when it moved the order, so each step appears once.
+  same transaction and only when it moved the order, so each step appears once. Two
+  more lines of the system are not steps: a corrected nick and a Pix given back (`server/manage.ts`).
 - **Who writes:** the order's buyer, its seller and the owner (`canSeeOrder`); anybody else gets a 403.
   The message keeps as whom it was written (`authorOf`), never the person's e-mail or id in the answer.
 - **Text:** 1 to 1,000 characters, trimmed, stored and shown as plain text. 20 messages per minute per
@@ -259,6 +260,34 @@ answer, only while the page is visible, and at once when the person comes back t
   next `GET`, and draws the page again.
 - **Hours of the store** (decision 49): outside `settings.opensAtHour` to `closesAtHour` (São Paulo time,
   every day) the buyer sees `offHoursNotice(settings)` above the field. Messages go all the same.
+
+### The panel's orders
+
+Reads in `server/panel.ts`, what the buttons do in `server/manage.ts`, the server actions in
+`server/panel-actions.ts`. The screens are not there yet (task 4.3).
+
+- **Who sees what:** `getPanelCounts`, `getPanelOrders` and `getPanelOrder` start with
+  `requireRole(user, rolesThat.usePanel)` and filter in SQL (`ordersOf`): the seller gets the orders whose
+  `sellers.userId` is hers, without the `paid_out_of_stock` ones; the owner gets all. What only the owner sees is in
+  `PanelOrder.support`, null for the seller, whose query does not even read the e-mail (decision 44).
+- **Lists:** `to_send` (by `paidAt`, which is also the first deadline), `sent`, `refund_due` (owner only) and `all`
+  (every order that was paid, 50 at a time, with a search by nick or number).
+- **Buttons:** each one locks the order's row, checks who is asking, and only then looks at the state. It answers
+  `done` (also to the second click) or `refused` when the order is elsewhere, and draws the page again either way.
+  `cancelPaidOrder` brings the state the owner saw: an order shipped in the meantime is not cancelled as if it was
+  still here.
+- **Stock of a cancelled order** goes back only from `paid`. A shipped item is with the buyer, and an order paid
+  without stock never took any.
+- **Refunds are made by hand** until task 3.4. An order that is `paid_out_of_stock`, or `cancelled`, without
+  `refundedAt` is a refund still to make. "Já devolvi" writes `refundedAt` and `refundedBy`, once, and "Pix devolvido"
+  in the chat; from `paid_out_of_stock` it also cancels the order.
+- **Nick** (decision 34): `correctNick`, owner only, while the order is `awaiting_payment` or `paid`, typed twice with
+  the checkout's rules (`checkNicks`). The chat keeps the old and the new one, and `last_nicks` follows when it still
+  had the wrong one.
+- **"Mensagem nova"** is per person: `order_reads` has the last message each person had on the screen. `getMessages`
+  writes it, so it happens when the chat is opened and when the open chat brings something; a list never does. It is new
+  when somebody else wrote after that; the steps of the order do not count. Next.js does not prefetch a dynamic
+  page, so a link to an order marks nothing: keep `/pedido/<number>` without `prefetch={true}`.
 
 ### The routine
 
