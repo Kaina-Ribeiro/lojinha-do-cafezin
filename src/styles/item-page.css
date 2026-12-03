@@ -823,6 +823,10 @@
   [data-theme='dark'] .it-bar {
     box-shadow: 0 -10px 30px rgba(0, 0, 0, 0.45);
   }
+  /* What gets the focus stops above the bar, never under it. */
+  html:has(.it-bar) {
+    scroll-padding-bottom: calc(96px + env(safe-area-inset-bottom));
+  }
   .it-bt {
     display: flex;
     flex-direction: column;
