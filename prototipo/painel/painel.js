@@ -203,7 +203,7 @@
       <h2>${esc(i.name)}</h2><p class="pn-meta">${gem(i.q)}<span>${i.cat}</span>${i.level ? `<span>Nível ${i.level}</span>` : ''}</p>
       <div class="pn-ctl"><div><span class="pn-l">Preço</span>${money(i.cents, `data-price="${i.id}" aria-label="Preço de ${esc(i.name)}"`)}</div>
         <div class="${out ? 'is-out' : ''}"><span class="pn-l">${out ? 'Esgotado' : 'Estoque'}</span>${many}</div></div>
-      ${out ? '<p class="pn-note is-out">Ninguém consegue comprar até você pôr estoque.</p>' : ''}${facts(i)}
+      ${out ? `<p class="pn-note is-out">Ninguém consegue comprar ${i.kit ? 'enquanto faltar uma peça' : 'até você pôr estoque'}.</p>` : ''}${facts(i)}
       <div class="pn-sheet-ft"><button class="pn-sw" role="switch" aria-checked="${i.on}" data-act="on" data-id="${i.id}" aria-label="${esc(i.name)} na loja"><i></i><span>${i.on ? 'Na loja' : 'Escondido'}</span></button>${i.on ? `<a class="pn-see" href="${href('site')}">${ic('eye', 19)}Ver na loja</a>` : '<span class="pn-note">Não aparece na loja.</span>'}
         <a class="pn-lbtn is-lg" href="${href(i.kit ? 'kit' : 'item')}" data-item="${i.id}">${ic('pen', 18, 2)}Editar o ${i.kit ? 'kit' : 'item'}</a></div></section>`
   }
@@ -224,7 +224,7 @@
     if (!keepGrid) $('[data-grid]').innerHTML = grid(list)
     else for (const c of document.querySelectorAll('.pn-grid .pn-cell')) { const on = c.dataset.id === st.sel; if (c.dataset.id) c.setAttribute('aria-pressed', on); c.tabIndex = on ? 0 : -1 }
     $('[data-sheet]').innerHTML = list.length ? sheet(byId(st.sel)) : ''
-    $('.pn-bag').classList.toggle('is-none', !list.length)
+    $('.pn-bag').classList.toggle('is-none', !list.length); fit()
   }
   // One stop of Tab for the whole grid, however many items: the arrows walk inside it. On the computer the
   // parchment follows; on the phone it opens only with Enter or a tap.
@@ -250,9 +250,10 @@
   const cats = ['Cupons', 'Pérolas', 'Pets', 'Figuras', 'Armas', 'Pedras', 'Evolução', 'Cartas', 'Roupas']
   const quality = (q) => `<fieldset class="pn-f"><legend class="l">Qualidade</legend><div class="pn-qs">${Object.entries(Q).map(([k, l]) => `<label class="pn-q q-${k}"><input type="radio" name="q" value="${k}" ${k === q ? 'checked' : ''}><i></i>${l}</label>`).join('')}</div></fieldset>`
   // the card on the store's shelf, between two neighbours: how it looks next to the others
+  const thumb = (d) => (d.img ? slot(d, 'pn-thumb') : `<span class="islot br pn-thumb q-${d.q}"><span class="in"></span></span>`)
   const show = (d, photo, help) => {
     const [a, b] = items.filter((i) => i.on && left0(i) && i.id !== d.id), side = (i) => (i ? `<div class="pn-near" aria-hidden="true">${card(i)}</div>` : '')
-    return `<aside class="pn-show" aria-label="Como fica na loja"><h2>Como fica na loja</h2><div class="pn-shelf">${side(a)}<div data-card>${card(d)}</div>${side(b)}</div><div class="pn-photo"><button type="button" class="pn-lbtn" data-act="demo">${ic('photo', 19)}${photo}</button><small>${help}</small></div></aside>`
+    return `<aside class="pn-show" aria-label="Foto e como fica na loja"><div class="pn-window"><h2>Como fica na loja</h2><div class="pn-shelf">${side(a)}<div data-card>${card(d)}</div>${side(b)}</div></div><div class="pn-photo"><span data-thumb>${thumb(d)}</span><div><button type="button" class="pn-lbtn" data-act="demo">${ic('photo', 19)}${photo}</button><small>${help}</small></div></div></aside>`
   }
   const saveBar = (on, label) => `<div class="pn-save"><button type="button" class="pn-sw" role="switch" aria-checked="${on}" data-act="f-on"><i></i><span>${on ? 'Na loja' : 'Escondido'}</span></button><a class="pn-btn2" href="${href('itens')}">Cancelar</a><button class="pn-lbtn is-lg">${label}</button></div>`
   const back = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6l6 6"/></svg>`
@@ -348,6 +349,9 @@
     const n = toSend().length, root = ownerOnly.includes(st.view) ? 'loja' : st.view === 'pedido' ? 'pedidos' : ['item', 'kit'].includes(st.view) ? 'itens' : st.view
     return [['pedidos', 'Pedidos', 'mail'], ['itens', 'Itens', 'bag'], ...(st.owner ? [['loja', 'Loja', 'store']] : [])].map(([v, l, i]) => `<a href="${href(v)}" ${root === v ? 'aria-current="page"' : ''}>${bar ? ic(i, 24) : ''}${l}${v === 'pedidos' && n ? `<span class="pn-n">${n}<span class="sr-only"> para enviar</span></span>` : ''}</a>`).join('')
   }
+  // browsers without field-sizing: the number's field is as wide as its digits
+  const nums = '.pn-gap, .pn-num input, .pn-step input'
+  const fit = () => document.querySelectorAll(nums).forEach((t) => (t.size = Math.max(1, t.value.length)))
   // what was focused before the page is drawn again
   function focused() {
     const d = document.activeElement?.dataset ?? {}, id = document.activeElement?.id
@@ -356,7 +360,7 @@
   }
   function render() {
     const back = focused(), top = $('.pn-sheet')?.scrollTop
-    draw(); locked()
+    draw(); fit(); locked()
     if (top) $('.pn-sheet')?.scrollTo(0, top)
     if (back) $(back)?.focus({ preventScroll: true })
   }
@@ -408,7 +412,7 @@
   }
   const cents = (v) => Math.round(parseFloat(String(v).replace(/\./g, '').replace(',', '.')) * 100)
   const setStock = (i, v) => { const was = run?.id === i.id ? run.was : i.stock; i.stock = Math.max(0, Math.floor(v) || 0); if (i.stock === was) { run = null; return $('#toast').classList.remove('on') } run = { id: i.id, was }; toast(`${i.name}: estoque de ${was} para ${i.stock}.`, () => { i.stock = was; run = null }) }
-  const formCard = () => { const f = $('[data-edit]'), kit = f.dataset.edit === 'kit', i = kit ? byId('kit') : byId(st.item) ?? (st.item === 'novo' ? { img: '' } : byId('perola4')), g = new FormData(f), c = cents(g.get('cents')) || 0; $('[data-card]').innerHTML = card({ ...i, name: g.get('name'), cat: g.get('cat') ?? 'Kits', q: g.get('q'), level: g.get('level'), cents: c, stock: kit ? left0(i) : +g.get('stock') || 0, old: kit ? 9000 : 0 }); $('#f-n').className = `pn-name q-${g.get('q')}`; if (kit) $('[data-save]').textContent = brl(Math.max(0, 9000 - c)) }
+  const formCard = () => { const f = $('[data-edit]'), kit = f.dataset.edit === 'kit', i = kit ? byId('kit') : byId(st.item) ?? (st.item === 'novo' ? { img: '' } : byId('perola4')), g = new FormData(f), c = cents(g.get('cents')) || 0; $('[data-card]').innerHTML = card({ ...i, name: g.get('name'), cat: g.get('cat') ?? 'Kits', q: g.get('q'), level: g.get('level'), cents: c, stock: kit ? left0(i) : +g.get('stock') || 0, old: kit ? 9000 : 0 }); $('[data-thumb]').innerHTML = thumb({ ...i, q: g.get('q') }); $('#f-n').className = `pn-name q-${g.get('q')}`; if (kit) $('[data-save]').textContent = brl(Math.max(0, 9000 - c)) }
 
   // the focus goes with the item that moved, or to what is left when its button is gone
   const kept = (q) => document.activeElement === document.body && $(q)?.focus({ preventScroll: true })
@@ -470,6 +474,7 @@
   })
   document.addEventListener('input', (e) => {
     const t = e.target, d = t.dataset
+    if (t.matches(nums)) fit()
     if ('find' in d) { const q = norm(t.value.trim()); document.querySelectorAll(':is(.pn-list, .pn-ppl, .pn-team) li').forEach((li) => (li.style.display = norm(li.dataset.name ?? li.textContent).includes(q) ? '' : 'none')); const left = [...document.querySelectorAll('[data-group]')].map((g) => (g.hidden = ![...g.querySelectorAll('li')].some((li) => !li.style.display))); if (left.length) $('[data-none]').hidden = !left.every(Boolean) }
     if (d.a) { const [n, k] = d.a.split('-'); st.attrs[n][k] = t.value }
     if ('bag' in d) { st.find = t.value.trim(); bag() } // the field itself is not drawn again: the phone's keyboard would close

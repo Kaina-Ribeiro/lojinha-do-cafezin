@@ -76,6 +76,8 @@ Quatro regras valem em todas:
 
 **Editar item e kit**
 
+- No celular a ordem muda: a foto, o formulário e, no fim, a vitrine.
+- A foto mostra a miniatura só no celular (`data-thumb`), com a cor da qualidade escolhida.
 - Os dois vizinhos do card na vitrine são só enfeite (`aria-hidden`): use dois itens da mesma loja.
 
 **Dados da loja e Textos**
@@ -93,7 +95,7 @@ Quatro regras valem em todas:
 - Todo `:hover` está dentro de `@media (hover: hover)`, para não ficar preso depois do toque.
 - Um anel de foco só por controle, no formato dele. Numa caixa com campo, quem desenha o anel é a caixa, com `:has(input:focus-visible)`.
 - O aviso de baixo espera enquanto o mouse ou o foco está nele.
-- `field-sizing: content`, que ajusta a largura dos números, não existe em todo navegador; o atributo `size` é a reserva. O desenho foi conferido no motor do Safari com a tela de dois iPhones e no Chrome com a de um Android, com toque e com o teclado simulado, mas não no Firefox nem num celular de verdade.
+- `field-sizing: content`, que ajusta a largura dos números, não existe em todo navegador; o atributo `size`, atualizado a cada tecla (`fit()`), é a reserva. O desenho foi conferido no motor do Safari com a tela de dois iPhones e no Chrome com a de um Android, com toque e com o teclado simulado, mas não no Firefox nem num celular de verdade.
 - A Neru tem a própria lista de itens e pedidos; a dona vê a de todos.
 
 ## Textos que o site ainda não tinha
