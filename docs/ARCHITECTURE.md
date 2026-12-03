@@ -204,6 +204,10 @@ what came after the last message it has; there is no open connection.
   The message keeps as whom it was written (`authorOf`), never the person's e-mail or id in the answer.
 - **Text:** 1 to 1,000 characters, trimmed, stored and shown as plain text. 20 messages per minute per
   person, over all orders.
+- **Sending twice is one message:** the browser makes up a `requestKey` for each message. `sendMessage`
+  locks the order, looks for that key of that person in that order, and only then counts the message
+  against the limit and writes it, so a retry answers the first message even when both arrive together.
+- **Append-only:** nobody edits or deletes (decision 55): the conversation is the evidence in a dispute.
 - **Other sites:** the `POST` accepts only JSON from a page of this site (`src/lib/same-origin.ts`). Next.js
   checks that for server actions, not for route handlers.
 
@@ -212,8 +216,14 @@ what came after the last message it has; there is no open connection.
 `useChat` (`components/use-chat.ts`) keeps the page of an order up to date: it asks 4 s after the last
 answer, only while the page is visible, and at once when the person comes back to it.
 
-- **What is on the screen** is the union, by id, of three lists: what the server drew, what the `GET`s
-  brought and what this page sent (`mergeMessages`). Only the first two say where the next question starts.
+- **What is on the screen** (`chatDays`, `domain/chat-view.ts`) is what the server drew, what the `GET`s
+  brought and the outbox, each message once: by id, and by `requestKey` while it has none. Only the first
+  two say where the next question starts.
+- **The outbox** (`components/outbox.ts`) has what this tab sent, one at a time and in order. A message that
+  did not go stays with "Tentar de novo" (same key) and "Descartar". It lives outside the page and in
+  `sessionStorage`, so leaving, reloading or logging in again does not lose it.
+- **Scrolling** (`use-chat-scroll.ts`): whoever is at the end follows the conversation, whoever scrolled up
+  stays there, and the form goes above the phone's keyboard.
 - **The page follows the order:** a line of the system in a `GET` draws the page again
   (`router.refresh()`), so the state, the steps and the buttons change on both sides without a reload.
   `getOrderPage` reads the chat before the order: a step that lands between the two reads comes in the

@@ -33,7 +33,8 @@ Rules for AI coding sessions in this repository. Details: [README.md](README.md)
 - Order pages: `/pedido/<number>` (chat, "Confirmar que recebi") and `/minhas-compras`. A link to an
   order is `orderHref(number, status)`: while it waits for the Pix, or expired, its page is the Pix page.
 - Chat: `messages` is inserted only by `appendMessage()` (`src/features/orders/server/messages.ts`),
-  which locks the order, so `GET /api/orders/<number>/messages?after=<id>` never loses one. A route
+  which locks the order, so `GET /api/orders/<number>/messages?after=<id>` never loses one. Messages are
+  never edited or deleted, and each `POST` brings a `requestKey`: the same key is the same message. A route
   handler that writes checks `isSameOrigin(request)` (`src/lib/same-origin.ts`).
 - Buying: only `createOrder()` (`src/features/orders/server/create-order.ts`) inserts an order, and a
   sale changes `items.stock` only through `reserveStock` / `releaseStock`
