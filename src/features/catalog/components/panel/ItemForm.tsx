@@ -7,6 +7,7 @@ import { oneLine, wholeNumber } from '@/lib/form-fields'
 import { brlInput, parseBRL } from '@/lib/money'
 import { useToast } from '@/lib/ui/panel/Toast'
 import { useSend } from '@/lib/ui/panel/use-send'
+import { useTypedEarly } from '@/lib/ui/use-typed-early'
 import type { Quality } from '../../domain/card'
 import {
   checkItemForm,
@@ -61,6 +62,7 @@ export function ItemForm({
   const router = useRouter()
   const toast = useToast()
   const box = useRef<HTMLDivElement>(null)
+  useTypedEarly(box)
   const { pending, problem, send } = useSend()
   const photo = useItemPhoto(item?.image ?? null)
   const [fields, setFields] = useState(() => fieldsOf(item))

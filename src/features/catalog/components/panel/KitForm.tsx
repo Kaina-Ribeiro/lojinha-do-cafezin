@@ -8,6 +8,7 @@ import { brlInput, formatBRL, parseBRL } from '@/lib/money'
 import { useToast } from '@/lib/ui/panel/Toast'
 import { useSend } from '@/lib/ui/panel/use-send'
 import { Slot } from '@/lib/ui/Slot'
+import { useTypedEarly } from '@/lib/ui/use-typed-early'
 import { pieceRoleLabel, type PieceRole, type Quality } from '../../domain/card'
 import { checkKitForm, KIT_CATEGORY, PIECE_ROLES } from '../../domain/item-form'
 import { pieceLeft } from '../../domain/panel-items'
@@ -47,6 +48,7 @@ export function KitForm({
   const router = useRouter()
   const toast = useToast()
   const box = useRef<HTMLDivElement>(null)
+  useTypedEarly(box)
   const { pending, problem, send } = useSend()
   const photo = useItemPhoto(kit?.image ?? null)
   const [name, setName] = useState(kit?.name ?? '')

@@ -1,4 +1,17 @@
 /* Buttons, chips, links and the section title (bundle.css). */
+/* What is drawn under 44 px answers a finger in 44: the room around it is free. */
+:is(.chip, .ct-chip, .ct-qb, .vchip, .co-qty button) {
+  position: relative;
+}
+:is(.chip, .ct-chip, .ct-qb, .vchip, .co-qty button)::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: max(100%, 44px);
+  height: 44px;
+  transform: translate(-50%, -50%);
+}
 .btn-cta {
   display: inline-flex;
   align-items: center;

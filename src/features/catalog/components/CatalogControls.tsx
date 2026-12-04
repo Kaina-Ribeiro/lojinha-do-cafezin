@@ -18,6 +18,7 @@ import {
   type ReactNode,
 } from 'react'
 import { PillCloseIcon, SearchIcon } from '@/lib/ui/icons'
+import { useTypedEarly } from '@/lib/ui/use-typed-early'
 import { qualityClass, qualityLabel } from '../domain/card'
 import {
   catalogHref,
@@ -196,6 +197,8 @@ export function CatalogSearch() {
     setText(filters.search)
   }
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined)
+  const box = useRef<HTMLFormElement>(null)
+  useTypedEarly(box)
   // One history entry per search, not one per letter.
   const typing = useRef(false)
   useEffect(() => () => clearTimeout(timer.current), [])
@@ -211,6 +214,7 @@ export function CatalogSearch() {
   return (
     <>
       <form
+        ref={box}
         action="/itens"
         className="ct-find"
         role="search"
@@ -310,6 +314,8 @@ export function CatalogCategories({
 export function CatalogBar() {
   const { filters, go } = useCatalog()
   const row = useCurrentInView(filters.quality)
+  const sort = useRef<HTMLLabelElement>(null)
+  useTypedEarly(sort)
   return (
     <div className="ct-bar">
       <div className="ct-qrow" role="group" aria-label="Filtrar por qualidade">
@@ -335,7 +341,7 @@ export function CatalogBar() {
           ))}
         </div>
       </div>
-      <label className="ct-sel">
+      <label ref={sort} className="ct-sel">
         <span>Ordenar por</span>
         <select
           value={filters.sort}

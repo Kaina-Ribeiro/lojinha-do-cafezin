@@ -316,6 +316,12 @@
   font-weight: 800;
   cursor: pointer;
 }
+/* Under 16px the iPad zooms the page in on the focus. */
+@media (pointer: coarse) {
+  .ct-sel select {
+    font-size: 16px;
+  }
+}
 .ct-sel select:focus-visible {
   outline: none;
 }
@@ -544,7 +550,6 @@
     flex: 1;
     text-align: right;
     text-align-last: right;
-    /* Under 16px the iPhone zooms the page in on the focus. */
     font-size: 16px;
   }
 }
@@ -782,7 +787,7 @@
   }
 }
 @media (max-width: 369px) {
-  .ct-q {
+  .ct-q::placeholder {
     font-size: 15px;
   }
 }

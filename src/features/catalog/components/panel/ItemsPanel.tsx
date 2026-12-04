@@ -15,6 +15,7 @@ import { LeatherFrame } from '@/lib/ui/LeatherFrame'
 import { PanelIcon } from '@/lib/ui/panel/PanelIcon'
 import { useToastPlace } from '@/lib/ui/panel/Toast'
 import { useNarrow } from '@/lib/ui/panel/use-narrow'
+import { useTypedEarly } from '@/lib/ui/use-typed-early'
 import { bagOrder, countTabs, filterItems, inTab, type BagTab } from '../../domain/panel-items'
 import type { PanelItem } from '../../server/panel-items'
 import { BagCell } from './BagCell'
@@ -90,10 +91,7 @@ export function ItemsPanel({ items: saved }: { items: PanelItem[] }) {
   const grid = useRef<HTMLDivElement>(null)
   const sheet = useRef<HTMLElement>(null)
   const find = useRef<HTMLInputElement>(null)
-  // What was typed before the page was ready, as in the chat (OrderChat.tsx).
-  useEffect(() => {
-    if (find.current!.value !== '') setSearch(find.current!.value)
-  }, [])
+  useTypedEarly(bag)
 
   const placed = order.flatMap((id) => items.filter((item) => item.id === id))
   const added = tab === 'all' ? items.filter((item) => !order.includes(item.id)) : []

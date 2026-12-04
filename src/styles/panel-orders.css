@@ -198,7 +198,7 @@
 }
 .pn-letter.is-late .pn-mark,
 .pn-letter.is-back .pn-mark {
-  color: #8c3b2b;
+  color: var(--pn-bad);
 }
 .pn-foot {
   grid-column: 1 / -1;
@@ -261,6 +261,7 @@
   font-size: 18px;
   font-weight: 800;
   text-wrap: balance;
+  overflow-wrap: anywhere; /* a nick of 20 wide letters */
 }
 .pn-ask small {
   display: block;
@@ -276,7 +277,7 @@
   animation: pn-hit 0.32s cubic-bezier(0.2, 0.7, 0.2, 1);
 }
 .pn-letter.is-sent .pn-mark {
-  color: #1f6b43;
+  color: var(--pn-good);
 }
 @keyframes pn-hit {
   from {

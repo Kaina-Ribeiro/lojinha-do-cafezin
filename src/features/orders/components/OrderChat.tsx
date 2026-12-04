@@ -6,6 +6,7 @@ import { initialOf } from '@/features/auth/domain/account'
 import { CHAT_PHOTO_TYPES } from '@/features/media/domain/chat-photos'
 import { timeText } from '@/lib/dates'
 import { CheckIcon, WarningIcon } from '@/lib/ui/icons'
+import { useTypedEarly } from '@/lib/ui/use-typed-early'
 import { chatDays, type ChatGroup, type ShownMessage } from '../domain/chat-view'
 import { cleanCaption, cleanMessage, isGoodStep, MAX_MESSAGE_LENGTH } from '../domain/messages'
 import { isWithinHours } from '../domain/order-page'
@@ -144,10 +145,7 @@ export function OrderChat({ order }: { order: OrderPage }) {
   const { log, form, onScroll, followEnd } = useChatScroll()
   const [draft, setDraft] = useState('')
   const field = useRef<HTMLInputElement>(null)
-  // On a slow phone the person writes before the page answers, and React hears nothing of what was typed.
-  useEffect(() => {
-    if (field.current!.value !== '') setDraft(field.current!.value)
-  }, [])
+  useTypedEarly(form)
   const photo = usePhotoDraft()
   const chooser = useRef<HTMLInputElement>(null)
   const attach = useRef<HTMLButtonElement>(null)
