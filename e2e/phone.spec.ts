@@ -22,6 +22,13 @@ async function reset() {
   runOnE2eDatabase('pnpm seed')
 }
 test.beforeAll(reset)
+// The buyer may have only one order waiting for the Pix (dia 0, decision 65): the one of an earlier test, or
+// of a first try of this one, expired two days ago, which no count sees.
+test.beforeEach(async () => {
+  await db.query(
+    "UPDATE orders SET status = 'expired', expires_at = now() - interval '2 days' WHERE status = 'awaiting_payment'",
+  )
+})
 test.afterAll(async () => {
   await reset()
   await db.end()

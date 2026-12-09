@@ -59,7 +59,8 @@ Rules for AI coding sessions in this repository. Details: [README.md](README.md)
   (`domain/review.ts`), never the account's name as it is, never the e-mail.
 - Buying: only `createOrder()` (`src/features/orders/server/create-order.ts`) inserts an order, and a
   sale changes `items.stock` only through `reserveStock` / `releaseStock`
-  (`src/features/catalog/server/stock.ts`), given the order's `stockItemIds`. A routine inside the
+  (`src/features/catalog/server/stock.ts`), given the order's `stockItemIds`. One order waiting for the
+  Pix per account, and a pause after two Pix left to expire (`domain/unpaid.ts`). A routine inside the
   app, every 60 s (`server/routine.ts`), expires unpaid orders and delivers the ones shipped
   `settings.autoConfirmDays` days ago; `/api/health` says `routine: 'late'` when it stops. Dates of an order
   are the database's `now()`. Nobody can buy while `settings.terms_version`

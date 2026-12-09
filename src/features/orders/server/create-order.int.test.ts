@@ -1,7 +1,7 @@
 // Integration tests of createOrder against the real Postgres: what it writes, what it refuses, and
 // the races that could sell a unit twice or lose one.
 import { randomUUID } from 'node:crypto'
-import { asc, eq, sql } from 'drizzle-orm'
+import { and, asc, eq, sql } from 'drizzle-orm'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { db } from '@/db/client'
 import { items, lastNicks, orders, settings, users } from '@/db/schema'
@@ -14,7 +14,7 @@ import {
   resetCatalog,
   type CatalogBase,
 } from '@/test/catalog'
-import { createBuyer } from '@/test/orders'
+import { createBuyer, createOrder as insertOrder } from '@/test/orders'
 import { race } from '@/test/race'
 import { createOrder, MAX_UNPAID_ORDERS, type OrderRequest } from './create-order'
 
@@ -41,6 +41,13 @@ const request = (slug: string, values: Partial<OrderRequest> = {}): OrderRequest
 })
 
 const allOrders = () => db.select().from(orders).orderBy(asc(orders.id))
+
+/** The orders of `who` waiting for the Pix are long gone: expired two days ago, out of every count. */
+const longExpired = (who: User) =>
+  db
+    .update(orders)
+    .set({ status: 'expired', expiresAt: sql`now() - interval '2 days'` })
+    .where(and(eq(orders.buyerId, who.id), eq(orders.status, 'awaiting_payment')))
 const stockOf = async (id: number) =>
   (await db.select({ stock: items.stock }).from(items).where(eq(items.id, id)))[0]!.stock
 
@@ -116,6 +123,7 @@ describe('a purchase', () => {
   it('keeps only the last nick of the buyer in that game server', async () => {
     const item = await createItem(base)
     await createOrder(buyer, request(item.slug, { nick: 'Primeiro' }))
+    await longExpired(buyer)
     await createOrder(buyer, request(item.slug, { nick: 'Último' }))
     expect(await db.select().from(lastNicks)).toMatchObject([
       { userId: buyer.id, gameServerId: base.gameServer.id, nick: 'Último' },
@@ -206,10 +214,14 @@ describe('the same form sent twice', () => {
     expect(await stockOf(item.id)).toBe(0)
   })
 
-  it('is another order when the person came back and changed it', async () => {
+  it('changed, waits for the Pix of the first one, and then is another order', async () => {
     const item = await createItem(base, { stock: 5 })
     const form = request(item.slug)
     const first = await createOrder(buyer, form)
+    expect(await createOrder(buyer, { ...form, quantity: 2 })).toEqual({
+      refusal: 'tooManyUnpaid',
+    })
+    await longExpired(buyer)
     const second = await createOrder(buyer, { ...form, quantity: 2 })
     expect(second).toHaveProperty('number')
     expect(second).not.toEqual(first)
@@ -274,6 +286,13 @@ describe('races', () => {
 })
 
 describe('unpaid orders of one account', () => {
+  it('one at a time: a second order waits for the Pix of the first', async () => {
+    const item = await createItem(base, { stock: 5 })
+    expect(await createOrder(buyer, request(item.slug))).toHaveProperty('number')
+    expect(await createOrder(buyer, request(item.slug))).toEqual({ refusal: 'tooManyUnpaid' })
+    expect(await stockOf(item.id)).toBe(4)
+  })
+
   it('are limited, also when the forms arrive together', async () => {
     const item = await createItem(base, { stock: 50 })
     const results = await Promise.all(
@@ -303,6 +322,47 @@ describe('unpaid orders of one account', () => {
       .update(orders)
       .set({ expiresAt: sql`now() - interval '1 second'` })
       .where(eq(orders.id, first!.id))
+    expect(await createOrder(buyer, request(item.slug))).toHaveProperty('number')
+  })
+})
+
+describe('Pix left to expire', () => {
+  const HOUR = 3_600_000
+
+  /** An order of the buyer whose Pix ran out `hoursAgo` hours ago: expired, or not seen by the routine yet. */
+  const ranOut = (
+    item: Awaited<ReturnType<typeof createItem>>,
+    hoursAgo: number,
+    status: 'expired' | 'awaiting_payment' = 'expired',
+  ) => insertOrder(buyer.id, item, { status, expiresAt: new Date(Date.now() - hoursAgo * HOUR) })
+
+  it('two in 24 hours stop new orders until the older one is 24 hours old', async () => {
+    const item = await createItem(base, { stock: 5 })
+    await ranOut(item, 23)
+    await ranOut(item, 1)
+    const result = await createOrder(buyer, request(item.slug))
+    expect(result).toMatchObject({ refusal: 'tooManyExpired' })
+    // Free again in one hour, when the one of 23 hours ago turns 24.
+    const until = (result as { until: Date }).until.getTime()
+    expect(Math.abs(until - (Date.now() + HOUR))).toBeLessThan(60_000)
+    expect(await stockOf(item.id)).toBe(5)
+    expect(await createOrder(await createBuyer('Ana'), request(item.slug))).toHaveProperty('number')
+  })
+
+  it('count one past its time that the routine has not expired yet', async () => {
+    const item = await createItem(base, { stock: 5 })
+    await ranOut(item, 2)
+    await ranOut(item, 0.1, 'awaiting_payment')
+    expect(await createOrder(buyer, request(item.slug))).toMatchObject({
+      refusal: 'tooManyExpired',
+    })
+  })
+
+  it('one alone, or older than 24 hours, stops nothing', async () => {
+    const item = await createItem(base, { stock: 5 })
+    await ranOut(item, 30)
+    await ranOut(item, 25)
+    await ranOut(item, 3)
     expect(await createOrder(buyer, request(item.slug))).toHaveProperty('number')
   })
 })

@@ -196,15 +196,21 @@ stock and total are read from the database. In one transaction:
 2. **Look for the same purchase:** the page makes a new `checkoutKey` each time it is drawn. Same key
    with the same item, quantity and nick is the same order, so a resent form or a lost answer gets
    the order that already exists. The unique index `orders_checkout_unique` guards it too.
-3. **Count the unpaid orders:** at most `MAX_UNPAID_ORDERS` (3) per account, or one account could hold
-   the whole shop without paying.
-4. **Take the stock** with `reserveStock(tx, stockItemIds, quantity)`
+3. **Count the unpaid orders:** at most `MAX_UNPAID_ORDERS` (1) per account (dia 0, decision 65), or one
+   account could hold the whole shop without paying. One past its time counts no more, even before the
+   routine expires it.
+4. **The pause** (`domain/unpaid.ts`, decision 65): two Pix left to expire in the last 24 hours, counting
+   the ones past their time that the routine has not seen yet, stop new orders until the older of them is
+   24 hours old (`tooManyExpired`, with `until`). The buyer cannot cancel an order waiting for the Pix, so
+   the pause cannot be dodged. Not the demo buyer in demo mode: until the Pix exists nobody can pay one
+   there, and every test purchase expires. There is no cap on quantity or value per order.
+5. **Take the stock** with `reserveStock(tx, stockItemIds, quantity)`
    (`features/catalog/server/stock.ts`): every item in the list or none, never below zero. For a kit
    the list is its pieces.
-5. **Insert the order** with that list in `stockItemIds`, and keep the nick in `last_nicks`, which
+6. **Insert the order** with that list in `stockItemIds`, and keep the nick in `last_nicks`, which
    fills in the next purchase on the same game server.
 
-A refusal (`soldOut`, `notEnough`, `belowMinimum`…) is a value, not an error, and writes nothing.
+A refusal (`soldOut`, `notEnough`, `belowMinimum`, `tooManyExpired`…) is a value, not an error, and writes nothing.
 Without `settings.termsVersion` nobody can buy: the order has to say which terms were accepted.
 
 **Lock order**, for any new code that touches these rows: the buyer, then the order, then the items in
