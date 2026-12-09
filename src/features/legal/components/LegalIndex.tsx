@@ -22,17 +22,26 @@ export function LegalIndex({
   const box = useRef<HTMLDetailsElement>(null)
 
   useEffect(() => {
-    function markCurrent(scroll?: Event) {
-      if (scroll && scroll.timeStamp < heldUntil.current) return
+    /** The frame that will measure, while one is waiting: a scroll measures once per frame (C04). */
+    let frame = 0
+    function markCurrent() {
+      frame = 0
       const read = sections.filter(({ id }) => {
         const heading = document.getElementById(id)
         return heading !== null && heading.getBoundingClientRect().top <= READING_LINE
       })
       setCurrent((read.at(-1) ?? sections[0])?.id)
     }
+    function onScroll(scroll: Event) {
+      if (frame !== 0 || scroll.timeStamp < heldUntil.current) return
+      frame = requestAnimationFrame(markCurrent)
+    }
     markCurrent()
-    window.addEventListener('scroll', markCurrent, { passive: true })
-    return () => window.removeEventListener('scroll', markCurrent)
+    window.addEventListener('scroll', onScroll, { passive: true })
+    return () => {
+      window.removeEventListener('scroll', onScroll)
+      cancelAnimationFrame(frame)
+    }
   }, [sections])
 
   function goTo(event: MouseEvent, id: string) {

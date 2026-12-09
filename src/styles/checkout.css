@@ -1,15 +1,8 @@
 /* The checkout (co-*, Checkout.dc.html) and the order on the Pix page (px-*, Pix.dc.html), with the
    order summary both show (fl-*). The phone artboards are the same pages in a phone-wide container, so
    their rules are the media queries below. Not here yet: the QR Code, the code to copy and "Pix
-   aprovado", which come with the charge (task 3.4). The form fields and steps are in login.css. */
-.fl-card {
-  /* over the shadow of the card before it */
-  position: relative;
-  border-radius: var(--radius-tile);
-  background: var(--surface-card);
-  border: 1px solid var(--line);
-  box-shadow: var(--shadow-strip);
-}
+   aprovado", which come with the charge (task 3.4). The form fields and steps are in login.css, the white
+   card (fl-card) in flow.css. Imported by the routes that draw it, not by index.css (audit 2026-12-09, C01). */
 .fl-grid {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 384px;

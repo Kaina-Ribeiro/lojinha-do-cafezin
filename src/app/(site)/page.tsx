@@ -2,6 +2,7 @@
 // Every item, price and stock number comes from the database for the current game server; the
 // page renders on each request (the root layout calls connection()), so a changed price shows on
 // the next visit.
+import type { Metadata } from 'next'
 import { ItemCard } from '@/features/catalog/components/ItemCard'
 import { KitScene } from '@/features/catalog/components/KitScene'
 import {
@@ -22,6 +23,9 @@ import { homeFaq } from '@/features/home/domain/faq'
 import { deliveryTimeText } from '@/features/settings/domain/store-hours'
 import { getSettings } from '@/features/settings/server/queries'
 import { safeExternalUrl } from '@/features/shell/domain/footer'
+
+/** The home is one address, whatever the query string brings (audit 2026-12-09, E04). */
+export const metadata: Metadata = { alternates: { canonical: '/' } }
 
 /** The home page. */
 export default async function HomePage() {

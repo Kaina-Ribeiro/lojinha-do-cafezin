@@ -13,7 +13,9 @@ export type SecurityHeader = { key: string; value: string }
  * catalog pages (design D7); the hash-based alternative (Subresource Integrity,
  * `experimental.sri`) is still marked experimental, and the design accepts only stable
  * features. So `script-src` keeps `'unsafe-inline'`, which Next.js needs for its inline
- * bootstrap scripts. The store loads no third-party script, so everything else is `'self'`.
+ * bootstrap scripts: measured on 2026-12-09 (audit X05), an item page has four of its own (the
+ * `TURBOPACK` chunk list and the `self.__next_f` payload, which changes on every request), besides the
+ * theme and scroll scripts. A hash for those two would switch `'unsafe-inline'` off and break the four. The store loads no third-party script, so everything else is `'self'`.
  * The login buttons are forms whose answer redirects to Discord or Google, and browsers apply
  * `form-action` to that redirect too, so it names both.
  * In development React needs `eval` (error overlay) and the dev server a WebSocket (`ws:`).

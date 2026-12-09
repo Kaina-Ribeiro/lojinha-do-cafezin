@@ -12,6 +12,9 @@ import { getItemPage } from '@/features/catalog/server/item-page'
 import { getCurrentGameServer } from '@/features/game-servers/server/queries'
 import { env } from '@/lib/env'
 import { Price } from '@/lib/ui/Price'
+// Its screen's stylesheets, on top of index.css (src/styles/index.css says why).
+import '@/styles/login.css'
+import '@/styles/checkout.css'
 
 export const metadata: Metadata = { title: 'Entrar', robots: { index: false } }
 

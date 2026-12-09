@@ -8,6 +8,9 @@ import { PixPage } from '@/features/orders/components/PixPage'
 import { orderHref } from '@/features/orders/domain/order-page'
 import { parseOrderNumber } from '@/features/orders/domain/order-number'
 import { getPixPage } from '@/features/orders/server/queries'
+// Its screen's stylesheets, on top of index.css (src/styles/index.css says why).
+import '@/styles/login.css'
+import '@/styles/checkout.css'
 
 export const metadata: Metadata = { title: 'Pague com Pix', robots: { index: false } }
 

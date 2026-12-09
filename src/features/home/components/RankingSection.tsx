@@ -54,7 +54,8 @@ function TopCard({ entry }: { entry: HomeRankingEntry }) {
           <span className="medal g hm-medal">{entry.position}º</span>
           {weeklySales !== null ? <span className="hm-top-tag">Mais vendido da semana</span> : null}
         </span>
-        <Slot size="hm-s-top" tone="mg" src={entry.image?.full} alt={entry.name} />
+        {/* The name is the heading below: alt="" says it once (audit 2026-12-09, C02). */}
+        <Slot size="hm-s-top" tone="mg" src={entry.image?.full} />
       </div>
       <div className="hm-top-body">
         <span className="hm-top-cat">
@@ -111,12 +112,7 @@ function Row({ entry, sales }: { entry: HomeRankingEntry; sales: boolean }) {
           </span>
         ) : null}
       </span>
-      <Slot
-        size="hm-s-row"
-        tone={ROW_TONE[entry.position]}
-        src={entry.image?.thumb}
-        alt={entry.name}
-      />
+      <Slot size="hm-s-row" tone={ROW_TONE[entry.position]} src={entry.image?.thumb} />
       <span className="hm-row-m">
         <strong className="ell hm-row-n">{entry.name}</strong>
         <span className="meta">

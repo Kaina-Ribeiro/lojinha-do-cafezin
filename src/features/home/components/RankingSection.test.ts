@@ -69,3 +69,16 @@ describe('RankingSection', () => {
     expect(shown).not.toMatch(/semana|últimos 7 dias|★|avaliaç|vendas|vendidos na/i)
   })
 })
+
+describe('RankingSection pictures', () => {
+  it('leaves the alt empty: the name is written next to each picture (audit 2026-12-09, C02)', () => {
+    const image = { thumb: '/imagens/a/thumb.webp', full: '/imagens/a/full.webp' }
+    const html = renderToStaticMarkup(
+      createElement(RankingSection, {
+        ranking: { mode: 'picks', entries: [{ ...base, image }, { ...second, image }, third] },
+      }),
+    )
+    expect(html.match(/<img [^>]*>/g)?.length).toBe(2)
+    for (const img of html.match(/<img [^>]*>/g) ?? []) expect(img).toContain('alt=""')
+  })
+})

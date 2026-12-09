@@ -1,30 +1,9 @@
-/* The purchase screens' shared parts (classes fl-*) and the login page (en-*), copied from
+/* The purchase screens' shared parts (classes fl-*: the steps, the item being bought) and the login page
+   (en-*), copied from
    Entrar.dc.html; EntrarCelular.dc.html is the same page in a phone-wide container, so its rules are
    the media queries below. The form fields (co-*) are the checkout's, from Checkout.dc.html: the
-   demo login uses them first. */
-.fl-main {
-  position: relative;
-  padding-bottom: 88px;
-}
-.fl-band {
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: 0;
-  height: 520px;
-  /* a page shorter than this must not cover the footer */
-  max-height: 100%;
-  background: linear-gradient(
-    180deg,
-    var(--sky-ground) 0%,
-    var(--sky-ground-2) 48%,
-    var(--surface-page) 100%
-  );
-  pointer-events: none;
-}
-.fl-main > .it-wrap {
-  position: relative;
-}
+   demo login uses them first. The frame of the page (fl-main, fl-h1, fl-lead) is in flow.css. Imported by
+   the routes that draw it, not by index.css (audit 2026-12-09, C01). */
 /* the purchase steps */
 .fl-steps {
   padding: 28px 0 26px;
@@ -98,21 +77,6 @@
 }
 .fl-steps-m {
   display: none;
-}
-/* page title */
-.fl-h1 {
-  margin: 0;
-  font-weight: 800;
-  font-size: 40px;
-  line-height: 1.08;
-  letter-spacing: -0.035em;
-  color: var(--ink);
-  text-wrap: balance;
-}
-.fl-lead {
-  margin: 8px 0 0;
-  font-size: 17px;
-  color: var(--ink-2);
 }
 /* the item being bought */
 .fl-item {
@@ -448,9 +412,6 @@
   .fl-steps li {
     font-size: 13.5px;
   }
-  .fl-h1 {
-    font-size: 34px;
-  }
   .en-sky {
     padding: 32px 28px;
   }
@@ -495,9 +456,6 @@
   }
 }
 @media (max-width: 599px) {
-  .fl-main {
-    padding-bottom: 56px;
-  }
   .fl-steps {
     padding: 16px 0 14px;
   }
@@ -525,12 +483,6 @@
     height: 6px;
     border-radius: 999px;
     background: linear-gradient(90deg, var(--violet) 0 var(--fl-p), var(--line) var(--fl-p) 100%);
-  }
-  .fl-h1 {
-    font-size: 29px;
-  }
-  .fl-lead {
-    font-size: 16px;
   }
   .fl-slot {
     width: 60px;

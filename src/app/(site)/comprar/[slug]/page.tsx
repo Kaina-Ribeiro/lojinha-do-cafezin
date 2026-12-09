@@ -9,6 +9,9 @@ import { perUnit } from '@/features/catalog/domain/card'
 import { CheckoutPage } from '@/features/orders/components/CheckoutPage'
 import { checkoutHref, parseQuantity } from '@/features/orders/domain/checkout'
 import { getCheckout } from '@/features/orders/server/queries'
+// Its screen's stylesheets, on top of index.css (src/styles/index.css says why).
+import '@/styles/login.css'
+import '@/styles/checkout.css'
 
 export const metadata: Metadata = { title: 'Finalizar compra', robots: { index: false } }
 
