@@ -29,6 +29,8 @@ export async function generateMetadata({ searchParams }: PageProps<'/itens'>): P
   return {
     title: category?.name ?? 'Todos os itens',
     description: `${countLabel(cards.length)}${names ? `: ${names}` : ''}. Chega no correio do jogo.`,
+    // Each filter is the same list cut another way: the address without filters is the one to index.
+    alternates: { canonical: '/itens' },
   }
 }
 

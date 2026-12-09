@@ -10,6 +10,11 @@ import { parseOrderNumber } from '@/features/orders/domain/order-number'
 import { getOrderPage } from '@/features/orders/server/order-page'
 import { OrderReview } from '@/features/reviews/components/OrderReview'
 import { getReviewBox } from '@/features/reviews/server/reviews'
+// Its screen's stylesheets, on top of index.css (src/styles/index.css says why).
+import '@/styles/login.css'
+import '@/styles/checkout.css'
+import '@/styles/orders.css'
+import '@/styles/reviews.css'
 
 /** The number comes from the address, so the title says nothing about whose order it is. */
 export async function generateMetadata({

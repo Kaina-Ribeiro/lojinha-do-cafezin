@@ -9,7 +9,7 @@ import { seedDemo } from '@/features/demo/server/seed'
 import { env } from '@/lib/env'
 import { createGameServer, createItem, createSeller, resetCatalog } from '@/test/catalog'
 import { ensureTestBucket } from '@/test/storage'
-import { getItemPage, getMoreItems } from './item-page'
+import { getItemPage, getItemPaths, getMoreItems } from './item-page'
 
 let gameServerId: number
 
@@ -143,5 +143,28 @@ describe('getMoreItems', () => {
       ],
     })
     expect((await more('cupons-pacote-com-1000')).slugs).not.toContain('cupons-pacote-com-1000')
+  })
+})
+
+describe('getItemPaths', () => {
+  it('lists every active item and kit of the game server, sold out too, and no hidden one', async () => {
+    await setStock('perola-de-dano-nivel-4', 0)
+    await db
+      .update(items)
+      .set({ active: false })
+      .where(eq(items.slug, 'perola-de-super-dano-nivel-3'))
+    try {
+      const paths = await getItemPaths(gameServerId)
+      expect(paths).toContainEqual({ kind: 'item', slug: 'perola-de-dano-nivel-4' })
+      expect(paths).toContainEqual({ kind: 'kit', slug: 'kit-bakufu-feminino-completo' })
+      expect(paths.map((path) => path.slug)).not.toContain('perola-de-super-dano-nivel-3')
+      expect(paths.map((path) => path.slug)).not.toContain('perola-do-outro-servidor')
+    } finally {
+      await setStock('perola-de-dano-nivel-4', 3)
+      await db
+        .update(items)
+        .set({ active: true })
+        .where(eq(items.slug, 'perola-de-super-dano-nivel-3'))
+    }
   })
 })

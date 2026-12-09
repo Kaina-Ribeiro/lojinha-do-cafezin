@@ -10,6 +10,12 @@ import { PanelBar, PanelHeader } from '@/features/shell/components/PanelHeader'
 import { sectionsOf } from '@/features/shell/domain/panel-sections'
 import { PhoneKeyboard } from '@/lib/ui/panel/PhoneKeyboard'
 import { ToastProvider } from '@/lib/ui/panel/Toast'
+// The screens of the shop the panel also draws (the order's chat, the fields, the legal texts), then its own.
+import '@/styles/login.css'
+import '@/styles/checkout.css'
+import '@/styles/orders.css'
+import '@/styles/reviews.css'
+import '@/styles/legal.css'
 import '@/styles/panel-index.css'
 
 export const metadata: Metadata = {

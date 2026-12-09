@@ -35,13 +35,18 @@ export function ItemCardFace({ card }: { card: Omit<CatalogCard, 'id' | 'slug'> 
           </span>
           {tag ? <span className="vr-tag">{tag}</span> : null}
         </span>
-        <Slot size="s-card" tone="br" src={card.image?.thumb} alt={card.name} />
+        {/* The name is written under the picture, in the same link: alt="" says it once (C02). */}
+        <Slot size="s-card" tone="br" src={card.image?.thumb} />
       </span>
       <span className="vr-body">
         <span className="of-cat">{card.category.name}</span>
         <strong className="of-name">{unbrokenName(card.name)}</strong>
         <span className="of-seller">
-          {card.sellerName ? <span className="av">{card.sellerName.charAt(0)}</span> : null}
+          {card.sellerName ? (
+            <span className="av" aria-hidden="true">
+              {card.sellerName.charAt(0)}
+            </span>
+          ) : null}
           <strong>{card.sellerName}</strong>
           {card.rating ? (
             <span className="of-rate">

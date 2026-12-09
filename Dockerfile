@@ -3,15 +3,19 @@
 # .next/standalone folder reaches the final image, which runs as the unprivileged `node` user,
 # applies migrations on boot and reports health through /api/health.
 
+# Node 24 on Debian bookworm, pinned by digest (audit 2026-12-09, X08): a new push of the tag cannot change
+# the image unseen. To move it: `docker buildx imagetools inspect node:24-bookworm-slim`, then the digest here.
+ARG NODE_IMAGE=node:24-bookworm-slim@sha256:115c0283a4266dd3efe6c0cd3841738842d8fd66fb8b4fd2eebbaee2ff7d27b8
+
 # 1. deps: install exactly what the lockfile says (build scripts limited by pnpm-workspace.yaml).
-FROM node:24-bookworm-slim AS deps
+FROM ${NODE_IMAGE} AS deps
 WORKDIR /app
 RUN corepack enable
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 RUN pnpm install --frozen-lockfile
 
 # 2. build: compile the app into .next/standalone (with static files and migrations copied in).
-FROM node:24-bookworm-slim AS build
+FROM ${NODE_IMAGE} AS build
 WORKDIR /app
 RUN corepack enable
 COPY --from=deps /app/node_modules ./node_modules
@@ -28,7 +32,7 @@ ENV DATABASE_URL=postgres://build:build@127.0.0.1:5432/build \
 RUN pnpm build
 
 # 3. runner: the standalone server only. Real configuration comes from the container's env.
-FROM node:24-bookworm-slim AS runner
+FROM ${NODE_IMAGE} AS runner
 WORKDIR /app
 ENV NODE_ENV=production \
     NEXT_TELEMETRY_DISABLED=1 \

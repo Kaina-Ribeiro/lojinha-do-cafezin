@@ -113,6 +113,20 @@ export const getItemPage = cache(
 )
 
 /**
+ * The page of every active item and kit of the game server, sold out too (its page still answers): the
+ * sitemap (audit 2026-12-09, E04). A hidden one has no page, so it is left out.
+ */
+export async function getItemPaths(
+  gameServerId: number,
+): Promise<{ kind: 'item' | 'kit'; slug: string }[]> {
+  return db
+    .select({ kind: items.kind, slug: items.slug })
+    .from(items)
+    .where(and(eq(items.gameServerId, gameServerId), eq(items.active, true)))
+    .orderBy(items.kind, items.slug)
+}
+
+/**
  * The other items at the end of the page: up to 4 of the same category (`categoryName` titles the
  * row); when the category has nothing else on sale, the 4 best sellers (`categoryName` null).
  */

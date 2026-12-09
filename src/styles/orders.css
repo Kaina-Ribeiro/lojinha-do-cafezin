@@ -12,10 +12,6 @@
   white-space: nowrap;
   border: 0;
 }
-.it-crumb > span {
-  color: var(--ink-3);
-  font-weight: 700;
-}
 .pd-head {
   display: flex;
   align-items: flex-end;

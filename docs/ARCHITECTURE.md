@@ -573,8 +573,15 @@ an order says which version was accepted, and the words of an older version are 
   `:has(input:focus-visible)`. `e2e/focus.spec.ts` counts the rings of every field.
 - **Classes:** the prototype's own class names, split by component in `src/styles/` (`base`,
   `motion`, `buttons`, `item`, `ranking`, `kit`, `showcase`, `home`, `item-page`, `kit-page`,
-  `catalog`, `login`, `checkout`, `orders`, `reviews`, `legal`, `materials`, `shell`) and imported once through `src/styles/index.css` by the root layout; the panel's (`panel*`) come through
-  `panel-index.css`, in its own layout. A rule can be found in the artboard by its name.
+  `catalog`, `flow`, `materials`, `shell`) and imported once through `src/styles/index.css` by the root layout.
+  A screen that only some routes draw comes with its route (audit 2026-12-09, C01): `login`, `checkout`,
+  `orders`, `reviews` and `legal` are imported by each `page.tsx` that draws them, in that order, on top of
+  index.css (`src/styles/route-styles.test.ts` checks both), so the home does not wait for the order's chat
+  (first paint of the home: 119.9 KB, 24.9 KB compressed, down from 168.7 KB and 33.9 KB). What those
+  screens share with every page (the page frame and `fl-card`, which the 404 draws) is `flow.css`. They come
+  after `materials.css` and `shell.css`, so none of them may give an element a property those two give it. The
+  panel imports the five and then its own (`panel*`, through `panel-index.css`) in its layout. A rule can be
+  found in the artboard by its name.
   Page-only rules of an artboard go with the task that builds that page.
 - **Materials of the inner pages:** `materials.css` has the store's two materials as classes.
   `mt-night` is the sky of the home, one per page, where the money is (the checkout's payment, the
@@ -706,6 +713,12 @@ Server actions and route handlers are public endpoints, whoever the page was mea
   one-year immutable cache (the key never changes for one image; a new upload gets a new id). The
   bucket can therefore stay private, and must: it also has the photos of the order chat. `S3_PUBLIC_URL` is no longer read by any page; retiring it
   from every environment is a follow-up.
+- **Search engines** (audit 2026-12-09, E04 to E06): `src/app/robots.ts` and `sitemap.ts` and the root
+  layout's `generateMetadata` read APP_ENV on each request (one image serves every stage):
+  outside production robots.txt says `Disallow: /` and every page is `noindex`. The sitemap lists the home,
+  `/itens`, every active item and kit of the current game server and the legal texts. Each public page names its
+  `alternates.canonical` (`/itens` with filters points to `/itens`). Item and kit pages carry a schema.org
+  `Product` (`catalog/domain/product-data.ts`), whose `<`, `>` and `&` leave escaped.
 - Security headers on every route (`src/lib/security-headers.ts`, wired in `next.config.ts`):
   a static Content Security Policy (no per-request nonce, so pages stay cacheable; the reason is
   written above the policy), `X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy`,
