@@ -3,7 +3,7 @@ import 'server-only'
 // Creates an order: takes the stock and writes the order in one transaction, so neither exists
 // without the other. The price, the name and the stock come from the database; the buyer only says
 // which item, how many and for which character.
-import { and, eq, gt, min, sql, inArray } from 'drizzle-orm'
+import { and, desc, eq, gt, inArray, lte, min, sql } from 'drizzle-orm'
 import { db, type Transaction } from '@/db/client'
 import { items, lastNicks, orders, users } from '@/db/schema'
 import { AccessError, rolesThat } from '@/features/auth/domain/access'
@@ -12,12 +12,14 @@ import { requireRole } from '@/features/auth/server/session'
 import { reserveStock, stockItemIdsOf } from '@/features/catalog/server/stock'
 import { getCurrentGameServer } from '@/features/game-servers/server/queries'
 import { getSettings } from '@/features/settings/server/queries'
+import { env } from '@/lib/env'
+import { EXPIRED_PIX_LIMIT, PAUSE_HOURS, pausedByExpiredPix } from '../domain/unpaid'
 
 /**
- * Orders one account may have waiting for the Pix at the same time. Without a limit, one account
- * could hold the stock of the whole shop without paying.
+ * Orders one account may have waiting for the Pix at the same time (dia 0, decision 65). Without a
+ * limit, one account could hold the stock of the whole shop without paying.
  */
-export const MAX_UNPAID_ORDERS = 3
+export const MAX_UNPAID_ORDERS = 1
 
 /** A purchase as asked for. The nick is already checked and without spaces around it. */
 export type OrderRequest = {
@@ -30,18 +32,30 @@ export type OrderRequest = {
   checkoutKey: string
 }
 
-/** Why there is no order; `closed` is a store without terms of purchase (dia 0, decision 38). */
+/**
+ * Why there is no order; `closed` is a store without terms of purchase (dia 0, decision 38), and
+ * `tooManyExpired` the pause after Pix left to expire (decision 65).
+ */
 export type OrderRefusal =
-  'closed' | 'termsChanged' | 'tooManyUnpaid' | 'soldOut' | 'notEnough' | 'belowMinimum'
+  | 'closed'
+  | 'termsChanged'
+  | 'tooManyUnpaid'
+  | 'tooManyExpired'
+  | 'soldOut'
+  | 'notEnough'
+  | 'belowMinimum'
+
+/** The new order's number, or why there is none; the pause says until when. */
+export type OrderResult =
+  | { number: number }
+  | { refusal: Exclude<OrderRefusal, 'tooManyExpired'> }
+  | { refusal: 'tooManyExpired'; until: Date }
 
 /**
  * Creates the order and returns its number, or says why not (and then nothing was written). The same
  * request twice, even at the same time, is one order. Throws AccessError for who may not buy.
  */
-export async function createOrder(
-  user: User | null,
-  request: OrderRequest,
-): Promise<{ number: number } | { refusal: OrderRefusal }> {
+export async function createOrder(user: User | null, request: OrderRequest): Promise<OrderResult> {
   const buyer = requireRole(user, rolesThat.createOrders)
   // Read before the transaction, which already holds one of the pool's connections.
   const [settings, gameServer] = await Promise.all([getSettings(), getCurrentGameServer()])
@@ -109,6 +123,29 @@ export async function createOrder(
       ),
     )
     if (unpaid >= MAX_UNPAID_ORDERS) return { refusal: 'tooManyUnpaid' }
+
+    if (pausedByExpiredPix(buyer.email, env.demoMode)) {
+      // The Pix left to expire in the last PAUSE_HOURS, the latest first: the ones the routine expired, and
+      // the ones past their time that it has not seen yet. The buyer cannot cancel one waiting for the Pix.
+      const ranOut = await tx
+        .select({ expiresAt: orders.expiresAt })
+        .from(orders)
+        .where(
+          and(
+            eq(orders.buyerId, buyer.id),
+            inArray(orders.status, ['awaiting_payment', 'expired']),
+            lte(orders.expiresAt, sql`now()`),
+            gt(orders.expiresAt, sql`now() - make_interval(hours => ${PAUSE_HOURS})`),
+          ),
+        )
+        .orderBy(desc(orders.expiresAt))
+        .limit(EXPIRED_PIX_LIMIT)
+      if (ranOut.length >= EXPIRED_PIX_LIMIT) {
+        // Free again once the older of them is PAUSE_HOURS old.
+        const until = new Date(ranOut.at(-1)!.expiresAt.getTime() + PAUSE_HOURS * 3_600_000)
+        return { refusal: 'tooManyExpired', until }
+      }
+    }
 
     const totalCents = item.priceCents * quantity
     if (totalCents < minOrderCents) return { refusal: 'belowMinimum' }

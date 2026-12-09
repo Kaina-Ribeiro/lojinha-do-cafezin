@@ -21,8 +21,9 @@ import {
   type CheckoutErrors,
   type CheckoutForm,
 } from '../domain/checkout'
+import { pauseText } from '../domain/unpaid'
 import { deliverOrder } from './deliver'
-import { createOrder, MAX_UNPAID_ORDERS, type OrderRefusal } from './create-order'
+import { createOrder, type OrderResult } from './create-order'
 import { placeOrderLimit } from './limits'
 
 /** What the form shows after a purchase that did not happen. */
@@ -81,7 +82,7 @@ export async function placeOrder(
 
   // Whatever refused it (stock, price, terms) is newer than the page: draw it again.
   refresh()
-  return refuse(refusalText(result.refusal, settings?.minOrderCents ?? 0))
+  return refuse(refusalText(result, settings?.minOrderCents ?? 0))
 }
 
 /** "Confirmar que recebi". Whatever the order's state is after it, the page shows it. */
@@ -96,8 +97,11 @@ export async function confirmReceipt(order: number): Promise<void> {
 const refuse = (alert: string): CheckoutAnswer => ({ errors: {}, alert })
 
 /** The sentence over the button. Only "acabou de esgotar" is the plan's; the others are proposals. */
-function refusalText(refusal: OrderRefusal, minOrderCents: number): string {
-  switch (refusal) {
+function refusalText(
+  result: Exclude<OrderResult, { number: number }>,
+  minOrderCents: number,
+): string {
+  switch (result.refusal) {
     case 'soldOut':
       return 'Esse item acabou de esgotar.'
     case 'notEnough':
@@ -105,7 +109,9 @@ function refusalText(refusal: OrderRefusal, minOrderCents: number): string {
     case 'belowMinimum':
       return `O pedido mínimo é ${formatBRL(minOrderCents)}.`
     case 'tooManyUnpaid':
-      return `Você já tem ${MAX_UNPAID_ORDERS} pedidos aguardando o Pix. Pague um deles ou espere o prazo acabar.`
+      return 'Você já tem um pedido aguardando o Pix. Pague esse Pix ou espere o prazo acabar.'
+    case 'tooManyExpired':
+      return pauseText(result.until, new Date())
     case 'termsChanged':
       return 'Aceite os termos de compra para continuar.'
     case 'closed':
