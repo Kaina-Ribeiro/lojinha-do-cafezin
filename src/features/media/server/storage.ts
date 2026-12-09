@@ -21,18 +21,37 @@ import { env } from '@/lib/env'
 /** Keeps one client across dev hot reloads. */
 const globalForStorage = globalThis as typeof globalThis & { lojinhaStorage?: S3Client }
 
-/** The app's S3 client, configured from `env.storage`. */
-const client: S3Client =
-  globalForStorage.lojinhaStorage ??
-  new S3Client({
-    endpoint: env.storage.endpoint,
+/**
+ * How long a storage call may take (audit 2026-12-09, O02): 3 s to connect, 10 s without an answer,
+ * and one more try. Without them a storage that hangs would hang every image and every photo with it.
+ */
+export const STORAGE_LIMITS = { connectionTimeout: 3_000, requestTimeout: 10_000, maxAttempts: 2 }
+
+/** An S3 client for `endpoint` with the app's credentials and `limits`. */
+export function newStorageClient(
+  endpoint = env.storage.endpoint,
+  limits = STORAGE_LIMITS,
+): S3Client {
+  return new S3Client({
+    endpoint,
     region: env.storage.region,
     forcePathStyle: env.storage.forcePathStyle,
     credentials: {
       accessKeyId: env.storage.accessKeyId,
       secretAccessKey: env.storage.secretAccessKey,
     },
+    maxAttempts: limits.maxAttempts,
+    requestHandler: {
+      connectionTimeout: limits.connectionTimeout,
+      requestTimeout: limits.requestTimeout,
+      // Without it the SDK only logs a warning when `requestTimeout` passes, and keeps waiting.
+      throwOnRequestTimeout: true,
+    },
   })
+}
+
+/** The app's S3 client, configured from `env.storage`. */
+const client: S3Client = globalForStorage.lojinhaStorage ?? newStorageClient()
 globalForStorage.lojinhaStorage = client
 
 /** Writes one object. Objects are never overwritten: every image gets a new key. */

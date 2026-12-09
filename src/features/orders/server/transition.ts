@@ -2,7 +2,7 @@ import 'server-only'
 
 // The only way an order changes state. Whoever calls it checks first who is asking
 // (src/features/auth/domain/access.ts).
-import { and, eq } from 'drizzle-orm'
+import { and, eq, sql, type SQL } from 'drizzle-orm'
 import { db, type Transaction } from '@/db/client'
 import { orders } from '@/db/schema'
 import { stepTexts } from '../domain/messages'
@@ -29,9 +29,13 @@ export type OrderChanges = Partial<
   >
 >
 
-/** The date each move writes, unless the caller gives a better one (when the Pix was paid). */
-function stepDates(to: OrderStatus, extra: OrderChanges): OrderChanges {
-  const now = new Date()
+/**
+ * The date each move writes, unless the caller gives a better one (when the Pix was paid). By default
+ * the database's clock, `now()` of the transaction, which the expiry reads too: one clock for every date
+ * of an order.
+ */
+function stepDates(to: OrderStatus, extra: OrderChanges): Record<string, Date | SQL> {
+  const now = sql`now()`
   if (to === 'paid' || to === 'paid_out_of_stock') return { paidAt: extra.paidAt ?? now }
   if (to === 'shipped') return { shippedAt: extra.shippedAt ?? now }
   if (to === 'delivered') return { deliveredAt: extra.deliveredAt ?? now }

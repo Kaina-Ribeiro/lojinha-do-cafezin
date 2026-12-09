@@ -3,7 +3,7 @@ import 'server-only'
 // Creates an order: takes the stock and writes the order in one transaction, so neither exists
 // without the other. The price, the name and the stock come from the database; the buyer only says
 // which item, how many and for which character.
-import { and, eq, min, sql, inArray } from 'drizzle-orm'
+import { and, eq, gt, min, sql, inArray } from 'drizzle-orm'
 import { db, type Transaction } from '@/db/client'
 import { items, lastNicks, orders, users } from '@/db/schema'
 import { AccessError, rolesThat } from '@/features/auth/domain/access'
@@ -99,9 +99,14 @@ export async function createOrder(
       )
     if (sent) return sent
 
+    // One past its time counts no more, even before the routine (every 60 s) expires it.
     const unpaid = await tx.$count(
       orders,
-      and(eq(orders.buyerId, buyer.id), eq(orders.status, 'awaiting_payment')),
+      and(
+        eq(orders.buyerId, buyer.id),
+        eq(orders.status, 'awaiting_payment'),
+        gt(orders.expiresAt, sql`now()`),
+      ),
     )
     if (unpaid >= MAX_UNPAID_ORDERS) return { refusal: 'tooManyUnpaid' }
 
@@ -113,7 +118,8 @@ export async function createOrder(
       return { refusal: (await unitsLeft(tx, stockItemIds)) > 0 ? 'notEnough' : 'soldOut' }
     }
 
-    const acceptedAt = new Date()
+    // The database's clock, which the expiry and every step of the order read too.
+    const acceptedAt = sql`now()`
     const [order] = await tx
       .insert(orders)
       .values({

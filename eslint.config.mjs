@@ -40,7 +40,13 @@ const noStorage = {
 export default defineConfig([
   ...nextVitals,
   ...nextTs,
-  globalIgnores(['.next/**', 'prototipo/**', 'src/db/migrations/**', 'next-env.d.ts']),
+  globalIgnores([
+    '.claude/**',
+    '.next/**',
+    'prototipo/**',
+    'src/db/migrations/**',
+    'next-env.d.ts',
+  ]),
 
   // Item images are already resized WebP files served by this site (src/app/imagens, task 1.5):
   // next/image would re-encode them a second time, so plain <img> is the intended element.

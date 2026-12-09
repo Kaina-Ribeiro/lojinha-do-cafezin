@@ -1,7 +1,7 @@
 // Integration tests of createOrder against the real Postgres: what it writes, what it refuses, and
 // the races that could sell a unit twice or lose one.
 import { randomUUID } from 'node:crypto'
-import { asc, eq } from 'drizzle-orm'
+import { asc, eq, sql } from 'drizzle-orm'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { db } from '@/db/client'
 import { items, lastNicks, orders, settings, users } from '@/db/schema'
@@ -287,6 +287,22 @@ describe('unpaid orders of one account', () => {
     expect(await createOrder(other, request(item.slug))).toHaveProperty('number')
 
     await db.update(orders).set({ status: 'expired' }).where(eq(orders.buyerId, buyer.id))
+    expect(await createOrder(buyer, request(item.slug))).toHaveProperty('number')
+  })
+
+  it('leave out the ones past their time that the routine has not expired yet', async () => {
+    const item = await createItem(base, { stock: 50 })
+    for (let made = 0; made < MAX_UNPAID_ORDERS; made += 1) {
+      expect(await createOrder(buyer, request(item.slug))).toHaveProperty('number')
+    }
+    expect(await createOrder(buyer, request(item.slug))).toEqual({ refusal: 'tooManyUnpaid' })
+
+    // The Pix of one of them is over; the routine (every 60 s) has not seen it yet.
+    const [first] = await allOrders()
+    await db
+      .update(orders)
+      .set({ expiresAt: sql`now() - interval '1 second'` })
+      .where(eq(orders.id, first!.id))
     expect(await createOrder(buyer, request(item.slug))).toHaveProperty('number')
   })
 })

@@ -189,3 +189,14 @@ describe('server-only modules', () => {
     expect(missing).toEqual([])
   })
 })
+
+describe('no proxy', () => {
+  // With a proxy (or the old middleware), Next.js keeps up to 10 MB of every request body in memory before
+  // any route runs, even an anonymous POST to a page (audit 2026-12-09, X02). HSTS is in next.config.ts.
+  it('has no src/proxy.ts nor src/middleware.ts', () => {
+    const found = ['proxy', 'middleware'].flatMap((name) =>
+      ['ts', 'js'].map((ext) => `src/${name}.${ext}`).filter((file) => fs.existsSync(file)),
+    )
+    expect(found).toEqual([])
+  })
+})

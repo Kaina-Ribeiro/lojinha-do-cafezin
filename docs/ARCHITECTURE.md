@@ -9,7 +9,7 @@ behind this page are in [specs/2026-12-01-foundation-design.md](specs/2026-12-01
 ```
 src/
 ├─ app/                 ROUTES ONLY: thin pages, layouts and route handlers
-│  ├─ api/health/       GET /api/health (Docker healthcheck, deploy check)
+│  ├─ api/health/       GET /api/health (Docker healthcheck, deploy check, routine of the orders)
 │  ├─ api/auth/[...all]/  GET /api/auth/callback/discord|google; everything else there is 404
 │  ├─ entrar/           the login page (task 2.2)
 │  ├─ imagens/[id]/[file]/  GET /imagens/<id>/<size>.webp: storage images, served by this site
@@ -45,13 +45,12 @@ src/
 │   settings → getSettings(); shell → site header, footer, theme button, theme script and the
 │   body of the 404 and error pages)
 ├─ db/                  Drizzle client (client.ts), schema/ (one file per table), migrations/
-├─ lib/                 SHARED AND SMALL: env, money, number, dates, rate-limit, same-origin, health, security-headers
+├─ lib/                 SHARED AND SMALL: env, money, number, dates, rate-limit, same-origin, health, heartbeat, security-headers
 │  └─ ui/               presentational pieces two features draw: price, slot, stock, quantity, steps, icons
 │     └─ panel/         what every screen of the panel uses: toast, question, sending, icons, phone keyboard
 ├─ styles/              GLOBAL CSS: tokens.css (generated), then one file per prototype component
 ├─ test/                test helpers (vitest setup, throwaway database URLs)
-├─ instrumentation.ts   server start hook → instrumentation-node.ts (boot checks, routines)
-├─ proxy.ts             runs before every request: adds HSTS from the runtime APP_ENV
+├─ instrumentation.ts   server start hook → instrumentation-node.ts (boot checks, routines); onRequestError logs
 e2e/                    Playwright tests
 scripts/                migrate, seed, storage setup, design tokens, standalone assets, Docker smoke test
 tests/                  repository-wide tests (architecture rules, design tokens)
@@ -257,8 +256,8 @@ what came after the last message it has; there is no open connection.
 - **Other sites:** the `POST` accepts only JSON from a page of this site (`src/lib/same-origin.ts`). Next.js
   checks that for server actions, not for route handlers.
 - **Size:** the bytes of a body are counted while they arrive (`readBody`, `src/lib/read-body.ts`), so one
-  without a `content-length` is refused all the same. `src/proxy.ts` leaves `/api/orders/` and `/api/items/` out: with a proxy in
-  front, Next.js keeps 10 MB of each body in memory and waits for the rest before the route runs.
+  without a `content-length` is refused all the same. There is no proxy (`src/proxy.ts`, "Security baseline"):
+  with one, Next.js keeps 10 MB of each body in memory and waits for the rest before the route runs.
 
 ### Photos in the chat
 
@@ -336,12 +335,28 @@ Reads in `server/panel.ts`, what the buttons do in `server/manage.ts`, the serve
 ### The routine
 
 `startOrderRoutine()` (`server/routine.ts`) runs when the server starts and again every 60 s: it expires the
-unpaid orders and delivers the shipped ones.
+unpaid orders and delivers the shipped ones. Once an hour (and on the first run) it also deletes the rate
+limit counters that ended a day ago (`pruneRateLimits`) and the expired sessions and pending logins
+(`pruneExpiredLogins`, `features/auth/server/prune.ts`). A failing job is logged and the others still run.
+
+**Is it alive** (audit 2026-12-09, O03): each finished run is written in `src/lib/heartbeat.ts` (on
+`globalThis`: instrumentation and the route handlers are bundled apart). A run still going after 5 minutes
+logs `[orders] the routine has been running for 5 minutes` once. `/api/health` answers
+`{ ok, db, routine: 'ok' | 'late' | 'off', routineRanAt }`: `late` after 5 minutes without a finished run.
+The status is 503 only when the database does not answer, since the Docker HEALTHCHECK restarts the
+container on it; a late routine answers 200 with `ok: false`, because a restart does not fix a stuck query and
+would repeat. An uptime monitor looks for `"ok":true`. Every server error of a page, route or action also
+leaves one `[request] …` line (`onRequestError`, `src/lib/request-error.ts`), without query string or headers.
 
 **Delivery** (decision 50): `delivered` comes from the buyer's "Confirmar que recebi" (`deliverOrder`) or,
 `settings.autoConfirmDays` days after the shipping, from `deliverShippedOrders()`. Both go through
 `transitionOrder`, so an order is delivered once and its chat has one line. The line of the routine says it
 was automatic.
+
+**One clock:** the dates of an order (`expiresAt`, the terms accepted, each step's `paidAt`, `shippedAt`,
+`deliveredAt` unless the payment brings its own) are the database's `now()`, never the app's clock. The
+limit of unpaid orders counts only those still inside `expiresAt`, so one past its time frees the place
+before the routine expires it.
 
 **Expiry:** `expireOrders()` takes each
 unpaid order past `expiresAt` (by the database's clock) and, in a transaction of its own, moves it to
@@ -660,7 +675,7 @@ Server actions and route handlers are public endpoints, whoever the page was mea
 1. **Authenticate**: get the current user; refuse if the action needs one and there is none.
 2. **Authorize**: check the user may do this to this record (owner, seller of the item, buyer of
    the order) with `requireRole` or a rule of `features/auth/domain/access.ts` (see "Roles and
-   access"). A redirect in `proxy.ts` is never the only check.
+   access"). There is no proxy to lean on ("Security baseline").
 3. **Validate** every input with Zod, including ids from the URL.
 4. **Check the origin** in a route handler that writes: `isSameOrigin(request)` (`@/lib/same-origin`).
    Server actions already do it.
@@ -688,8 +703,22 @@ Server actions and route handlers are public endpoints, whoever the page was mea
 - Security headers on every route (`src/lib/security-headers.ts`, wired in `next.config.ts`):
   a static Content Security Policy (no per-request nonce, so pages stay cacheable; the reason is
   written above the policy), `X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy`,
-  no `X-Powered-By`. HSTS (itodev and production only) is added per request by `src/proxy.ts`, except on `/api/orders/` and `/api/items/`:
-  `next.config.ts` headers are frozen at build time, and one image serves both stages.
+  no `X-Powered-By`, and HSTS from every production build. `next.config.ts` headers are frozen at build
+  time and one image serves itodev and production, so nothing there depends on APP_ENV; a browser ignores
+  HSTS over plain http, which is how the site runs locally. `next dev` leaves it out.
+- **No proxy** (`src/proxy.ts` or `middleware.ts`; `tests/architecture.test.ts` refuses one). With a proxy,
+  Next.js keeps up to 10 MB of every request body in memory before any route runs, even an anonymous POST
+  to a page (audit 2026-12-09, X02). Without it a page answers a POST without reading the body (measured:
+  `200` 50 ms after a 9 MB upload began), a server action reads at most 1 MB, and a route handler reads
+  with `readBody`. A redirect or a header that seems to need a proxy goes in `next.config.ts` or the route.
+- **Time limits** (audit 2026-12-09, O01 and O02): every connection of the pool (`src/db/client.ts`,
+  `DB_TIMEOUTS`) has `statement_timeout` 20 s (lock waits included), `idle_in_transaction_session_timeout`
+  60 s and TCP keepalive after 10 s of silence; migrations use their own connection, without them. Never a
+  client `query_timeout`: inside a Drizzle transaction it can put back in the pool a connection still in it. The
+  storage client (`STORAGE_LIMITS`, `media/server/storage.ts`) gives up after 3 s to connect or 10 s without
+  an answer, and tries twice; `throwOnRequestTimeout` is needed, or the SDK only logs a warning.
+- **Behind a proxy:** the image sets `KEEP_ALIVE_TIMEOUT=65000`, longer than the 60 s a proxy in front
+  usually keeps a connection, and checks its health every 30 s.
 - The login (task 2.2) changed one CSP directive: `form-action` names Discord and Google, because the
   login buttons are forms that redirect there. Profile pictures are not loaded, so `img-src` is
   unchanged. Starting a login, the callback and the password attempts are rate limited per visitor
