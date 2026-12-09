@@ -4,8 +4,8 @@
 #   - is not `healthy` within 60 s (boot + migrations + /api/health),
 #   - runs as root,
 #   - cannot open an image (sharp's library has to be in the standalone folder),
-#   - answers without Strict-Transport-Security on itodev (HSTS depends on the runtime
-#     APP_ENV, not on the environment of `docker build`),
+#   - answers without Strict-Transport-Security (next.config.ts sends it from every build;
+#     the image is built once, without APP_ENV),
 #   - boots with DEMO_MODE=1 and APP_ENV=production (it must refuse to start),
 #   - boots without APP_ENV (it must refuse to start: no stage runs with the local rules).
 # Needs the Postgres of docker-compose.yml (or the CI service) on port 5435.
@@ -62,7 +62,7 @@ docker exec "$name" node -e "
 hsts="$(docker exec "$name" node -e "fetch('http://127.0.0.1:3000/').then(r => console.log(r.headers.get('strict-transport-security') ?? ''))")"
 echo "strict-transport-security: ${hsts:-<missing>}"
 if [ "$hsts" != "max-age=31536000; includeSubDomains" ]; then
-  echo "FAIL: no Strict-Transport-Security header with APP_ENV=itodev" >&2
+  echo "FAIL: no Strict-Transport-Security header" >&2
   exit 1
 fi
 

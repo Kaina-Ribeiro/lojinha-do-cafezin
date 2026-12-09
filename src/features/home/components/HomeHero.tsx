@@ -12,6 +12,9 @@ import { catalogHref } from '@/features/catalog/domain/filters'
 import { SearchIcon } from '@/lib/ui/icons'
 import { PauseOffScreen } from '@/lib/ui/PauseOffScreen'
 import { desktopStars, phoneStars, type Star } from '../domain/stars'
+// Imported, not in public/: Next.js serves it under /_next/static with its hash in the name, cached for a
+// year (from public/ it went out with max-age=0; audit 2026-12-09, O10).
+import cupons from '../assets/cupons.webp'
 
 const HEADLINE = ['Itens', 'do', 'DDTank', 'com', 'entrega', 'no', 'correio', 'do', 'jogo']
 const CHIPS = ['Cupons', 'Pérolas', 'Pets']
@@ -167,7 +170,7 @@ export function HomeHero({
               </span>
             </div>
             <div className="hm-chat-order">
-              <img src="/home/cupons.webp" alt="" width={46} height={46} />
+              <img src={cupons.src} alt="" width={46} height={46} />
               <span className="hm-chat-what">
                 <strong>Cupons, 5 pacotes</strong>
                 <span>Pedido 1042, pago no Pix</span>

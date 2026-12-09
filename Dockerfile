@@ -34,12 +34,18 @@ ENV NODE_ENV=production \
     NEXT_TELEMETRY_DISABLED=1 \
     PORT=3000 \
     HOSTNAME=0.0.0.0 \
-    RUN_MIGRATIONS_ON_BOOT=1
+    RUN_MIGRATIONS_ON_BOOT=1 \
+    KEEP_ALIVE_TIMEOUT=65000
+# KEEP_ALIVE_TIMEOUT: Node closes an idle connection after 5 s, sooner than a proxy in front that keeps
+# it longer, which then sends a request into a closed socket (a 502 now and then). 65 s outlasts the
+# usual 60 s of proxies. Read by the standalone server.js (audit 2026-12-09, O08).
 # App files stay owned by root (read-only for the app); only Next.js's cache dir is writable.
 COPY --from=build /app/.next/standalone ./
 RUN mkdir -p .next/cache && chown node:node .next/cache
 USER node
 EXPOSE 3000
-HEALTHCHECK --interval=10s --timeout=5s --start-period=20s --retries=3 \
+# Every 30 s, since each check starts a `node`: three failures in a row (a database silent for 1.5 min)
+# make it unhealthy. A late routine of the orders answers 200 and never does (src/lib/health.ts).
+HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
   CMD ["node", "-e", "fetch('http://127.0.0.1:3000/api/health').then(r => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
 CMD ["node", "server.js"]

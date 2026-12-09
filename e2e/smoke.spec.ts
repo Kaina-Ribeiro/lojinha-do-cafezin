@@ -5,7 +5,8 @@ import { expect, test } from '@playwright/test'
 test('GET /api/health answers ok with the database up', async ({ request }) => {
   const response = await request.get('/api/health')
   expect(response.status()).toBe(200)
-  expect(await response.json()).toEqual({ ok: true, db: true })
+  // The routine of the orders started with the server and finished its first run.
+  expect(await response.json()).toMatchObject({ ok: true, db: true, routine: 'ok' })
   expect(response.headers()['cache-control']).toContain('no-store')
 })
 

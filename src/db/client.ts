@@ -7,6 +7,24 @@ import { Pool } from 'pg'
 import { env } from '@/lib/env'
 import * as schema from './schema'
 
+/**
+ * Time limits of every connection of the pool (audit 2026-12-09, O01). Postgres cancels a statement
+ * after `statementMs`, lock waits included, and closes a session left inside a transaction for
+ * `idleInTransactionMs`. A dead network is found by TCP keepalive, which starts probing after
+ * `keepAliveDelayMs` of silence and then closes the socket, so the pool drops that connection. The longest
+ * legitimate wait is a race test's 10 s at a lock (src/test/race.ts); migrations open their own connection
+ * (src/db/migrate.ts) and have none of these limits.
+ *
+ * No client `query_timeout`: when it fires inside a transaction, Drizzle gives the connection back with
+ * `release()` and pg leaves the socket open, so the pool could lend a connection still inside the failed
+ * transaction (pg/lib/client.js, drizzle-orm/node-postgres/session.js).
+ */
+export const DB_TIMEOUTS = {
+  statementMs: 20_000,
+  idleInTransactionMs: 60_000,
+  keepAliveDelayMs: 10_000,
+}
+
 /** Keeps one pool across dev hot reloads, which re-evaluate this module on every change. */
 const globalForDb = globalThis as typeof globalThis & { lojinhaPool?: Pool }
 
@@ -24,6 +42,9 @@ export const pool: Pool =
     // Notice a connection whose other end is gone. Without it a query could wait forever, and with
     // it the routine that expires the orders (features/orders/server/expire.ts).
     keepAlive: true,
+    keepAliveInitialDelayMillis: DB_TIMEOUTS.keepAliveDelayMs,
+    statement_timeout: DB_TIMEOUTS.statementMs,
+    idle_in_transaction_session_timeout: DB_TIMEOUTS.idleInTransactionMs,
   })
 
 if (!globalForDb.lojinhaPool) {

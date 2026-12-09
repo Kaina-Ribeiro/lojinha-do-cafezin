@@ -8,7 +8,7 @@ function headersFor(opts: Parameters<typeof buildSecurityHeaders>[0]): Record<st
 }
 
 describe('buildSecurityHeaders', () => {
-  const production = headersFor({ appEnv: 'production', dev: false })
+  const production = headersFor({ dev: false })
 
   it('sends the baseline headers in production', () => {
     expect(production['Content-Security-Policy']).toBeDefined()
@@ -32,13 +32,11 @@ describe('buildSecurityHeaders', () => {
     )
   })
 
-  it('sends no HSTS locally (plain http)', () => {
-    expect(headersFor({ appEnv: 'local', dev: false })['Strict-Transport-Security']).toBeUndefined()
+  it('sends no HSTS from `next dev`, which may run on https at localhost', () => {
+    expect(headersFor({ dev: true })['Strict-Transport-Security']).toBeUndefined()
   })
 
   it('allows eval in development, which React needs for its error overlay', () => {
-    expect(headersFor({ appEnv: 'local', dev: true })['Content-Security-Policy']).toContain(
-      "'unsafe-eval'",
-    )
+    expect(headersFor({ dev: true })['Content-Security-Policy']).toContain("'unsafe-eval'")
   })
 })

@@ -1,6 +1,6 @@
 // Integration tests of transitionOrder against the real Postgres: every pair of states, late and
 // repeated calls, and two calls at the same time.
-import { asc, eq } from 'drizzle-orm'
+import { asc, eq, sql } from 'drizzle-orm'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { db } from '@/db/client'
 import { messages, orders } from '@/db/schema'
@@ -89,21 +89,35 @@ describe('the date of each step', () => {
     ['expired', 'paid_out_of_stock', 'paidAt'],
     ['paid', 'shipped', 'shippedAt'],
     ['shipped', 'delivered', 'deliveredAt'],
-  ] as const)('%s -> %s writes only %s', async (from, to, column) => {
-    const before = await newOrder(from)
-    const start = Date.now()
-    await transitionOrder(before.id, from, to)
+  ] as const)(
+    '%s -> %s writes only %s, from the clock of the database',
+    async (from, to, column) => {
+      const before = await newOrder(from)
+      const start = Date.now()
+      // The database's clock, as the expiry reads it (audit 2026-12-09, O11): now() of the transaction.
+      const databaseNow = await db.transaction(async (tx) => {
+        const { rows } = await tx.execute<{ now: string }>(sql`SELECT now()::text AS now`)
+        await transitionOrder(before.id, from, to, {}, tx)
+        return rows[0]!.now
+      })
 
-    const { [column]: date, updatedAt, ...after } = await read(before.id)
-    expect(date!.getTime()).toBeGreaterThanOrEqual(start)
-    expect(updatedAt.getTime()).toBeGreaterThanOrEqual(start)
-    expect(after).toEqual({
-      ...before,
-      status: to,
-      [column]: undefined,
-      updatedAt: undefined,
-    })
-  })
+      const { [column]: date, updatedAt, ...after } = await read(before.id)
+      expect(date).toBeInstanceOf(Date)
+      // Compared in Postgres: it keeps microseconds, a JavaScript date only milliseconds.
+      const snake = sql.identifier(column.replace(/[A-Z]/g, (letter) => `_${letter.toLowerCase()}`))
+      const { rows } = await db.execute<{ same: boolean }>(
+        sql`SELECT ${snake} = ${databaseNow}::timestamptz AS same FROM orders WHERE id = ${before.id}`,
+      )
+      expect(rows[0]!.same).toBe(true)
+      expect(updatedAt.getTime()).toBeGreaterThanOrEqual(start)
+      expect(after).toEqual({
+        ...before,
+        status: to,
+        [column]: undefined,
+        updatedAt: undefined,
+      })
+    },
+  )
 
   it('keeps the payment date when a shipped order is cancelled', async () => {
     const order = await newOrder('shipped')

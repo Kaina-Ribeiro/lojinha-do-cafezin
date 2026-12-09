@@ -1,6 +1,5 @@
 // HTTP security headers sent with every response (design D6.4 and D6.5). Pure: next.config.ts
 // imports this file, so it has no 'server-only' import and no '@/' alias.
-import type { AppEnv } from './env'
 
 /** One response header, in the shape Next.js `headers()` config expects. */
 export type SecurityHeader = { key: string; value: string }
@@ -35,17 +34,21 @@ function contentSecurityPolicy(dev: boolean): string {
 }
 
 /**
- * The security headers for every route. HSTS is sent only on itodev and production, which
- * are served over https; locally the site runs on plain http.
+ * The security headers for every route. HSTS goes out from every build, whatever the APP_ENV: the
+ * Docker image is built once for itodev and production, and a browser ignores HSTS that arrives over
+ * plain http (RFC 6797, 8.1), which is how the site runs locally. Not in `next dev`, which could be
+ * served over https on localhost and would then pin it. Until 2026-12-09 a proxy (src/proxy.ts) added it
+ * per request from APP_ENV; with a proxy Next.js keeps up to 10 MB of every request body in memory,
+ * even a POST to a page (audit 2026-12-09, X02 and O07), so the proxy is gone.
  */
-export function buildSecurityHeaders(opts: { appEnv: AppEnv; dev: boolean }): SecurityHeader[] {
+export function buildSecurityHeaders(opts: { dev: boolean }): SecurityHeader[] {
   const headers: SecurityHeader[] = [
     { key: 'Content-Security-Policy', value: contentSecurityPolicy(opts.dev) },
     { key: 'X-Content-Type-Options', value: 'nosniff' },
     { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
     { key: 'Permissions-Policy', value: 'camera=(), microphone=(), geolocation=()' },
   ]
-  if (opts.appEnv !== 'local') {
+  if (!opts.dev) {
     headers.push({ key: 'Strict-Transport-Security', value: 'max-age=31536000; includeSubDomains' })
   }
   return headers

@@ -4,13 +4,10 @@
 import type { NextConfig } from 'next'
 import { buildSecurityHeaders } from './src/lib/security-headers'
 
-// Headers that do not depend on APP_ENV. These are frozen at `next build`, and the Docker image is
-// built once for itodev and production, so HSTS (itodev and production only) is added per
-// request by src/proxy.ts from the runtime APP_ENV instead.
-const securityHeaders = buildSecurityHeaders({
-  appEnv: 'local',
-  dev: process.env.NODE_ENV !== 'production',
-})
+// Frozen at `next build`, and the Docker image is built once for itodev and production: so no header
+// depends on APP_ENV. HSTS goes out from every build (src/lib/security-headers.ts says why). There is no
+// proxy (src/proxy.ts): with one, Next.js keeps up to 10 MB of every request body in memory.
+const securityHeaders = buildSecurityHeaders({ dev: process.env.NODE_ENV !== 'production' })
 
 const nextConfig: NextConfig = {
   // Self-contained server in .next/standalone: the Docker image copies only that folder.
