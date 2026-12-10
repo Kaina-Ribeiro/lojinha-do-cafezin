@@ -91,7 +91,8 @@ Rules for AI coding sessions in this repository. Details: [README.md](README.md)
   and desktop (cut header, text out of a card) are measured by `e2e/widths.spec.ts`.
 - itodev (Cubeship, `docs/ITODEV.md`): `lojinha-do-cafezin/itodev/web`. Re-seed = redeploy: with
   `SEED_ON_BOOT=1` the server writes the demo seed on every start (refused in production), so
-  stock and settings changed there go back to the seed's.
+  stock and settings changed there go back to the seed's. Every PR merged into `release/*` makes an rc
+  that the release-kit deploys there by itself; a manual deploy is Actions → Deploy, stage `test`.
 - Delivery time and hours: numbers in `settings` (`deliveryMinutes`, `opensAtHour`, `closesAtHour`). The
   sentences, "send by" and "late" come only from `src/features/settings/domain/store-hours.ts`.
   `materials.css` holds the two shared surfaces: `mt-night` (one per page, where the money is) and `mt-tray`
