@@ -48,7 +48,7 @@
 | 4 | 4.4 Aviso no Discord da Neru quando o pedido fica pago | ✅ (falta a Café criar o webhook: `docs/DISCORD-NOTICE-SETUP.md`; o primeiro aviso de verdade sai com o Pix da 3.4) |
 | 5 | 5.1 Avaliações: avaliar no pedido, estrelas na página do item | ✅ (com o botão da dona para esconder, na 4.3) |
 | 5 | 5.2 Textos editáveis: termos, reembolso, privacidade, rodapé, prazos | ✅ as três páginas, os links, a gravação (4.3b) e o editor da dona (4.3, parte C). Falta só o texto final da Café (decisão 38) |
-| 6 | 6.1 Deploy no itodev (Cubeship): app, banco, armazenamento, segredos, health | 🟡 quase: o itodev está no ar e cada rc sobe sozinho desde 10/12 (health, rotina, login por papel e deploy automático conferidos); falta o smoke de checkout |
+| 6 | 6.1 Deploy no itodev (Cubeship): app, banco, armazenamento, segredos, health | ✅ (10/12): no ar, cada rc sobe sozinho, login por papel e smoke de checkout conferidos (`docs/ITODEV.md`) |
 | 6 | 6.2 E2E de ponta a ponta por papel no itodev e HANDOFF.md | ⏳ |
 | 6 | 6.3 Teste de carga: 500 pessoas ao mesmo tempo no itodev | ⏳ |
 
@@ -492,8 +492,7 @@ Os nomes que as outras fases usam são estes (em inglês, decisão 28); não mud
   - o seed roda quando o servidor sobe (`SEED_ON_BOOT=1`), cria o bucket e é recusado em produção. Rodar o seed de novo = fazer o deploy de novo;
   - ⚠️ cada restart re-semeia: estoque, preços e configurações do itodev voltam aos do seed. A 6.2 precisa contar com isso (ou desligar `SEED_ON_BOOT`).
 - **Feito (2026-12-10):** `BETTER_AUTH_SECRET` (aleatório) e `DEMO_PASSWORD` (a do `.env.example`) no app `web`; o workflow Deploy do release-kit instalado; as variáveis `DEPLOY_URL` e `DEPLOY_TEST_APPS` = `lojinha-do-cafezin/itodev/web` no repositório. Cada rc da `release/v0.1` sobe sozinho no itodev (o Gabriel escolheu o deploy automático em 10/12).
-- **Falta na 6.1:**
-  - o smoke de checkout no itodev.
+- **Smoke de checkout (10/12):** como `comprador@lojinha.test`, no celular (375 px): item com 3 disponíveis → "Comprar agora" → login → "Finalizar compra" → nick duas vezes, LV 20 e termos → "Pagar com Pix" → `/pedido/1360/pix` ("Aguardando pagamento", R$ 18,00, contagem de 15 min); o estoque foi a 2. Depois de 15 min a rotina deu o pedido como "Prazo vencido" e o estoque voltou a 3. O pagamento de verdade fica para a 3.4. Print em `.screenshots/6.1/smoke-pix-375.jpg`.
 - **Feito em 10/12, depois do acesso ao repositório:** o primeiro deploy (nº 1033, `bad41b5`); `/api/health` com `db` e `routine` em `ok` (a rotina interna de expiração roda); login da dona, da Neru e do comprador pelo `/entrar`, cada um onde deve cair, e a Neru recebe 404 em `/painel/loja`; prints em `.screenshots/6.1/` (375, 768 e 1440 px).
 - **Deploy automático conferido (10/12):** o merge do PR #54 criou o `v0.1.49-rc`, e o Release o subiu no itodev pela chave `github-lojinha-do-cafezin-deploy` (deploy nº 1034, verde, health `ok`). Nenhum push disparou build sozinho no Cubeship.
 
