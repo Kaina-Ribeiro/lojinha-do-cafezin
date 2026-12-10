@@ -175,14 +175,14 @@ test('the menu opens, leads to a section and closes, by touch', async ({ page })
     page.evaluate(() => {
       const section = document.getElementById('como')!
       const margin = parseFloat(getComputedStyle(section).scrollMarginTop)
-      return Math.round(section.getBoundingClientRect().top - margin)
+      return section.getBoundingClientRect().top - margin
     })
-  await expect.poll(offLanding).toBe(0)
+  await expect.poll(offLanding).toBeCloseTo(0, 0)
   await page.evaluate(() => window.scrollTo(0, 0))
   await header.getByRole('button', { name: 'Abrir o menu' }).tap()
   await menu.getByRole('link', { name: 'Como funciona' }).tap()
   await expect(menu).toBeHidden()
-  await expect.poll(offLanding).toBe(0)
+  await expect.poll(offLanding).toBeCloseTo(0, 0)
 })
 
 test('a touch leaves nothing as if a mouse were over it', async ({ page }) => {

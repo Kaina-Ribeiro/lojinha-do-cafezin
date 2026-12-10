@@ -49,13 +49,14 @@ test('a home section scrolls to it every time, even with its address already in 
   const nav = isPhone
     ? header.getByRole('navigation', { name: 'Menu', exact: true })
     : header.getByRole('navigation', { name: 'Menu principal' })
-  // How far the top of "Como funciona" is from where it lands (its scroll margin): 0 when it landed, and
-  // not the height of the phone's menu, which closes with the click (Safari has no scroll anchoring).
+  // How far the top of "Como funciona" is from where it lands (its scroll margin): under half a pixel when
+  // it landed, and not the height of the phone's menu, which closes with the click (Safari has no scroll
+  // anchoring).
   const offLanding = () =>
     page.evaluate(() => {
       const section = document.getElementById('como')!
       const margin = parseFloat(getComputedStyle(section).scrollMarginTop)
-      return Math.round(section.getBoundingClientRect().top - margin)
+      return section.getBoundingClientRect().top - margin
     })
 
   for (let click = 0; click < 2; click++) {
@@ -63,14 +64,14 @@ test('a home section scrolls to it every time, even with its address already in 
     if (isPhone) await header.getByRole('button', { name: 'Abrir o menu' }).click()
     await nav.getByRole('link', { name: 'Como funciona' }).click()
     await expect(page).toHaveURL('/#como')
-    await expect.poll(offLanding).toBe(0)
+    await expect.poll(offLanding).toBeCloseTo(0, 0)
     if (isPhone) await expect(nav).toBeHidden()
   }
 
   // The footer's link, from the bottom of the page, with the same address.
   await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight))
   await page.getByRole('contentinfo').getByRole('link', { name: 'Como funciona' }).click()
-  await expect.poll(offLanding).toBe(0)
+  await expect.poll(offLanding).toBeCloseTo(0, 0)
 
   // The brand goes back to the top: leaving the section, and again on the home itself.
   const brand = header.getByRole('link', { name: 'Lojinha do Cafezin' })
