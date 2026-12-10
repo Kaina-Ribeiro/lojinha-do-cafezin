@@ -808,3 +808,10 @@ Before deciding a Next.js detail, read the docs shipped with the installed versi
 `reactCompiler` and `typedRoutes` are stable in 16.4; `next typegen` generates route types for
 `pnpm typecheck`; `agentRules: false` stops `next dev` from writing an `AGENTS.md` (this repo
 keeps those rules in `CLAUDE.md`).
+
+A `<Link>` to the address already in the bar does nothing in 16.4: the router scrolls only when the hash
+changes, so "Mais vendidos" of the header worked once and then stayed put with `/#mais` in the bar. A link to
+a section of a page (`/#mais`) or to the home from its own header is `SamePageLink`
+(`features/shell/components/`), which scrolls there again on the next frame, after the phone's menu closed (it
+sits above the page, and Safari has no scroll anchoring to make up for it). A plain `<a href="#…">` inside one
+page (the item's rating line) is the browser's own link and already scrolls every time.

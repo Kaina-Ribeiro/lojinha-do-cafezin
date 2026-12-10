@@ -54,7 +54,8 @@ export function LegalIndex({
     const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches
     heading.scrollIntoView({ behavior: still ? 'auto' : 'smooth' })
     heading.focus({ preventScroll: true })
-    window.history.pushState(null, '', `#${id}`)
+    // The same section again is not a new step back, as with the browser's own link.
+    if (window.location.hash !== `#${id}`) window.history.pushState(null, '', `#${id}`)
   }
 
   const list = (

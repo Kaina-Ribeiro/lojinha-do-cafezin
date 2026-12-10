@@ -11,11 +11,12 @@ import { loginHref } from '@/features/auth/domain/return-path'
 import { DiscordIcon } from '@/lib/ui/icons'
 import { AccountChip, AccountRows } from './AccountMenu'
 import { BrandMark, CloseIcon, MenuIcon } from './icons'
+import { SamePageLink } from './SamePageLink'
 import { ThemeButton } from './ThemeButton'
 import { ToSend } from './ToSend'
 import { useDismiss } from './use-dismiss'
 
-/** The three home sections of the nav; the sections themselves arrive with the home (1.5). */
+/** The three home sections of the nav: SamePageLink, so a second click on the same one still scrolls. */
 const sections = [
   { href: '/#mais', label: 'Mais vendidos' },
   { href: '/#cats', label: 'Categorias' },
@@ -76,15 +77,15 @@ export function SiteHeader({
   return (
     <header className="it-hd" ref={headerRef}>
       <div className="it-hd-in">
-        <Link href="/" className="it-brand">
+        <SamePageLink href="/" className="it-brand">
           <BrandMark />
           <span>Lojinha do Cafezin</span>
-        </Link>
+        </SamePageLink>
         <nav className="it-nav" aria-label="Menu principal">
           {sections.map((section) => (
-            <Link key={section.href} href={section.href} className="lnk">
+            <SamePageLink key={section.href} href={section.href} className="lnk">
               {section.label}
-            </Link>
+            </SamePageLink>
           ))}
         </nav>
         <span className="it-sp" />
@@ -124,9 +125,9 @@ export function SiteHeader({
       </div>
       <nav id={menuId} className="it-mnav" aria-label="Menu" hidden={!open}>
         {sections.map((section) => (
-          <Link key={section.href} href={section.href} onClick={close}>
+          <SamePageLink key={section.href} href={section.href} onClick={close}>
             {section.label}
-          </Link>
+          </SamePageLink>
         ))}
         {panel ? <ToPanel panel={panel} className="it-mx" onClick={close} /> : null}
         {buys ? (

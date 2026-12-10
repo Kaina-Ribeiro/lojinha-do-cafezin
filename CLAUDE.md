@@ -84,7 +84,8 @@ Rules for AI coding sessions in this repository. Details: [README.md](README.md)
 - Styles: global CSS in `src/styles/` with the prototype's class names (`index.css` for every page; a screen of
   some routes only is imported by their `page.tsx`, ARCHITECTURE "Styles and theme"); `tokens.css` is generated
   by `pnpm tokens` from `prototipo/design-system/tokens.json` (never edit it by hand). Header,
-  footer and theme button live in `src/features/shell/`; store values come from `getSettings()`.
+  footer and theme button live in `src/features/shell/`; store values come from `getSettings()`. A `<Link>`
+  to a section (`/#mais`) is `SamePageLink`: Next.js does nothing for the address already in the bar.
   Every `:hover` goes inside `@media (hover: hover)` (`src/styles/hover.test.ts`): a touch would leave it lit.
   Nothing endless or that scrolls may draw the screen again (`src/styles/light-scroll.test.ts`; ARCHITECTURE, "Light pages").
   One focus ring per control, in its own shape; a new field goes into `e2e/focus.spec.ts`. The widths between phone
