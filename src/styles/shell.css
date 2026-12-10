@@ -67,6 +67,11 @@ main:focus-visible {
 .it-hd * {
   white-space: nowrap;
 }
+.it-hd-asking {
+  /* A kept page waits for who is logged in (SiteHeader's `asking`): the login button's size, unseen. */
+  visibility: hidden;
+}
+
 .it-brand {
   display: flex;
   align-items: center;

@@ -13,9 +13,14 @@ src/
 │  ├─ api/auth/[...all]/  GET /api/auth/callback/discord|google; everything else there is 404
 │  ├─ entrar/           the login page (task 2.2)
 │  ├─ imagens/[id]/[file]/  GET /imagens/<id>/<size>.webp: storage images, served by this site
-│  ├─ (site)/           the store, inside the site's header and footer (its layout.tsx):
+│  ├─ api/account/      GET /api/account: who is logged in, for the header of a kept page (task 6.4)
+│  ├─ (store)/          the store's public pages, kept between visits ("Kept pages" below), in StoreFrame:
 │  │  ├─ page.tsx       the home (task 1.5)
-│  │  ├─ itens/, item/[slug]/, kit/[slug]/  the catalog, an item and a kit (task 1.6)
+│  │  ├─ itens/[categoria]/[qualidade]/[ordem]/  the catalog by its filters (task 1.6; the address
+│  │  │                 stays `/itens?…`, next.config.ts turns it into this path)
+│  │  └─ item/[slug]/, kit/[slug]/  an item and a kit (task 1.6)
+│  ├─ (site)/           the rest of the store, drawn on each visit, inside SiteFrame (its layout.tsx):
+│  │  ├─ itens/         the catalog with a search (`?q=`) or a filter value that does not exist
 │  │  ├─ comprar/[slug]/, pedido/[numero]/pix/  the checkout and the order's Pix page (task 3.3)
 │  │  └─ error.tsx      the error page
 │  ├─ painel/           the panel of the seller and the owner, with its own header and bar (task 4.3)
@@ -632,15 +637,40 @@ an order says which version was accepted, and the words of an older version are 
   only the prototype's: `weekNumbers()` (`features/catalog/server/numbers.ts`) is the one place that knows them. It
   answers `null`, and the pages leave no gap, unless `DEMO_MODE=1`: then it gives the numbers of
   `features/demo/domain/demo-numbers.ts`.
-- **404 and error pages:** `src/app/not-found.tsx`, `src/app/(site)/error.tsx` and `src/app/painel/error.tsx` (texts approved by the
+- **404 and error pages:** `src/app/not-found.tsx`, `src/app/(site)/error.tsx` (`(store)/` reuses both) and `src/app/painel/error.tsx` (texts approved by the
   owner on 2026-12-02) render `features/shell/components/StatusMessage.tsx`, centered, with the
   purchase pages' card under a small sky (`SkyMiss`); there is no artboard for them. The error
   page never shows the error; "Tentar de novo" calls Next.js's `retry()`.
-- **Rendering:** the root layout reads the settings row for the footer, so it calls `connection()`
-  and every page renders on each request (the Docker build has no database; nothing is
-  pre-rendered). There is no cross-request cache (decided in task 1.5): React `cache()` removes
-  repeated reads inside one request, and a changed price or stock shows on the next visit. A
-  cache needs an invalidation on every write, also the panel's.
+- **Rendering:** two frames. `SiteFrame` (`(site)/layout.tsx`) calls `connection()`: its pages are drawn on
+  each request, with who is logged in in the header (checkout, Pix, orders, login, legal texts, the search;
+  the panel has its own). `StoreFrame` (`(store)/layout.tsx`) reads nothing of the visit: its pages are kept
+  between visits (next bullet). The Docker build has no database, so nothing is drawn at build time. React
+  `cache()` removes repeated reads inside one request.
+- **Kept pages (task 6.4, `src/lib/store-cache.ts`):** the home, the catalog by its filters, an item and a kit
+  are drawn on their first visit and then served from the server's memory (`src/lib/page-cache-handler.mjs`,
+  `cacheHandler` in next.config.ts, at most 50 MB), the same for everyone. Measured locally: the home went from
+  27–46 to 657 requests a second, the item from 104 to 1078.
+  - **Renewed:** every writer of something these pages show calls `storeChanged()` after its transaction
+    commits (items and kits, stock, a new order, an expired or cancelled one, a payment, a review, the store
+    data, the ranking). The routine's writes too: it runs outside a request, so storeChanged() renews the
+    pages directly, and in a request it also tells Next.js (`revalidatePath`), so the browser that made the
+    change drops its copies. A new writer of what the store shows calls it too.
+  - **Late at most 60 s** (`STORE_REVALIDATE`, the `revalidate` of `(store)/layout.tsx` and `expireTime` of
+    next.config.ts): what changes without a write of the app (the 7 days of the weekly sales, a change made
+    straight in the database). `expireTime` equal to `revalidate` also keeps `stale-while-revalidate` out of
+    the header, which would let the browser's own HTTP cache answer with an old copy. Next.js's router keeps a
+    page for 5 minutes (`staleTimes`, experimental): `KeptPagesFresh.tsx` asks the server again on a move once
+    the browser's copy may be older than 60 s, or than a write of that tab through a route handler (a review,
+    `src/lib/fresh-pages.ts`).
+  - **Who is logged in** is not in a kept page: `StoreHeader.tsx` asks `GET /api/account` once the page
+    arrives, and again after a logout (`ACCOUNT_CHANGED`). The account's place stays empty until then.
+  - **The catalog's filters** are turned into a path by `beforeFiles` rewrites
+    (`catalog/domain/kept-catalog.ts`); a search is any text, so `/itens?q=` stays the page of each visit.
+  - **Not here:** a page with something of the visitor (checkout, Pix, orders, chat, panel) stays in
+    `(site)/` or `painel/`. One copy of the app keeps one memory: a second copy would need a shared cache.
+  - A kept page must not call `connection()`, `cookies()` or `headers()`, and neither may the root layout nor
+    `src/app/not-found.tsx`, which Next.js puts in every route: Next.js then refuses the kept page at runtime
+    ("changed from static to dynamic").
 
 ## Naming
 

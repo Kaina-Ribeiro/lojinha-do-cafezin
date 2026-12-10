@@ -14,6 +14,7 @@ import { getHomeRanking } from './home'
 import { updateRanking } from './panel-actions'
 import { getPanelItems } from './panel-items'
 import { saveRanking } from './ranking'
+import { renewsKeptPages } from '@/test/kept-pages'
 
 const { current, refreshed } = vi.hoisted(() => ({
   current: { user: null as User | null },
@@ -56,6 +57,10 @@ describe('the list', () => {
     expect(await ranking()).toEqual(pick(2, 0, 9))
     await updateRanking([])
     expect(await ranking()).toEqual([])
+  })
+
+  it("renews the store's kept pages, where the home shows it", async () => {
+    expect(await renewsKeptPages(() => saveRanking(shop.cafe, pick(4, 3, 1)))).toBe(true)
   })
 
   it('is what the home shows, with no place left empty by an item that is not on sale', async () => {

@@ -4,6 +4,7 @@
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { storeChangedHere } from '@/lib/fresh-pages'
 import { Star } from '@/lib/ui/Star'
 import { WarningIcon } from '@/lib/ui/icons'
 import { useAboveKeyboard } from '@/lib/ui/use-above-keyboard'
@@ -158,6 +159,8 @@ function ReviewForm({
     // A 409 with the same words is the answer of a first try that got lost.
     if (response.ok || isSameReview(stored, text)) {
       onSaved(stored)
+      // The item's page shows it: the browser's copy of that page is now old.
+      storeChangedHere()
       router.refresh()
     } else {
       onFound(stored)

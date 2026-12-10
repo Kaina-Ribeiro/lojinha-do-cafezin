@@ -74,6 +74,10 @@ Rules for AI coding sessions in this repository. Details: [README.md](README.md)
 - The `settings` row: `saveStore()` (`src/features/settings/server/edit-settings.ts`) writes the store's data and
   `publishText()` (`src/features/legal/server/publish-text.ts`) the legal texts, with version and date. The
   owner's best sellers (`items.rankingPosition`): only `saveRanking()` (`src/features/catalog/server/ranking.ts`).
+- Kept pages: the home, `/itens` by its filters, an item and a kit live in `src/app/(store)/` and are kept in the
+  server's memory (`src/lib/store-cache.ts`; ARCHITECTURE, "Kept pages"). Every write of something they show
+  calls `storeChanged()` after its commit. They read nothing of the visit (no `connection()` or `cookies()`, nor
+  may the root layout and `src/app/not-found.tsx`); the header asks `/api/account`. Per-visitor pages go in `(site)/`.
 - Images: only through `saveImage` / `imageUrl` (`src/features/media/server/images.ts`).
   Pages load them from this site (`/imagens/<id>/<size>.webp`), never from a storage URL.
 - Photos of the order chat are private: only `sendPhoto()` (`src/features/orders/server/messages.ts`) stores one, and

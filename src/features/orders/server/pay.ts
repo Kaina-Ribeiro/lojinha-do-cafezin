@@ -7,6 +7,7 @@ import { db } from '@/db/client'
 import { orders } from '@/db/schema'
 import { notifySeller } from '@/features/notifications/server/notify-seller'
 import { transitionOrder, type OrderChanges } from './transition'
+import { storeChanged } from '@/lib/store-cache'
 
 /**
  * Marks an unpaid order as paid and tells the seller. Returns whether this call paid it: the same payment
@@ -34,6 +35,8 @@ export async function payOrder(
     return row!
   })
   if (!order) return false
+  // The week's sales of the home and the item changed.
+  storeChanged()
   void notifySeller(order)
   return true
 }

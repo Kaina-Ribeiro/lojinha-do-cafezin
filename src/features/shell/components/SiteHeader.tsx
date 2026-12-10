@@ -5,10 +5,11 @@
 // decides by width and page). Who works in the store also gets the way to the panel.
 import Link from 'next/link'
 import { usePathname, useSearchParams } from 'next/navigation'
-import { useCallback, useId, useRef, useState } from 'react'
+import { Suspense, useCallback, useId, useRef, useState } from 'react'
 import type { AccountSummary } from '@/features/auth/domain/account'
 import { loginHref } from '@/features/auth/domain/return-path'
 import { DiscordIcon } from '@/lib/ui/icons'
+import type { PanelLink } from '../domain/header'
 import { AccountChip, AccountRows } from './AccountMenu'
 import { BrandMark, CloseIcon, MenuIcon } from './icons'
 import { SamePageLink } from './SamePageLink'
@@ -23,16 +24,46 @@ const sections = [
   { href: '/#como', label: 'Como funciona' },
 ] as const
 
-/** The login page, coming back to the current page; on the login page itself, to its own return. */
-function useLoginHref() {
+type LoginLinkProps = { className: string; onClick?: () => void }
+
+/** "Entrar com Discord", to the login page and back to this one with its filters (the address's query). */
+function LoginLinkWithQuery({ className, onClick }: LoginLinkProps) {
   const path = usePathname()
   const params = useSearchParams()
-  if (path === '/entrar') return loginHref(params.get('voltar') ?? '/')
-  return loginHref(params.size > 0 ? `${path}?${params}` : path)
+  const back =
+    path === '/entrar'
+      ? (params.get('voltar') ?? '/')
+      : params.size > 0
+        ? `${path}?${params}`
+        : path
+  return <LoginLinkTo href={loginHref(back)} className={className} onClick={onClick} />
 }
 
-/** The way to the panel: how many orders wait to be sent, and whether this person also buys here. */
-export type PanelLink = { toSend: number; buysToo: boolean }
+function LoginLinkTo({
+  href,
+  className,
+  onClick,
+}: LoginLinkProps & { href: ReturnType<typeof loginHref> }) {
+  return (
+    <Link href={href} className={className} onClick={onClick}>
+      <DiscordIcon />
+      Entrar com Discord
+    </Link>
+  )
+}
+
+/**
+ * The login link. A kept page (src/lib/store-cache.ts) is drawn without an address's query, so there it
+ * starts back to the path only, and the browser adds the query right away; a live page draws it whole.
+ */
+function LoginLink(props: LoginLinkProps) {
+  const path = usePathname()
+  return (
+    <Suspense fallback={<LoginLinkTo href={loginHref(path)} {...props} />}>
+      <LoginLinkWithQuery {...props} />
+    </Suspense>
+  )
+}
 
 /** "Painel" with its number, in the header, in the account's menu and in the phone's menu. */
 function ToPanel({
@@ -54,14 +85,17 @@ function ToPanel({
 
 /**
  * The header of every page of the store. `account` is who is logged in, null for a visitor; `panel` is null
- * for who only buys.
+ * for who only buys. `asking`: a kept page still waits for /api/account, so the account's place stays empty
+ * (the size of "Entrar com Discord") instead of showing a visitor's header to who is logged in.
  */
 export function SiteHeader({
   account,
   panel,
+  asking = false,
 }: {
   account: AccountSummary | null
   panel: PanelLink | null
+  asking?: boolean
 }) {
   const [open, setOpen] = useState(false)
   const menuId = useId()
@@ -70,7 +104,6 @@ export function SiteHeader({
 
   const close = useCallback(() => setOpen(false), [])
   useDismiss(open, close, headerRef, buttonRef)
-  const loginLink = useLoginHref()
   const onPurchases = usePathname() === '/minhas-compras' ? 'page' : undefined
   const buys = panel === null || panel.buysToo
 
@@ -97,17 +130,19 @@ export function SiteHeader({
         ) : (
           <ToPanel panel={panel} className="lnk it-hd-wide" />
         )}
-        {account ? (
+        {asking ? (
+          <span className="btn btn-light it-hd-wide it-hd-asking" aria-hidden="true">
+            <DiscordIcon />
+            Entrar com Discord
+          </span>
+        ) : account ? (
           <AccountChip
             account={account}
             links={panel ? <ToPanel panel={panel} /> : null}
             onOpen={close}
           />
         ) : (
-          <Link href={loginLink} className="btn btn-light it-hd-wide">
-            <DiscordIcon />
-            Entrar com Discord
-          </Link>
+          <LoginLink className="btn btn-light it-hd-wide" />
         )}
         <button
           ref={buttonRef}
@@ -135,13 +170,10 @@ export function SiteHeader({
             Minhas compras
           </Link>
         ) : null}
-        {account ? (
+        {asking ? null : account ? (
           <AccountRows account={account} />
         ) : (
-          <Link href={loginLink} className="btn btn-light it-mx" onClick={close}>
-            <DiscordIcon />
-            Entrar com Discord
-          </Link>
+          <LoginLink className="btn btn-light it-mx" onClick={close} />
         )}
       </nav>
     </header>

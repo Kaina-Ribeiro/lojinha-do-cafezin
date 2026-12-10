@@ -11,6 +11,7 @@ import { requireRole } from '@/features/auth/server/session'
 import { getCurrentGameServer } from '@/features/game-servers/server/queries'
 import { MAX_RANKING } from '../domain/panel-items'
 import type { Change } from './edit-items'
+import { storeChanged } from '@/lib/store-cache'
 
 /**
  * Puts these items, in this order, in the places of the home: one call to add, remove or move, and the
@@ -26,7 +27,7 @@ export async function saveRanking(
   }
   const gameServer = await getCurrentGameServer()
   if (!gameServer) throw new AccessError(403)
-  return db.transaction(async (tx) => {
+  const result = await db.transaction(async (tx) => {
     // One list at a time. The items alone would not do: two lists may have no item in common.
     await tx
       .select({ id: gameServers.id })
@@ -59,4 +60,6 @@ export async function saveRanking(
       .map((row) => row.id)
     return { before, after: [...itemIds] }
   })
+  storeChanged()
+  return result
 }

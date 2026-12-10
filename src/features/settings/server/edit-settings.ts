@@ -9,6 +9,7 @@ import type { User } from '@/features/auth/domain/account'
 import { requireRole } from '@/features/auth/server/session'
 import { checkStoreForm, type StoreForm, type StoreFormErrors } from '../domain/store-form'
 import { getSettings, type Settings } from './queries'
+import { afterStoreWrite } from '@/lib/store-cache'
 
 /** The settings for the owner's screens; null before the first save. */
 export async function getStoreSettings(user: User | null): Promise<Settings | null> {
@@ -27,9 +28,14 @@ export async function saveStore(
   requireRole(user, rolesThat.manageStore)
   const checked = checkStoreForm(form)
   if ('errors' in checked) return checked
-  await db
-    .insert(settings)
-    .values({ id: 1, ...checked.values })
-    .onConflictDoUpdate({ target: settings.id, set: { ...checked.values, updatedAt: new Date() } })
+  await afterStoreWrite(
+    db
+      .insert(settings)
+      .values({ id: 1, ...checked.values })
+      .onConflictDoUpdate({
+        target: settings.id,
+        set: { ...checked.values, updatedAt: new Date() },
+      }),
+  )
   return { saved: true }
 }

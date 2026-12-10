@@ -14,6 +14,7 @@ import { getCurrentGameServer } from '@/features/game-servers/server/queries'
 import { getSettings } from '@/features/settings/server/queries'
 import { env } from '@/lib/env'
 import { EXPIRED_PIX_LIMIT, PAUSE_HOURS, pausedByExpiredPix } from '../domain/unpaid'
+import { storeChanged } from '@/lib/store-cache'
 
 /**
  * Orders one account may have waiting for the Pix at the same time (dia 0, decision 65). Without a
@@ -64,7 +65,7 @@ export async function createOrder(user: User | null, request: OrderRequest): Pro
   if (!gameServer) return { refusal: 'soldOut' }
   const { minOrderCents, pixExpiryMinutes, termsVersion } = settings
 
-  return db.transaction(async (tx) => {
+  const result = await db.transaction(async (tx): Promise<OrderResult> => {
     // One purchase of this buyer at a time: a double click waits here and finds the order of the
     // first one, and the count of unpaid orders cannot be passed by forms that arrive together.
     const [account] = await tx
@@ -189,6 +190,9 @@ export async function createOrder(user: User | null, request: OrderRequest): Pro
       })
     return order!
   })
+  // The stock it took shows on the store's pages; a refusal changed nothing.
+  if (!('refusal' in result)) storeChanged()
+  return result
 }
 
 /** The units that can still be bought of something made of these items. */

@@ -15,6 +15,7 @@ import { nickFixedText, refundedText } from '../domain/messages'
 import type { OrderStatus } from '../domain/order-status'
 import { appendMessage } from './messages'
 import { transitionOrder } from './transition'
+import { afterStoreWrite } from '@/lib/store-cache'
 
 /**
  * `done`: the order is as asked, by this call or by one before it (a double click). `refused`: it is in
@@ -113,14 +114,17 @@ export function cancelOrder(
   from: CancellableStatus,
   refunded: boolean,
 ): Promise<OrderAnswer> {
-  return changeOrder(user, number, isOwner, async (tx, order, owner) => {
-    if (order.status !== 'cancelled') {
-      if (!(await transitionOrder(order.id, from, 'cancelled', {}, tx))) return 'refused'
-      if (from === 'paid') await releaseStock(tx, order.stockItemIds, order.quantity)
-    }
-    if (refunded) await recordRefund(tx, order, owner)
-    return 'done'
-  })
+  // The stock may come back to the store's pages.
+  return afterStoreWrite(
+    changeOrder(user, number, isOwner, async (tx, order, owner) => {
+      if (order.status !== 'cancelled') {
+        if (!(await transitionOrder(order.id, from, 'cancelled', {}, tx))) return 'refused'
+        if (from === 'paid') await releaseStock(tx, order.stockItemIds, order.quantity)
+      }
+      if (refunded) await recordRefund(tx, order, owner)
+      return 'done'
+    }),
+  )
 }
 
 /**
