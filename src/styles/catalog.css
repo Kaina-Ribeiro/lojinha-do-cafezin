@@ -252,8 +252,12 @@
   height: 40px;
   padding: 0 16px;
   border-radius: 999px;
-  border: 1px solid var(--line-control);
-  background: var(--surface-card);
+  /* a chip in relief, never the card's white (finish "Relevo", 10/12/2026) */
+  border: 1px solid var(--chip-relief-edge);
+  background: linear-gradient(180deg, var(--chip-relief-1), var(--chip-relief-2));
+  box-shadow:
+    inset 0 1px 0 var(--relief-hi),
+    var(--shadow-relief-sm);
   color: var(--ink);
   font: inherit;
   font-size: 14px;
@@ -280,6 +284,7 @@
 .ct-qb[aria-current='true'] {
   background: var(--ink);
   border-color: var(--ink);
+  box-shadow: none;
   color: var(--ink-inverse);
 }
 .ct-sel {

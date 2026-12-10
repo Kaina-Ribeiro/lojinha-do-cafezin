@@ -27,6 +27,38 @@ Cores, fontes, textos e fluxo: nada mudou.
 - ➕ 2 ajustes de menos de 4 px, feitos junto porque usam a mesma peça. Não contam como conserto.
 - ⏳ 1 espera o Gabriel: o ranking da home no celular (ele vai escolher entre as opções A, B e C).
 - 👉 Os outros textos abaixo do mínimo estão a 1–3 px dele: listados abaixo, sem mudança.
+- ✅ **Acabamento "Relevo"**, escolhido pelo Gabriel entre 3 opções em imagem: seção logo abaixo.
+
+## Acabamento "Relevo" (escolha do Gabriel, 10/12)
+
+O Gabriel reclamou: "O novo kit ta com a mesma cor do background, odeio isso", "o + Novo Item parece torto" e "Ta mt mal
+feito mesmo os designs, os detalhes". Mandei 3 acabamentos em imagem (Tonal, Contorno, Relevo), lado a lado com o de hoje.
+Ele escolheu o **3 · Relevo**. Cores da marca, tema escuro do painel, fontes, textos e fluxo: nada mudou.
+
+| peça                                                                                                                       | antes                                                                                                                | depois                                                                                                                                               |
+| -------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| botão secundário ("Novo kit", "Abrir o chat", "Ver todos os 24 itens", "Ver itens da Neru", "Entrar com a conta de teste") | sem preenchimento ou branco sobre branco, só um contorno fino                                                        | pergaminho em relevo: degradê, borda dourada de 1,5 px e sombra; no tema escuro, vidro dourado; na carta do pedido, uma folha mais clara que a carta |
+| "+ Novo item"                                                                                                              | "+" fino (traço de 1,8 px) e o par ícone + texto 3 px à esquerda do centro (28 px de folga à esquerda, 34 à direita) | "+" de 2,1 px, do peso do texto; o par no centro (22 px dos dois lados)                                                                              |
+| abas com contador (bolsa do painel, Pedidos, menu da Loja, textos legais)                                                  | soltas no fundo ou numa pílula branca                                                                                | num trilho afundado, que mostra que as abas são um controle só                                                                                       |
+| chips (Mais buscados, qualidade, categorias)                                                                               | brancos sobre branco, ou escuros sobre o céu                                                                         | preenchimento próprio, brilho no alto e sombra                                                                                                       |
+| selo de qualidade do cartão                                                                                                | branco translúcido                                                                                                   | folhinha de pergaminho com borda e sombra                                                                                                            |
+| cartão de item                                                                                                             | borda bege clara e sombra fraca                                                                                      | borda mais quente e um degrau embaixo                                                                                                                |
+| botão "copiar nick" da carta                                                                                               | branco translúcido                                                                                                   | a mesma folha em relevo de "Abrir o chat"                                                                                                            |
+
+- O botão do Google ficou branco, com borda cinza: é a regra de marca do Google.
+- O hover só muda a cor da borda. Nada de blur, fundo fixo ou animação sem fim.
+- Tokens novos em `tokens.json`: `relief-*`, `chip-relief-*`, `parch-chip-*`, `night-glass-hi/lo`, `shadow-relief`,
+  `shadow-relief-sm`, `shadow-track` e `shadow-glass`. Também mudaram `item-border` e `shadow-item`.
+- Protótipo: `prototipo/design-system/acabamento-relevo.css`, colado no fim de cada prancheta e do `bundle.css`; o painel
+  (`painel.css`, `painel.js`) foi editado direto.
+
+Antes e depois, na mesma largura:
+[13 painel → Itens, 375](2026-12-10-espacamento/13-relevo-painel-itens.png) ·
+[14 painel → Pedidos, 375](2026-12-10-espacamento/14-relevo-painel-pedidos.png) ·
+[15 home, 375](2026-12-10-espacamento/15-relevo-home.png) ·
+[16 Todos os itens, 375](2026-12-10-espacamento/16-relevo-catalogo.png) ·
+[17 painel → Itens, 1440](2026-12-10-espacamento/17-relevo-painel-1440.png) ·
+[18 tema escuro, 375](2026-12-10-espacamento/18-relevo-escuro.png)
 
 ## Como foi medido
 
@@ -133,5 +165,8 @@ Pagamento, login e permissões: nada alterado.
     O teste não foi rodado no código antigo.
 - O teste de larguras do PR #67 falhou no CI: as abas mediram 6–7 px em 320 px, contra 8–9,5 px aqui. Agora o teste
   espera as fontes carregarem e mede a borda que se vê (a aba escolhida, a barra ou a bolsa em volta).
-- Rolagem leve: só mudaram recuos e margens. Nada de blur, fundo fixo, hover ou animação. A placa de vídeo não foi medida.
+- Rolagem leve: o espaçamento só mudou recuos e margens. O Relevo só pôs degradês e sombras paradas; o hover muda só a
+  borda. Nada de blur, fundo fixo ou animação sem fim. A placa de vídeo não foi medida.
+- Relevo: capturas de antes (ITODEV hoje) e depois de 11 telas, em 375, 768, 1024 e 1440 px e no tema escuro em 375. Vi
+  todas.
 - Não verificado: iPhone real (só larguras no Chromium); ITODEV com login.

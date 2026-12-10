@@ -88,7 +88,8 @@ Rules for AI coding sessions in this repository. Details: [README.md](README.md)
 - Styles: global CSS in `src/styles/` with the prototype's class names (`index.css` for every page; a screen of
   some routes only is imported by their `page.tsx`, ARCHITECTURE "Styles and theme"); `tokens.css` is generated
   by `pnpm tokens` from `prototipo/design-system/tokens.json` (never edit it by hand). A new badge, card or panel box
-  uses the spacing minimums of 10/12/2026 (`--pad-chip`, `--pad-card`, `--pad-tile`, `--gutter-phone`; ARCHITECTURE). Header,
+  uses the spacing minimums of 10/12/2026 (`--pad-chip`, `--pad-card`, `--pad-tile`, `--gutter-phone`; ARCHITECTURE) and
+  the finish "Relevo": a secondary button never has the fill behind it (`--relief-*`; ARCHITECTURE). Header,
   footer and theme button live in `src/features/shell/`; store values come from `getSettings()`. A `<Link>`
   to a section (`/#mais`) is `SamePageLink`: Next.js does nothing for the address already in the bar.
   Every `:hover` goes inside `@media (hover: hover)` (`src/styles/hover.test.ts`): a touch would leave it lit.

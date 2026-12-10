@@ -247,7 +247,7 @@
   function Itens() {
     const list = shown(), n = (k) => items.filter(inBag[k]).length
     const tabs = [['all', 'Todos'], ['low', 'Estoque baixo'], ['off', 'Escondidos']].map(([k, l]) => `<button data-act="itab" data-k="${k}" aria-pressed="${st.itab === k}">${l} <b>${n(k)}</b></button>`).join('')
-    return `<div class="pn-top"><h1 class="pn-h1">Itens</h1><div class="pn-acts"><a class="pn-btn2" href="${href('kit')}" data-item="kit">Novo kit</a><a class="pn-lbtn is-lg" href="${href('item')}" data-item="novo">${ic('plus', 18, 2.4)}Novo item</a></div></div>
+    return `<div class="pn-top"><h1 class="pn-h1">Itens</h1><div class="pn-acts"><a class="pn-btn2" href="${href('kit')}" data-item="kit">Novo kit</a><a class="pn-lbtn is-lg" href="${href('item')}" data-item="novo">${ic('plus', 16, 3.2)}Novo item</a></div></div>
       <div class="kwin pn-bag ${list.length ? '' : 'is-none'} ${st.sheet ? 'is-sheet' : ''}"><button class="pn-dim" data-act="close" tabindex="-1" aria-hidden="true"></button><div class="pn-bag-in"><section class="pn-bag-l" aria-label="Itens da loja"><div class="pn-bag-bar"><div class="pn-btabs" role="group" aria-label="Mostrar">${tabs}</div><label class="pn-bfind">${ic('search', 18, 2.2)}<input type="search" id="bag-find" placeholder="Buscar item" aria-label="Buscar item" value="${esc(st.find)}" enterkeyhint="search" data-bag><button class="pn-bx" data-act="bag-x" aria-label="Limpar a busca">${ic('x', 17, 2.2)}</button></label></div><div data-grid>${grid(list)}</div></section><div class="pn-sheet-box" data-sheet>${list.length ? sheet(byId(st.sel)) : ''}</div></div>${frame}</div>`
   }
 

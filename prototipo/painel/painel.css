@@ -61,7 +61,7 @@ html.is-locked, html.is-locked body { overflow: hidden; }
 .pn-acts { display: flex; gap: 10px; flex-wrap: wrap; }
 .pn-back { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; margin: -14px 0 2px; font-weight: 700; color: var(--ink-2); text-decoration: none; }
 @media (hover: hover) { .pn-back:hover { color: var(--ink); text-decoration: underline; text-underline-offset: 4px; } }
-.pn-tabs { display: flex; width: fit-content; max-width: 100%; gap: 4px; margin: 22px 0 20px; padding: 5px; border-radius: 999px; background: var(--surface-card); box-shadow: var(--pn-soft); }
+.pn-tabs { display: flex; width: fit-content; max-width: 100%; gap: 4px; margin: 22px 0 20px; padding: 5px; border-radius: 999px; background: var(--relief-track); box-shadow: var(--shadow-track); }
 .pn-tab { min-height: 44px; padding: 0 20px; border: 0; border-radius: 999px; background: none; color: var(--ink-2); font: inherit; font-size: 15px; font-weight: 700; cursor: pointer; white-space: nowrap; }
 @media (hover: hover) { .pn-tab:hover { color: var(--ink); background: var(--surface-hover); } }
 .pn-tab[aria-pressed='true'] { background: var(--ink); color: var(--ink-inverse); }
@@ -71,14 +71,14 @@ html.is-locked, html.is-locked body { overflow: hidden; }
 .pn-filter .pn-tabs { margin: 0; }
 .pn-nb { white-space: nowrap; }
 #app svg { flex: none; }
-.pn-btn2 { flex: none; display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 0 20px; border-radius: 999px; border: 1.5px solid var(--pn-edge); background: transparent; color: var(--ink); font: inherit; font-weight: 700; text-decoration: none; cursor: pointer; white-space: nowrap; }
-@media (hover: hover) { .pn-btn2:hover { background: var(--surface-card); border-color: var(--ink-2); } }
+/* acabamento "Relevo" (10/12/2026): pergaminho em relevo, nunca a cor do fundo */ .pn-btn2 { flex: none; display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 0 20px; border-radius: 999px; border: 1.5px solid var(--relief-edge); background: linear-gradient(180deg, var(--relief-1), var(--relief-2)); color: var(--relief-ink); font: inherit; font-weight: 700; text-decoration: none; cursor: pointer; white-space: nowrap; box-shadow: inset 0 1px 0 var(--relief-hi), var(--shadow-relief); }
+@media (hover: hover) { .pn-btn2:hover { border-color: var(--relief-edge-hover); } }
 .pn-btn2.is-bad { color: var(--move-down); border-color: currentColor; }
 @media (hover: hover) { .pn-btn2.is-bad:hover { background: var(--move-down-bg); } }
 .pn-btn2.is-sm { min-height: 44px; padding: 0 16px; font-size: 15px; }
 .pn-lbtn { flex: none; display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 46px; padding: 0 18px 0 15px; border: 0; border-radius: 999px; background: linear-gradient(180deg, var(--item-tag-1), var(--item-tag-2)); color: var(--item-tag); font: inherit; font-size: 15px; font-weight: 700; text-decoration: none; cursor: pointer; white-space: nowrap; box-shadow: inset 0 0 0 1px rgba(242, 196, 90, 0.5), inset 0 1px 0 rgba(255, 226, 160, 0.28), 0 5px 14px rgba(60, 26, 6, 0.26); transition: transform 0.15s ease, box-shadow 0.15s ease, color 0.15s ease; }
 .pn-lbtn.is-lg { min-height: 48px; padding: 0 24px; font-size: 16px; }
-.pn-lbtn.is-lg:has(svg) { padding-left: 18px; }
+.pn-lbtn.is-lg:has(svg) { gap: 7px; padding-inline: 22px; }
 @media (hover: hover) { .pn-lbtn:hover { color: #fff; box-shadow: inset 0 0 0 1px rgba(255, 214, 120, 0.85), inset 0 1px 0 rgba(255, 226, 160, 0.4), 0 7px 18px rgba(60, 26, 6, 0.34); } }
 .pn-lbtn:active { transform: translateY(1px); }
 .pn-lbtn:disabled { filter: saturate(0.2); opacity: 0.5; cursor: default; box-shadow: none; }
@@ -87,6 +87,8 @@ html.is-locked, html.is-locked body { overflow: hidden; }
 .pn-mail { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
 .pn-mail li:has(.pn-letter) { margin-bottom: 8px; }
 .pn-letter {
+  /* no pergaminho da carta o botão secundário é uma folha mais clara (acabamento "Relevo") */
+  --relief-1: #fffdf7; --relief-2: #f8e6bf; --relief-edge: #a87636; --relief-edge-hover: var(--parch-ink); --relief-ink: var(--parch-ink); --relief-hi: rgba(255, 255, 255, 0.9);
   position: relative; display: grid; grid-template-columns: 148px minmax(0, 1fr) auto; gap: 0 32px; align-items: center;
   padding: 36px 40px 30px; border-radius: 22px; border: 1px solid var(--parch-edge); box-shadow: 0 14px 32px rgba(74, 44, 16, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.8), inset 0 0 22px rgba(160, 110, 50, 0.18);
 }
@@ -99,8 +101,8 @@ html.is-locked, html.is-locked body { overflow: hidden; }
 .pn-to { margin: 0; font-size: 16px; color: var(--parch-ink-2); }
 .pn-nick { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 16px; margin: 0; }
 .pn-nick strong { font-size: 46px; line-height: 1.12; font-weight: 800; letter-spacing: -0.03em; overflow-wrap: anywhere; }
-.pn-copy { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 16px 0 12px; border-radius: 999px; border: 1.5px solid var(--parch-ink-2); background: rgba(255, 255, 255, 0.45); color: var(--parch-ink); font: inherit; font-size: 15px; font-weight: 800; cursor: pointer; }
-@media (hover: hover) { .pn-copy:hover { background: rgba(255, 255, 255, 0.85); } }
+.pn-copy { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 16px 0 12px; border-radius: 999px; border: 1.5px solid var(--relief-edge); background: linear-gradient(180deg, var(--relief-1), var(--relief-2)); box-shadow: inset 0 1px 0 var(--relief-hi), var(--shadow-relief-sm); color: var(--relief-ink); font: inherit; font-size: 15px; font-weight: 800; cursor: pointer; }
+@media (hover: hover) { .pn-copy:hover { border-color: var(--relief-edge-hover); } }
 .pn-what { margin: 10px 0 0; font-size: 18px; font-weight: 700; }
 .pn-what span { font-weight: 500; color: var(--parch-ink-2); white-space: nowrap; }
 .pn-pieces { list-style: none; display: flex; flex-wrap: wrap; gap: 8px 18px; margin: 10px 0 0; padding: 0; font-size: 15px; font-weight: 700; }
@@ -119,8 +121,6 @@ html.is-locked, html.is-locked body { overflow: hidden; }
 .pn-said { margin: 0; flex: 1 1 260px; font-size: 15.5px; color: var(--parch-ink-2); }
 .pn-said q { color: var(--parch-ink); font-weight: 700; }
 .pn-foot .pn-acts { align-items: center; }
-.pn-letter .pn-btn2 { color: var(--parch-ink); border-color: var(--parch-ink-2); }
-@media (hover: hover) { .pn-letter .pn-btn2:hover { background: rgba(255, 255, 255, 0.5); } }
 /* orange on parchment is 1.9:1, so here the button also has an edge */
 .pn-letter .btn-cta { min-height: 52px; height: auto; padding: 8px 24px; font-size: 17px; line-height: 1.25; text-align: center; text-wrap: balance; box-shadow: inset 0 0 0 1.5px #a8460c; }
 .pn-letter :is(a, button):focus-visible { outline-color: var(--parch-focus); }
@@ -239,7 +239,7 @@ select.pn-in { text-overflow: ellipsis; appearance: none; padding-right: 40px; c
 .pn-bag-in { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) 372px; gap: 26px; align-items: start; }
 .pn-bag-l { padding: 14px 0 12px 16px; color: #f3dcb6; }
 .pn-bag-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 24px; }
-.pn-btabs { flex: none; display: flex; gap: 4px; }
+.pn-btabs { flex: none; display: flex; gap: 2px; padding: 4px; border-radius: 999px; background: rgba(0, 0, 0, 0.3); box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.4), 0 1px 0 rgba(255, 214, 140, 0.14); }
 .pn-btabs button { flex: none; min-height: 44px; padding: 0 16px; border: 0; border-radius: 999px; background: none; color: #e6c79c; font: inherit; font-size: 15px; font-weight: 700; cursor: pointer; white-space: nowrap; }
 .pn-btabs b { margin-left: 3px; }
 @media (hover: hover) { .pn-btabs button:hover { color: #fff2d8; } }
@@ -615,7 +615,7 @@ a.pn-txt { display: inline-flex; align-items: center; justify-content: center; m
   .pn-trio > :last-child { grid-column: 1 / -1; }
   .pn-qs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .pn-store { grid-template-columns: minmax(0, 1fr); gap: 24px; }
-  .pn-side { position: static; flex-direction: row; gap: 4px; width: fit-content; max-width: 100%; margin: 0; padding: 5px; border-radius: 999px; background: var(--surface-card); box-shadow: var(--pn-soft); }
+  .pn-side { position: static; flex-direction: row; gap: 4px; width: fit-content; max-width: 100%; margin: 0; padding: 5px; border-radius: 999px; background: var(--relief-track); box-shadow: var(--shadow-track); }
   .pn-side a { min-height: 44px; border-radius: 999px; }
   .pn-side a[aria-current] { background: var(--ink); color: var(--ink-inverse); box-shadow: none; }
   .pn-form { max-width: none; }
@@ -734,9 +734,9 @@ a.pn-txt { display: inline-flex; align-items: center; justify-content: center; m
   .pn-bag-l { padding: 8px 4px 10px; }
   .pn-bag-bar { flex-direction: column; align-items: stretch; margin-bottom: 20px; }
   .pn-bfind { width: 100%; }
-  .pn-btabs { justify-content: space-between; }
+  .pn-btabs { justify-content: space-between; border-radius: 18px; }
   /* the number above the word, so 100 items still fit */
-  .pn-btabs button { display: flex; flex-direction: column-reverse; align-items: center; justify-content: center; flex: 1 1 auto; min-height: 54px; padding: 0 8px; border-radius: 16px; font-size: 14px; line-height: 1.2; }
+  .pn-btabs button { display: flex; flex-direction: column-reverse; align-items: center; justify-content: center; flex: 1 1 auto; min-height: 54px; padding: 0 8px; border-radius: 14px; font-size: 14px; line-height: 1.2; }
   .pn-btabs b { margin: 0; font-size: 18px; letter-spacing: -0.02em; }
   .pn-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px 6px; }
   .pn-cell-slot, .pn-well { width: 88px; height: 88px; border-radius: 19px; }

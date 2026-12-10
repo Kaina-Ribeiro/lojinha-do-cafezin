@@ -675,8 +675,9 @@
     margin: 0;
     padding: 5px;
     border-radius: 999px;
-    background: var(--surface-card);
-    box-shadow: var(--pn-soft);
+    /* the same track as the orders' tabs (finish "Relevo", 10/12/2026) */
+    background: var(--relief-track);
+    box-shadow: var(--shadow-track);
   }
   .pn-side a {
     min-height: 44px;
