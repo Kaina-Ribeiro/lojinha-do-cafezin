@@ -48,7 +48,7 @@
 | 4 | 4.4 Aviso no Discord da Neru quando o pedido fica pago | ✅ (falta a Café criar o webhook: `docs/DISCORD-NOTICE-SETUP.md`; o primeiro aviso de verdade sai com o Pix da 3.4) |
 | 5 | 5.1 Avaliações: avaliar no pedido, estrelas na página do item | ✅ (com o botão da dona para esconder, na 4.3) |
 | 5 | 5.2 Textos editáveis: termos, reembolso, privacidade, rodapé, prazos | ✅ as três páginas, os links, a gravação (4.3b) e o editor da dona (4.3, parte C). Falta só o texto final da Café (decisão 38) |
-| 6 | 6.1 Deploy no itodev (Cubeship): app, banco, armazenamento, segredos, health | 🟡 parcial: tudo criado no Cubeship, senhas do app e deploy do release-kit prontos (10/12); falta o Gabriel liberar o repositório no GitHub App e criar o `DEPLOY_TOKEN` (`docs/ITODEV.md`), depois o primeiro deploy |
+| 6 | 6.1 Deploy no itodev (Cubeship): app, banco, armazenamento, segredos, health | 🟡 quase: o itodev está no ar desde 10/12 (health, rotina e login por papel conferidos); falta o Gabriel criar o `DEPLOY_TOKEN` (`docs/ITODEV.md`, passo B) e o smoke de checkout |
 | 6 | 6.2 E2E de ponta a ponta por papel no itodev e HANDOFF.md | ⏳ |
 | 6 | 6.3 Teste de carga: 500 pessoas ao mesmo tempo no itodev | ⏳ |
 
@@ -493,9 +493,9 @@ Os nomes que as outras fases usam são estes (em inglês, decisão 28); não mud
   - ⚠️ cada restart re-semeia: estoque, preços e configurações do itodev voltam aos do seed. A 6.2 precisa contar com isso (ou desligar `SEED_ON_BOOT`).
 - **Feito (2026-12-10):** `BETTER_AUTH_SECRET` (aleatório) e `DEMO_PASSWORD` (a do `.env.example`) no app `web`; o workflow Deploy do release-kit instalado; as variáveis `DEPLOY_URL` e `DEPLOY_TEST_APPS` = `lojinha-do-cafezin/itodev/web` no repositório. Cada rc da `release/v0.1` sobe sozinho no itodev (o Gabriel escolheu o deploy automático em 10/12).
 - **Falta na 6.1:**
-  - o passo a passo do Gabriel em `docs/ITODEV.md`: liberar o repositório no GitHub App do Cubeship (A) e criar o segredo `DEPLOY_TOKEN`, uma chave do Cubeship com o papel `Deploy` (B);
-  - o primeiro deploy, o health, o login de cada papel e os prints de `.screenshots/6.1/`;
-  - conferir no itodev que a rotina interna de expiração (3.3) roda, e o smoke de checkout.
+  - o segredo `DEPLOY_TOKEN`, uma chave do Cubeship com o papel `Deploy` (passo B do Gabriel em `docs/ITODEV.md`), e um deploy pelo GitHub para provar o caminho automático;
+  - o smoke de checkout no itodev.
+- **Feito em 10/12, depois do acesso ao repositório:** o primeiro deploy (nº 1033, `bad41b5`); `/api/health` com `db` e `routine` em `ok` (a rotina interna de expiração roda); login da dona, da Neru e do comprador pelo `/entrar`, cada um onde deve cair, e a Neru recebe 404 em `/painel/loja`; prints em `.screenshots/6.1/` (375, 768 e 1440 px).
 
 **6.2 E2E e entrega:**
 - Playwright contra o itodev: comprador (entrar, comprar, Pix de teste, chat, confirmar, avaliar), vendedora (painel, enviado) e dona (configuração muda o rodapé);

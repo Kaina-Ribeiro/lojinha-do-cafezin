@@ -3,10 +3,10 @@
 itodev is the playground: deploy, change, wipe and reimport data there freely. Production does
 not exist yet and needs Gabriel's yes (plan task 6.2).
 
-⏳ **Status (2026-12-10):** everything below exists on Cubeship, `BETTER_AUTH_SECRET` and `DEMO_PASSWORD`
-are set, and the release-kit deploy is installed. The site has never been deployed: Cubeship still
-cannot read the repository, and the repository has no `DEPLOY_TOKEN` yet. See
-[Passo a passo do Gabriel](#passo-a-passo-do-gabriel-antes-do-primeiro-deploy).
+✅ **Status (2026-12-10):** the site is up (first deploy, from `release/v0.1` at `bad41b5`). Health,
+database and the internal routine answer `ok`; the three demo logins land where they should (buyer on
+`/`, owner on `/painel` with Loja, seller on `/painel` without it). ⏳ The automatic deploy waits for the
+`DEPLOY_TOKEN` secret: step B of [Passo a passo do Gabriel](#passo-a-passo-do-gabriel-antes-do-primeiro-deploy).
 
 - **URL:** https://lojinha-itodev.13-140-33-41.sslip.io (health: `/api/health`)
 - **Server:** the shared Cubeship instance (13.140.33.41). Never touch other projects' apps or
@@ -81,9 +81,10 @@ O Cubeship já tem um GitHub App, que você criou em 28/10. **Não crie outro:**
 
 ### B · Criar a chave de deploy e colar no GitHub
 
-1. No Cubeship, abra a área de chaves de API (**API keys**; os nomes dos botões não foram conferidos logado) e crie uma chave nova:
+1. Abra <https://13-140-33-41.sslip.io/account> (tela **Your settings**), desça até **API keys** e clique em **New key**:
    - **Name:** `github-lojinha-do-cafezin-deploy` (o mesmo padrão das chaves do npac e do comanda);
-   - **Role:** `Deploy`. ⚠️ Nunca `Admin`.
+   - **Access:** `Deploy`. ⚠️ Nunca "All your access", que dá à chave todo o poder de admin.
+   - Clique em **Create**.
 2. Copie a chave que aparecer. Ela só aparece essa vez.
 3. No PowerShell, dentro da pasta do projeto, rode o comando abaixo. Ele pede a chave: cole e aperte Enter.
 
