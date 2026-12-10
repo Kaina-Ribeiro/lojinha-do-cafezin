@@ -3,10 +3,10 @@
 itodev is the playground: deploy, change, wipe and reimport data there freely. Production does
 not exist yet and needs Gabriel's yes (plan task 6.2).
 
-✅ **Status (2026-12-10):** the site is up (first deploy, from `release/v0.1` at `bad41b5`). Health,
-database and the internal routine answer `ok`; the three demo logins land where they should (buyer on
-`/`, owner on `/painel` with Loja, seller on `/painel` without it). ⏳ The automatic deploy waits for the
-`DEPLOY_TOKEN` secret: step B of [Passo a passo do Gabriel](#passo-a-passo-do-gabriel-antes-do-primeiro-deploy).
+✅ **Status (2026-12-10):** the site is up, and every rc of `release/v0.1` deploys there by itself
+(first one: `v0.1.49-rc`, deploy 1034). Health, database and the internal routine answer `ok`; the three
+demo logins land where they should (buyer on `/`, owner on `/painel` with Loja, seller on `/painel`
+without it).
 
 - **URL:** https://lojinha-itodev.13-140-33-41.sslip.io (health: `/api/health`)
 - **Server:** the shared Cubeship instance (13.140.33.41). Never touch other projects' apps or
