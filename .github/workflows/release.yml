@@ -43,7 +43,7 @@ permissions:
 
 jobs:
   release:
-    uses: Kaina-Ribeiro/release-kit/.github/workflows/release.yml@v1
+    uses: Kaina-Ribeiro/release-kit/.github/workflows/release.yml@feat/runner-proprio
     with:
       command: ${{ inputs.command || '' }}
       version: ${{ inputs.version || '' }}

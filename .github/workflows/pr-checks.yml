@@ -26,7 +26,7 @@ concurrency:
 
 jobs:
   pr-checks:
-    uses: Kaina-Ribeiro/release-kit/.github/workflows/pr-checks.yml@v1
+    uses: Kaina-Ribeiro/release-kit/.github/workflows/pr-checks.yml@feat/runner-proprio
     with:
       checks_command: ${{ vars.CHECKS_COMMAND }}
       checks_dirs: ${{ vars.CHECKS_DIRS }}
