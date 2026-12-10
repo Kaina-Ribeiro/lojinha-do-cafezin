@@ -94,6 +94,8 @@ Rules for AI coding sessions in this repository. Details: [README.md](README.md)
   `SEED_ON_BOOT=1` the server writes the demo seed on every start (refused in production), so
   stock and settings changed there go back to the seed's. Every PR merged into `release/*` makes an rc
   that the release-kit deploys there by itself; a manual deploy is Actions → Deploy, stage `test`.
+  `pnpm e2e:itodev` checks each role there (desktop, iPhone, Android), redeploying before each device; it is
+  never part of the CI (ITODEV.md, "End-to-end check").
 - Delivery time and hours: numbers in `settings` (`deliveryMinutes`, `opensAtHour`, `closesAtHour`). The
   sentences, "send by" and "late" come only from `src/features/settings/domain/store-hours.ts`.
   `materials.css` holds the two shared surfaces: `mt-night` (one per page, where the money is) and `mt-tray`
