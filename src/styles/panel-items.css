@@ -1450,6 +1450,11 @@ input:placeholder-shown + .pn-bx {
   }
 }
 @media (max-width: 359px) {
+  /* "Estoque baixo" and "Todos" reached the sides of their tabs */
+  .pn-btabs button {
+    padding: 0 6px;
+    font-size: 13px;
+  }
   .pn-eco {
     padding-inline: 14px;
     font-size: 14px;

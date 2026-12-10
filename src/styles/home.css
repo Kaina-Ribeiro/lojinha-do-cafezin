@@ -2241,8 +2241,10 @@
     padding: 22px 18px;
     gap: 20px;
   }
+  /* 8 px from the sides: a long fact ("aprovado na hora") goes to a second line instead of touching them */
   .hm-facts > span {
-    padding: 12px 6px;
+    padding: 12px 8px;
+    white-space: normal;
   }
   .hm-facts strong {
     font-size: 21px;
@@ -2310,6 +2312,33 @@
 @media (min-width: 420px) and (max-width: 430px) {
   .rs-ks {
     --ks: 0.6;
+  }
+}
+/* Below 375 px the facts of the store card ("Correio") touched the sides of their tiles. */
+@media (max-width: 374px) {
+  .hm-facts {
+    gap: 8px;
+  }
+  .hm-facts strong {
+    font-size: 18px;
+  }
+}
+/* Below 360 px the ranking's name column was squeezed to one word a line: a smaller picture and gaps give it room. */
+@media (max-width: 359px) {
+  .hm-row {
+    gap: 0 8px;
+    padding: 12px 10px 12px 4px;
+  }
+  .hm-row .hm-s-row {
+    width: 44px;
+    height: 44px;
+    border-radius: 11px;
+  }
+  .hm-row .hm-s-row .in {
+    border-radius: 8px;
+  }
+  .hm-row {
+    grid-template-columns: 34px 44px minmax(0, 1fr) auto;
   }
 }
 /* Below 370 px the search's example text only fits at 15 px. The field keeps its 16: under that, the iPhone zooms. */

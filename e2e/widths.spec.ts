@@ -138,6 +138,33 @@ for (const path of [
     })
   })
 
+// "As letras encostam nas bordas" (Gabriel, 10/12/2026): at 320 px "Privacidade" crossed its tab and
+// "Correio" touched its tile. The words of these boxes keep 8 px from each side.
+for (const [path, boxes] of [
+  ['/termos', '.lg-tabs a'],
+  ['/', '.hm-facts > span'],
+  ['/painel/itens', '.pn-btabs button'],
+] as const)
+  test(`the words of ${boxes} keep away from its sides`, async ({ page }) => {
+    if (path.startsWith('/painel')) await openPanel(page)
+    await atEachWidth(page, path, async (width) => {
+      const tight = await page.locator(`${boxes}:visible`).evaluateAll((all) =>
+        all.flatMap((box) => {
+          const side = box.getBoundingClientRect()
+          const range = document.createRange()
+          range.selectNodeContents(box)
+          const words = [...range.getClientRects()].filter((word) => word.width > 1)
+          const left = Math.min(...words.map((word) => word.left)) - side.left
+          const right = side.right - Math.max(...words.map((word) => word.right))
+          return left < 8 || right < 8
+            ? [`${box.textContent}: ${Math.round(left)} | ${Math.round(right)}`]
+            : []
+        }),
+      )
+      expect(tight, `${width} px`).toEqual([])
+    })
+  })
+
 test('the whole chip under the home search answers the click', async ({ page }) => {
   await atEachWidth(page, '/', async (width) => {
     const covered = await page.locator('.hm-chips .chip').evaluateAll((chips) =>

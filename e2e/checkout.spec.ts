@@ -120,6 +120,22 @@ test('an item: page, login, checkout and order, with the quantity chosen on the 
   await expect(nickAgain(page)).toHaveValue('')
 })
 
+test('on a 320 px phone the nick of the Pix page keeps its line', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 })
+  await openCheckout(page, `/comprar/${PEARL}`)
+  await fillForm(page, 'Teste_Espaco')
+  await pay(page).click()
+  await expect(page).toHaveURL(/\/pedido\/\d+\/pix$/)
+  const shown = page.locator('.px-nick')
+  await expect(shown).toHaveText('Teste_Espaco')
+  const lines = await shown.evaluate((dd) => {
+    const range = document.createRange()
+    range.selectNodeContents(dd)
+    return new Set([...range.getClientRects()].map((box) => Math.round(box.top))).size
+  })
+  expect(lines).toBe(1)
+})
+
 test('a kit takes one of every piece', async ({ page }) => {
   const before = await kitStocks()
   await page.goto(`/kit/${KIT}`)
