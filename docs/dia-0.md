@@ -207,6 +207,8 @@ O que quebra primeiro:
 **Teste de carga (fase 6):** 500 pessoas ao mesmo tempo (10 vezes o pico) no itodev, contra as metas acima. O resultado é anotado aqui.
 
 **Resultado (10/12/2026, tarefa 6.3, `pnpm load:itodev`):** a loja aguenta o pico de 50 pessoas dentro das metas. Ela cede **entre 100 e 150 pessoas ao mesmo tempo**, e não chegou aos 500.
+
+👉 **Depois da tarefa 6.4 (páginas guardadas), a loja chega às 500 pessoas dentro das metas:** páginas p95 0,56 s, Pix 2,15 s, chat 2,71 s (10/12/2026, detalhes no fim desta seção).
 - **Como foi:**
   - entraram 50 pessoas por minuto: 70% navegando, 15% com a tela do Pix aberta e 15% com o chat aberto;
   - a carga foi parada aos 3 minutos, com cerca de 150 pessoas, no primeiro ponto que cedeu;
@@ -251,7 +253,28 @@ O que quebra primeiro:
 - **No navegador:** o navegador não guarda a página por conta própria. O Next.js guarda por 5 minutos as páginas que já baixou para trocar de página rápido; o site pede a página de novo ao servidor quando essa cópia pode ter mais de 60 s, ou quando a própria pessoa mudou algo que a página mostra (uma avaliação).
 - **Quem está logado** não faz parte da página guardada: o cabeçalho pergunta ao servidor depois que a página chega (o lugar da conta fica vazio por um instante). Pedido, chat, Pix, checkout, login e painel continuam montados a cada visita, como antes.
 - **Limites:** a memória guardada é de no máximo 50 MB e começa vazia a cada deploy ou reinício. Duas cópias do app teriam duas memórias: aí seria preciso um cache dividido.
-- **Teste de carga de novo:** ⏳ depois do deploy no itodev, só com o sim do Gabriel. O resultado é anotado aqui.
+- **Teste de carga de novo (10/12, 13h39–13h52, com o sim do Gabriel):** ✅ a rampa chegou às 500 pessoas e nenhum freio disparou. Os números são do teste todo (13 min, todos os degraus), medidos do computador do Gabriel, com a internet no meio:
+
+  | O quê | Meta | p95 |
+  |---|---|---|
+  | Páginas (home, catálogo, item) | < 1 s | **0,56 s** (p99 1,06 s) |
+  | Tela do Pix | < 3 s | 2,15 s |
+  | Chat (mensagens novas) | < 5 s | 2,71 s |
+  | Pedidos com erro | < 1 em 5 | 0,04% (23 de 56.108) |
+  | Vizinhos de produção | nunca 2× mais lentos | 393 ms (antes do teste: 131 a 341 ms) |
+
+  | Pessoas | App (CPU · memória) | Banco | Servidor inteiro (6 núcleos) |
+  |---|---|---|---|
+  | ~50 | 26% · 204 MB | 2% | 10% |
+  | ~250 | 79% · 408 MB | 8% | 21% |
+  | ~360 | 108% · 435 MB | 12% | 31% |
+  | ~500 | 134% · 457 MB | 14% | 54% |
+
+  - **O que cede primeiro agora:** o app enche 1 núcleo perto das 350 pessoas, mas as páginas da loja saem prontas da memória. Quem sente são as telas montadas a cada visita, com login (Pix e chat): a mediana fica em ~0,7 s e o p95 sobe para 2,2–2,7 s, ainda dentro das metas. Uma página avulsa pedida do PC durante o teste levou de 0,51 a 0,74 s, com picos de 1,04 a 1,09 s entre 450 e 500 pessoas.
+  - **O que atrapalhou durante o teste:**
+    - às 13h42 (~105 pessoas), outra sessão fez um deploy do site no itodev. O container novo começou com a memória de páginas vazia e o seed de novo, e houve 1 pedido que passou do tempo. O app não registrou erro; as outras 22 respostas sem 200 foram, provavelmente, a troca do container, mas isso não foi provado;
+    - das 13h46 às 13h50, um build do comanda (itodev) levou o servidor inteiro a 67%.
+  - **A primeira rodada (13h33) foi parada pelo freio com 46 pessoas:** o k6 não pedia compressão (gzip). Ele baixava a home inteira (225 KB em vez de 27 KB) e media os vizinhos sem gzip, contra uma medida de antes feita com gzip. O `checkpoint-geek` deu 546 ms, contra 272 ms. O script agora pede gzip, como um navegador. Os tempos da 6.3 também foram medidos sem gzip; a CPU do app, não.
 
 ## Infra
 **Arquitetura (fechada em 2026-12-01, decisões 19 a 26):** um "monólito simples". O cuidado vai para o que é caro de mudar depois (dados, regras de dinheiro, provedor do Pix); o resto é a peça mais simples que resolve.

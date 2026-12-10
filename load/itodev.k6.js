@@ -105,8 +105,20 @@ export const options = {
 
 const pick = (list) => list[Math.floor(Math.random() * list.length)]
 
-function get(url, trend, params) {
-  const answer = http.get(url, { timeout: '20s', tags: { kind: trend.name }, ...params })
+/**
+ * What a browser asks for. k6 asks for no compression unless told, and then downloads the home whole (225 KB
+ * instead of 27 KB): the test then measures the internet of the computer that runs it, and compares each
+ * neighbour with a time the script took with gzip (Node's fetch asks for it). k6 unpacks the answer itself.
+ */
+const COMPRESSED = { 'Accept-Encoding': 'gzip, deflate, br' }
+
+function get(url, trend, params = {}) {
+  const answer = http.get(url, {
+    timeout: '20s',
+    tags: { kind: trend.name },
+    ...params,
+    headers: { ...COMPRESSED, ...params.headers },
+  })
   trend.add(answer.timings.duration)
   check(answer, { [`${trend.name} 200`]: (r) => r.status === 200 })
   return answer
@@ -146,6 +158,7 @@ export function watchNeighbours() {
     const answer = http.get(address, {
       timeout: '15s',
       redirects: 0,
+      headers: COMPRESSED,
       tags: { kind: 'neighbour', neighbour: address },
     })
     neighbour.add(answer.timings.duration, { neighbour: address })

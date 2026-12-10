@@ -215,7 +215,8 @@ minutes).
 
 ```sh
 ITODEV_URL=https://lojinha-itodev.13-140-33-41.sslip.io ITODEV_PASSWORD=<DEMO_PASSWORD of .env.example> \
-NEIGHBOURS=https://crm.13-140-33-41.sslip.io/api/health,https://comanda.13-140-33-41.sslip.io/ pnpm load:itodev
+NEIGHBOURS=https://crm.13-140-33-41.sslip.io/api/health,https://comanda.13-140-33-41.sslip.io/,https://arenaz.13-140-33-41.sslip.io/,https://checkpoint-geek.13-140-33-41.sslip.io/ \
+pnpm load:itodev
 ```
 
 ⚠️ **The server is shared with other projects' production.** Only with Gabriel's yes, at an hour he picks (not
@@ -232,12 +233,15 @@ the lunch of the comanda's pastry shop nor NPAC's office hours). The brakes:
 - stop it with `docker kill --signal=SIGINT lojinha-load`: k6 stops as with Ctrl+C and still writes its summary.
 
 The summary goes to `test-results/load/summary.json`. The times include the internet between the computer that
-runs it and the server. k6 prints only the totals, so the times per step come from probes during the test (`curl`
+runs it and the server. k6 asks for gzip, as a browser does: without it the home is 225 KB instead of 27 KB, and the
+test measures that computer's internet. Other projects deploy by themselves: Cubeship's audit log
+(`list_audit_events`) says who deployed during a run. k6 prints only the totals, so the times per step come from probes during the test (`curl`
 a page) and the CPU from Cubeship.
 
-Last run (2026-12-10): it gave between 100 and 150 people. The app filled one core, and the pages passed 1 s; chat,
-Pix and the neighbours held, with 0 errors. Numbers and the reason: `docs/dia-0.md`, "Volume e velocidade". The
-`checkpoint-geek` home is a noisy neighbour: once it stopped the test with only 14 people.
+Last run (2026-12-10, after task 6.4 kept the public pages): it reached 500 people with no brake. Pages p95 0.56 s,
+Pix 2.15 s, chat 2.71 s, 23 errors in 56,108 requests, neighbours p95 393 ms; the app peaked at 1.34 cores and
+457 MB, the database at 14%. Numbers per step: `docs/dia-0.md`, "Volume e velocidade". Before task 6.4 the site gave
+100 to 150 people. The `checkpoint-geek` home is a noisy neighbour: it stopped runs twice (14 and 46 people).
 
 ## Local check of the image
 
