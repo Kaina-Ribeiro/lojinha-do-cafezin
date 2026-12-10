@@ -49,7 +49,7 @@
 | 5 | 5.1 Avaliações: avaliar no pedido, estrelas na página do item | ✅ (com o botão da dona para esconder, na 4.3) |
 | 5 | 5.2 Textos editáveis: termos, reembolso, privacidade, rodapé, prazos | ✅ as três páginas, os links, a gravação (4.3b) e o editor da dona (4.3, parte C). Falta só o texto final da Café (decisão 38) |
 | 6 | 6.1 Deploy no itodev (Cubeship): app, banco, armazenamento, segredos, health | ✅ (10/12): no ar, cada rc sobe sozinho, login por papel e smoke de checkout conferidos (`docs/ITODEV.md`) |
-| 6 | 6.2 E2E de ponta a ponta por papel no itodev e HANDOFF.md | ⏳ |
+| 6 | 6.2 E2E de ponta a ponta por papel no itodev e HANDOFF.md | ✅ (10/12), menos pagar o Pix, que espera a 3.4: `pnpm e2e:itodev` passou no desktop, iPhone e Android, cada um com seed novo; `HANDOFF.md` e o checklist de produção escritos |
 | 6 | 6.3 Teste de carga: 500 pessoas ao mesmo tempo no itodev | ⏳ |
 
 ## Regras para todas as fases
@@ -500,6 +500,11 @@ Os nomes que as outras fases usam são estes (em inglês, decisão 28); não mud
 - Playwright contra o itodev: comprador (entrar, comprar, Pix de teste, chat, confirmar, avaliar), vendedora (painel, enviado) e dona (configuração muda o rodapé);
 - o `HANDOFF.md` e o checklist de produção: domínio, Mercado Pago real, URLs de retorno do Discord e do Google, e a decisão 25 (ambiente e banco separados do itodev, backup diário guardado fora do servidor, um teste de restauração feito);
 - produção só com o sim do Gabriel.
+- **Feito (10/12):** `pnpm e2e:itodev` (`e2e-itodev/roles.spec.ts`, `scripts/e2e-itodev.mjs`, `docs/ITODEV.md` "End-to-end check"), fora do CI. Faz um redeploy do itodev antes de cada aparelho (o seed tem um só pedido pago para a vendedora) e outro no fim, pelo deploy hook do Cubeship (segredo, passado no shell).
+  - ✅ desktop (1440 px), iPhone (WebKit) e Android, 3 de 3 em cada: comprador entra, compra uma pérola até a tela do Pix ("Aguardando pagamento", estoque reservado), escreve no chat do pedido enviado do seed, confirma que recebeu e avalia (a avaliação aparece no item); vendedora marca o pedido pago do seed como enviado e o comprador o vê enviado; dona muda a cidade em Painel → Loja e o rodapé mostra.
+  - ⏳ pagar o Pix: espera a 3.4 (Mercado Pago).
+  - ⚠️ um Pix aberto por conta: cada aparelho espera o Pix do anterior vencer (até 15 min), então a rodada inteira leva uns 45 min. O PC precisa ficar acordado: uma rodada caiu quando ele dormiu no meio da espera.
+  - `HANDOFF.md`: o link, o login de cada papel e o que clicar, para a Café; e o checklist da produção (Pix real, ambiente e banco separados, backup diário fora do servidor, teste de restauração, domínio, URLs de retorno do Discord e do Google, segredos, deploy). Só escrito: nada em produção.
 
 **6.3 Teste de carga** (decisão 26):
 - 500 pessoas ao mesmo tempo (10 vezes o pico) contra o itodev, com dados do seed: home, catálogo, item, a tela do Pix consultando a cada 4 s e o chat a cada 4 s;

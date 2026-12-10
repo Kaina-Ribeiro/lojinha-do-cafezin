@@ -200,6 +200,8 @@ ITODEV_URL=https://lojinha-itodev.13-140-33-41.sslip.io ITODEV_PASSWORD=<DEMO_PA
   (the city of the footer still has the owner's "teste e2e").
 - **One Pix waiting per account:** the seed does not remove the buyer's order of the run before, so each device
   waits until that Pix is over (up to 15 minutes). The whole run takes about 45 minutes, nearly all of it waiting.
+- Keep the computer awake for the whole run: a computer that sleeps during the wait comes back without network,
+  and the buyer's test fails (seen on 2026-12-10).
 - Never run it while a deploy is going on (an rc merged into `release/v0.1` deploys by itself).
 - On a failure, the trace and the screenshot are in `test-results/itodev/`.
 

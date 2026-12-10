@@ -39,7 +39,17 @@ async function reseed() {
   url.searchParams.set('wait', 'true')
   console.log('[itodev] redeploying, to seed it again…')
   const started = Date.now()
-  const answer = await fetch(url, { method: 'POST', signal: AbortSignal.timeout(15 * 60_000) })
+  // A network that drops (a laptop waking up) gets two more tries; a deploy asked twice only seeds twice.
+  let answer = null
+  for (let tries = 1; !answer; tries += 1) {
+    answer = await fetch(url, { method: 'POST', signal: AbortSignal.timeout(15 * 60_000) }).catch(
+      (error) => {
+        if (tries === 3) fail(`the deploy hook did not answer: ${error.cause?.code ?? error.name}`)
+        return null
+      },
+    )
+    if (!answer) await sleep(10_000)
+  }
   const body = await answer.text()
   // The hook's address holds its token: never print it.
   if (!answer.ok) fail(`the deploy hook answered ${answer.status}: ${body.slice(0, 300)}`)
