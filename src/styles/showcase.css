@@ -316,9 +316,28 @@
   container-type: inline-size;
 }
 @container (max-width: 212px) {
+  /* with 12 px inside each badge the two no longer fit side by side: the tag goes down to the tile's corner, as on the
+     phone */
   .vr .vr-badges {
-    inset: 6px 6px auto;
+    inset: 6px;
+    flex-direction: column;
+    align-items: flex-start;
     gap: 4px;
+  }
+  .vr .vr-tag {
+    align-self: flex-end;
+    max-width: 100%;
+  }
+  /* and the picture moves up between them, at the phone's size */
+  .vr .vr-tile .islot {
+    align-self: flex-start;
+    width: 84px;
+    height: 84px;
+    margin-top: 30px;
+    border-radius: 19px;
+  }
+  .vr .vr-tile .islot .in {
+    border-radius: 16px;
   }
   .vr .vr-q,
   .vr .vr-tag {

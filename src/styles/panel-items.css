@@ -1455,10 +1455,14 @@ input:placeholder-shown + .pn-bx {
   }
 }
 @media (max-width: 359px) {
-  /* "Estoque baixo" and "Todos" reached the sides of their tabs */
+  /* the three tabs share the track equally and "Estoque baixo" may take two lines: every word keeps its room from the
+     sides, at the size of the other widths */
   .pn-btabs button {
-    padding: 0 6px;
-    font-size: 13px;
+    flex: 1 1 0;
+    min-width: 0;
+    padding: 6px;
+    white-space: normal;
+    text-align: center;
   }
   .pn-eco {
     padding-inline: 14px;
