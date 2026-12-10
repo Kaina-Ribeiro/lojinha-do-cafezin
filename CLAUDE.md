@@ -145,3 +145,5 @@ tests use the real Postgres, never SQLite or a mock. A test that makes calls mee
 emptied with `emptyTables()` (`src/test/empty-tables.ts`), never `TRUNCATE`. `pnpm test` may run in two worktrees at
 once; `pnpm e2e` may not. The CI runs the e2e in two halves, one machine each:
 a new project goes into one of them (`projects()` in `playwright.config.ts`).
+The repository is private, so every job runs on the owner's PC (`vars.RUNS_ON` = `release-kit`, a free self-hosted
+runner). PC off → jobs wait in the queue. Start/stop: release-kit `runner/ligar.ps1` / `desligar.ps1`.
