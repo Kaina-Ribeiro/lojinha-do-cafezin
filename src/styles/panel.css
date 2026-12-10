@@ -670,7 +670,7 @@ a.pn-txt {
     font-size: 12px;
   }
   .pn-main {
-    padding: 18px 16px calc(120px + env(safe-area-inset-bottom));
+    padding: 18px var(--gutter-phone) calc(120px + env(safe-area-inset-bottom));
   }
   .pn-h1 {
     font-size: 32px;

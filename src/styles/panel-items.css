@@ -232,7 +232,7 @@ input:placeholder-shown + .pn-bx {
   bottom: -6px;
   min-width: 30px;
   height: 26px;
-  padding: 0 8px;
+  padding: 0 var(--pad-chip);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -1293,8 +1293,9 @@ input:placeholder-shown + .pn-bx {
   }
 }
 @media (max-width: 699px) {
+  /* 16 px from the screen, like the text above it (spacing minimums of 10/12/2026) */
   .pn-bag {
-    margin: 18px -8px 0;
+    margin: 18px 0 0;
     padding: 14px;
     border-radius: 24px;
   }
@@ -1378,10 +1379,6 @@ input:placeholder-shown + .pn-bx {
   .pn-edit {
     margin-top: 16px;
     gap: 14px;
-  }
-  .pn-window,
-  .pn-photo {
-    margin-inline: -8px;
   }
   .pn-photo {
     gap: 14px;

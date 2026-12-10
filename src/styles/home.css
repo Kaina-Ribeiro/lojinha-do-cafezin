@@ -2144,7 +2144,7 @@
   .hm-page .vr .vr-q {
     height: 22px;
     gap: 4px;
-    padding: 0 6px;
+    padding: 0 var(--pad-chip);
     font-size: 11px;
     letter-spacing: -0.01em;
   }
@@ -2157,12 +2157,12 @@
     max-width: 100%;
     height: 22px;
     line-height: 22px;
-    padding: 0 5px;
+    padding: 0 var(--pad-chip);
     font-size: 11px;
     letter-spacing: -0.01em;
   }
   .hm-page .vr .vr-body {
-    padding: 12px 6px 6px;
+    padding: 12px calc(var(--pad-card) - 6px) 6px;
     gap: 4px;
   }
   .hm-page .vr .of-name {
@@ -2241,9 +2241,9 @@
     padding: 22px 18px;
     gap: 20px;
   }
-  /* 8 px from the sides: a long fact ("aprovado na hora") goes to a second line instead of touching them */
+  /* a long fact ("aprovado na hora") goes to a second line instead of touching the sides */
   .hm-facts > span {
-    padding: 12px 8px;
+    padding: 12px var(--pad-tile);
     white-space: normal;
   }
   .hm-facts strong {

@@ -595,6 +595,11 @@ an order says which version was accepted, and the words of an older version are 
   colours. `src/lib/ui/SkyShot.tsx` draws the dotted shot of the mark for an empty sky.
 - **Contrast:** text has 4.5:1 and the border of what people fill in (`--line-field`) 3:1, in both themes,
   on the peach top of the page too. `--line*` are for separating, never for a field.
+- **Spacing minimums (owner's decision, 10/12/2026, above the prototype):** text keeps `--pad-chip` (12 px) from the
+  sides of a badge, tag, tab or chip; `--pad-card` (16 px) from a card's side on the phone, `--pad-tile` (12 px) in a
+  small tile of 3 columns; and the panel's boxes keep `--gutter-phone` (16 px) from the screen. The values are tokens of
+  `tokens.json` ("spacing"), so changing one number changes every place. `e2e/widths.spec.ts` measures them, and
+  `docs/audits/2026-12-10-espacamento-e-bugs.md` has the measured before and after.
 - **Light pages:** a page that is still, or only scrolls, barely uses the graphics card. `light-scroll.test.ts` reads the
   CSS and guards it. Nothing that scrolls has `backdrop-filter`. An endless animation moves only `transform`, `opacity`
   or `offset-distance`; a dot pulses by a disc that grows behind it, not by a shadow. What moves slowly moves in steps

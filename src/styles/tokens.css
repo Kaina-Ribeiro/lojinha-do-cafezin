@@ -188,6 +188,10 @@
   --space-72: 72px;
   --space-88: 88px;
   --space-96: 96px;
+  --pad-chip: 12px;
+  --pad-card: 16px;
+  --pad-tile: 12px;
+  --gutter-phone: 16px;
   --radius-pill: 999px;
   --radius-window: 32px;
   --radius-tile: 28px;

@@ -732,7 +732,6 @@
     margin: 0 8px 10px;
   }
   .pn-team {
-    margin-inline: -8px;
     gap: 12px;
   }
   .pn-form .pn-save.is-free .pn-hint {
@@ -741,7 +740,6 @@
   .pn-side {
     width: auto;
     max-width: none;
-    margin-inline: -8px;
     padding: 4px;
     border-radius: 22px;
     display: grid;
@@ -755,7 +753,6 @@
     font-size: 15px;
   }
   .pn-promise {
-    margin-inline: -8px;
     padding: 26px 24px 24px;
   }
   .pn-say {
@@ -783,9 +780,6 @@
   .pn-night {
     padding: 18px;
   }
-  .pn-write {
-    margin-inline: -8px;
-  }
   .pn-ltabs {
     padding: 0 6px;
     justify-content: space-between;
@@ -809,9 +803,6 @@
   }
   .pn-doc.lg-doc {
     padding: 0 18px 8px;
-  }
-  .pn-rank {
-    margin-inline: -8px;
   }
   .pn-rank li {
     grid-template-columns: 40px 64px minmax(0, 1fr) auto;
@@ -856,9 +847,6 @@
   .pn-add {
     flex-direction: column;
     padding: 14px 16px;
-  }
-  .pn-ppl {
-    margin-inline: -8px;
   }
   .pn-ppl li {
     grid-template-columns: 46px minmax(0, 1fr) auto;
