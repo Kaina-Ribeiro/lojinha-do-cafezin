@@ -2,12 +2,15 @@
 // Discord links come from the `settings` row (passed in by the root layout): an empty value is
 // not rendered, so the footer never shows a placeholder in brackets.
 //
+// The home sections are SamePageLink: clicked again on the home, they still scroll.
+//
 // The two "Segurança" lines, which point at "#" in the artboards, are <a> without href: same look, not
 // focusable, no destination yet.
 import Link from 'next/link'
 import { legalPages } from '@/features/legal/domain/legal-pages'
 import { copyrightYear, legalParts, safeExternalUrl, type LegalValues } from '../domain/footer'
 import { BrandMark } from './icons'
+import { SamePageLink } from './SamePageLink'
 
 /** The settings values the footer reads. */
 export type FooterSettings = LegalValues & {
@@ -39,21 +42,21 @@ export function SiteFooter({ settings }: { settings: FooterSettings | null }) {
         </div>
         <div className="it-ft-col">
           <strong>Loja</strong>
-          <Link href="/#mais" className="lnk">
+          <SamePageLink href="/#mais" className="lnk">
             Mais vendidos
-          </Link>
-          <Link href="/#cats" className="lnk">
+          </SamePageLink>
+          <SamePageLink href="/#cats" className="lnk">
             Categorias
-          </Link>
-          <Link href="/#como" className="lnk">
+          </SamePageLink>
+          <SamePageLink href="/#como" className="lnk">
             Como funciona
-          </Link>
+          </SamePageLink>
         </div>
         <div className="it-ft-col">
           <strong>Ajuda</strong>
-          <Link href="/#perguntas" className="lnk">
+          <SamePageLink href="/#perguntas" className="lnk">
             Perguntas frequentes
-          </Link>
+          </SamePageLink>
           {whatsappUrl ? (
             <a href={whatsappUrl} className="lnk" target="_blank" rel="noopener noreferrer">
               WhatsApp

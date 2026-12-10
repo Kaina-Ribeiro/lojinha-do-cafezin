@@ -166,8 +166,23 @@ test('the menu opens, leads to a section and closes, by touch', async ({ page })
 
   await header.getByRole('button', { name: 'Abrir o menu' }).tap()
   await menu.getByRole('link', { name: 'Como funciona' }).tap()
-  await expect(page).toHaveURL(/\/#/)
+  await expect(page).toHaveURL(/\/#como$/)
   await expect(menu).toBeHidden()
+
+  // Again, with the address already in the bar: the section lands at its margin, not the height of the
+  // menu lower (the menu closes above the page, and Safari has no scroll anchoring to make up for it).
+  const offLanding = () =>
+    page.evaluate(() => {
+      const section = document.getElementById('como')!
+      const margin = parseFloat(getComputedStyle(section).scrollMarginTop)
+      return section.getBoundingClientRect().top - margin
+    })
+  await expect.poll(offLanding).toBeCloseTo(0, 0)
+  await page.evaluate(() => window.scrollTo(0, 0))
+  await header.getByRole('button', { name: 'Abrir o menu' }).tap()
+  await menu.getByRole('link', { name: 'Como funciona' }).tap()
+  await expect(menu).toBeHidden()
+  await expect.poll(offLanding).toBeCloseTo(0, 0)
 })
 
 test('a touch leaves nothing as if a mouse were over it', async ({ page }) => {

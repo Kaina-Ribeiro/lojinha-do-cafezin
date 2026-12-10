@@ -58,6 +58,14 @@ test('"Nesta página" goes to the section, gives it the focus and marks it', asy
   if (isPhone(page)) await expect(box).not.toHaveAttribute('open')
   else await expect(link).toHaveAttribute('aria-current', 'true')
 
+  // The same section again scrolls back to it, and is not one more step for the back button.
+  const steps = await page.evaluate(() => history.length)
+  await page.evaluate(() => window.scrollTo(0, 0))
+  if (isPhone(page)) await box.locator('summary').click()
+  await link.click()
+  await expect(heading).toBeInViewport()
+  expect(await page.evaluate(() => history.length)).toBe(steps)
+
   // The address of a section opens the page on it.
   await page.goto('/')
   await page.goto('/termos#reembolso')
