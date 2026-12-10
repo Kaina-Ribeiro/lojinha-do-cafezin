@@ -23,9 +23,9 @@
   margin-top: 22px;
   padding: 5px;
   border-radius: 999px;
-  background: var(--surface-card);
-  border: 1px solid var(--line);
-  box-shadow: var(--shadow-strip);
+  /* a track pressed into the page, so the three tabs read as one control (finish "Relevo", 10/12/2026) */
+  background: var(--relief-track);
+  box-shadow: var(--shadow-track);
 }
 .lg-tabs a {
   height: 40px;

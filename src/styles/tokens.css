@@ -124,7 +124,7 @@
   --parch-ink-2: #6b4829;
   --parch-active: #8a4a10;
   --parch-focus: #8a5420;
-  --item-border: #ece2cf;
+  --item-border: #e4cfa4;
   --item-border-hover: #e3b25a;
   --item-foot-line: #f0e8d8;
   --item-tile-1: #fcf6e6;
@@ -169,6 +169,20 @@
   --quality-epic-2: #f0962e;
   --quality-epic-3: #8a4a10;
   --white: #ffffff;
+  --relief-1: #fff3d6;
+  --relief-2: #eccb8e;
+  --relief-edge: #b98340;
+  --relief-edge-hover: #8f5f24;
+  --relief-ink: #3a1f0c;
+  --relief-hi: rgba(255,255,255,0.9);
+  --relief-track: rgba(23,22,58,0.06);
+  --chip-relief-1: #fffdf8;
+  --chip-relief-2: #f6ecd8;
+  --chip-relief-edge: #e6d3ad;
+  --parch-chip-1: #fffaf0;
+  --parch-chip-2: #f3e2c2;
+  --night-glass-hi: rgba(255,255,255,0.20);
+  --night-glass-lo: rgba(255,255,255,0.06);
   --space-2: 2px;
   --space-4: 4px;
   --space-6: 6px;
@@ -237,10 +251,14 @@
   --shadow-parch: 0 16px 36px rgba(30,12,4,0.50), inset 0 1px 0 rgba(255,255,255,0.80), inset 0 -2px 0 rgba(140,92,36,0.20), inset 0 0 22px rgba(160,110,50,0.18);
   --shadow-slot: inset 0 1px 0 rgba(255,255,255,0.22), 0 2px 8px rgba(28,26,72,0.20);
   --shadow-slot-bronze: inset 0 1px 0 rgba(255,244,210,0.70), 0 0 0 1px rgba(104,62,20,0.50), 0 3px 0 rgba(150,100,40,0.20), 0 7px 14px rgba(90,52,18,0.26);
-  --shadow-item: 0 10px 26px rgba(74,44,16,0.07);
+  --shadow-item: 0 2px 0 rgba(122,74,20,0.10), 0 10px 22px rgba(58,31,12,0.12);
   --shadow-item-hover: 0 0 0 3px rgba(232,174,68,0.26), 0 18px 36px rgba(74,44,16,0.14);
   --shadow-more: 0 8px 20px rgba(74,44,16,0.08);
   --shadow-tip: 0 18px 40px rgba(0,0,0,0.45);
+  --shadow-relief: 0 3px 8px rgba(90,46,18,0.20);
+  --shadow-relief-sm: 0 1px 2px rgba(58,31,12,0.16);
+  --shadow-track: inset 0 2px 4px rgba(23,22,58,0.12);
+  --shadow-glass: 0 4px 10px rgba(0,0,0,0.28);
   --font-sans: var(--font-plus-jakarta-sans), "Plus Jakarta Sans", system-ui, sans-serif;
 }
 
@@ -293,10 +311,23 @@
   --quality-rare-text: #7fb0ff;
   --quality-excellent-text: #c99bff;
   --quality-epic-text: #ffb466;
+  --relief-1: rgba(255,231,168,0.16);
+  --relief-2: rgba(255,231,168,0.06);
+  --relief-edge: rgba(242,196,90,0.6);
+  --relief-edge-hover: rgba(255,214,120,0.9);
+  --relief-ink: #ffe7a8;
+  --relief-hi: rgba(255,240,200,0.16);
+  --relief-track: rgba(0,0,0,0.28);
+  --chip-relief-1: rgba(255,255,255,0.11);
+  --chip-relief-2: rgba(255,255,255,0.04);
+  --chip-relief-edge: rgba(255,255,255,0.18);
   --shadow-strip: 0 20px 50px rgba(3,3,16,0.45);
   --shadow-feature: 0 24px 60px rgba(3,3,16,0.45);
   --shadow-panel: 0 18px 50px rgba(3,3,16,0.45);
   --shadow-lift: 0 22px 50px rgba(0,0,0,0.45);
   --shadow-slot: inset 0 1px 0 rgba(255,255,255,0.28), 0 0 0 1px rgba(255,255,255,0.12), 0 4px 14px rgba(0,0,0,0.4);
   --shadow-more: none;
+  --shadow-relief: 0 3px 8px rgba(0,0,0,0.45);
+  --shadow-relief-sm: 0 1px 2px rgba(0,0,0,0.40);
+  --shadow-track: inset 0 2px 5px rgba(0,0,0,0.40);
 }

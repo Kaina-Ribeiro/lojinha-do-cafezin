@@ -42,7 +42,14 @@
 .pn-btabs {
   flex: none;
   display: flex;
-  gap: 4px;
+  gap: 2px;
+  /* the tabs sit in a track sunk into the leather (finish "Relevo", 10/12/2026) */
+  padding: 4px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.3);
+  box-shadow:
+    inset 0 2px 5px rgba(0, 0, 0, 0.4),
+    0 1px 0 rgba(255, 214, 140, 0.14);
 }
 .pn-btabs button {
   flex: none;
@@ -1327,6 +1334,7 @@ input:placeholder-shown + .pn-bx {
   }
   .pn-btabs {
     justify-content: space-between;
+    border-radius: 18px;
   }
   .pn-btabs button {
     display: flex;
@@ -1336,7 +1344,7 @@ input:placeholder-shown + .pn-bx {
     flex: 1 1 auto;
     min-height: 54px;
     padding: 0 8px;
-    border-radius: 16px;
+    border-radius: 14px;
     font-size: 14px;
     line-height: 1.2;
   }

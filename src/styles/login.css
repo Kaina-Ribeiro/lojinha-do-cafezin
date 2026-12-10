@@ -320,6 +320,11 @@
 }
 .en-gg {
   padding: 0 18px;
+  /* Google's own button stays white with a grey edge (its brand rules); a step below lifts it off the card */
+  background: var(--surface-card);
+  border-color: var(--line-strong);
+  color: var(--ink);
+  box-shadow: var(--shadow-relief-sm);
 }
 @media (hover: hover) {
   .en-gg:hover {

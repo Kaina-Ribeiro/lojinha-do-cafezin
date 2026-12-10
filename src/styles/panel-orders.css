@@ -232,14 +232,12 @@
 .pn-foot .pn-acts {
   align-items: center;
 }
+/* on the letter's parchment the button is a lighter sheet, so it never has the letter's own fill */
 .pn-letter .pn-btn2 {
-  color: var(--parch-ink);
-  border-color: var(--parch-ink-2);
-}
-@media (hover: hover) {
-  .pn-letter .pn-btn2:hover {
-    background: rgba(255, 255, 255, 0.5);
-  }
+  --relief-1: #fffdf7;
+  --relief-2: #f8e6bf;
+  --relief-edge: #a87636;
+  --relief-ink: var(--parch-ink);
 }
 /* orange on parchment is 1.9:1, so here the button also has an edge */
 .pn-letter .btn-cta {

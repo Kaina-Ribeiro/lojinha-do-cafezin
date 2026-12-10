@@ -120,8 +120,11 @@
   height: 34px;
   padding: 0 14px;
   border-radius: 999px;
-  border: 1px solid var(--line-control);
-  background: var(--surface-card);
+  border: 1px solid var(--chip-relief-edge);
+  background: linear-gradient(180deg, var(--chip-relief-1), var(--chip-relief-2));
+  box-shadow:
+    inset 0 1px 0 var(--relief-hi),
+    var(--shadow-relief-sm);
   color: var(--ink-2);
   font: inherit;
   font-size: 14px;
