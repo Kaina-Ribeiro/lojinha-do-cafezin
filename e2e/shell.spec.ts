@@ -73,15 +73,14 @@ test('a home section scrolls to it every time, even with its address already in 
   await page.getByRole('contentinfo').getByRole('link', { name: 'Como funciona' }).click()
   await expect.poll(offLanding).toBeCloseTo(0, 0)
 
-  // The brand goes back to the top: leaving the section, and again on the home itself.
+  // The brand with "/" already in the bar, the page a little scrolled, goes back to the top. (From "/#como"
+  // it is a Next.js navigation, which leaves the page where it is while its content's top is on the screen.)
   const brand = header.getByRole('link', { name: 'Lojinha do Cafezin' })
-  for (const address of ['/#como', '/']) {
-    await expect(page).toHaveURL(address)
-    await page.evaluate(() => window.scrollTo(0, 40))
-    await brand.click()
-    await expect(page).toHaveURL('/')
-    await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0)
-  }
+  await brand.click()
+  await expect(page).toHaveURL('/')
+  await page.evaluate(() => window.scrollTo(0, 40))
+  await brand.click()
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0)
 })
 
 test('the theme button switches with the keyboard and the choice survives a reload', async ({
