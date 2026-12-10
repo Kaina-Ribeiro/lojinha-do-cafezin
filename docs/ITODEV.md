@@ -205,6 +205,33 @@ ITODEV_URL=https://lojinha-itodev.13-140-33-41.sslip.io ITODEV_PASSWORD=<DEMO_PA
 - Never run it while a deploy is going on (an rc merged into `release/v0.1` deploys by itself).
 - On a failure, the trace and the screenshot are in `test-results/itodev/`.
 
+## Load test: `pnpm load:itodev`
+
+Up to 500 people at once (plan task 6.3, decision 26), in k6 inside Docker (`load/itodev.k6.js`,
+`scripts/load-itodev.mjs`): 70% browse the home, the catalog and the items; 15% keep the buyer's Pix page open
+(asked again every 4 s); 15% keep an order's chat open (messages asked for every 4 s). It writes nothing. The
+demo buyer logs in once and every person of the test shares that login (the site takes 20 password logins in 5
+minutes).
+
+```sh
+ITODEV_URL=https://lojinha-itodev.13-140-33-41.sslip.io ITODEV_PASSWORD=<DEMO_PASSWORD of .env.example> \
+NEIGHBOURS=https://crm.13-140-33-41.sslip.io/api/health,https://comanda.13-140-33-41.sslip.io/ pnpm load:itodev
+```
+
+⚠️ **The server is shared with other projects' production.** Only with Gabriel's yes, at an hour he picks (not
+the lunch of the comanda's pastry shop nor NPAC's office hours). The brakes:
+
+- people come 50 at a time (`STEP_SIZE`), one step a minute (`STEP`), up to `PEAK` (500);
+- `NEIGHBOURS` is required: the script measures each one before the test (median of 10 reads), and k6 stops at
+  once when one fails or the median of its last three reads is twice that;
+- k6 also stops when one request of the site in five fails;
+- whoever runs it watches the server in Cubeship (`instance_metrics`, `instance_containers`) and stops it
+  (`docker stop lojinha-load`) when the server passes 80% of CPU or the site's container passes 2 cores or 2 GB.
+  Cubeship's tools here do not set an app's limits, so these are stop rules, not caps.
+
+The summary goes to `test-results/load/summary.json`. The times include the internet between the computer that
+runs it and the server.
+
 ## Local check of the image
 
 The same image runs locally against `pnpm db:up` (a fresh database and bucket prove the first boot):
