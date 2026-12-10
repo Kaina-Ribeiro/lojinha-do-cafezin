@@ -225,12 +225,19 @@ the lunch of the comanda's pastry shop nor NPAC's office hours). The brakes:
 - `NEIGHBOURS` is required: the script measures each one before the test (median of 10 reads), and k6 stops at
   once when one fails or the median of its last three reads is twice that;
 - k6 also stops when one request of the site in five fails;
-- whoever runs it watches the server in Cubeship (`instance_metrics`, `instance_containers`) and stops it
-  (`docker stop lojinha-load`) when the server passes 80% of CPU or the site's container passes 2 cores or 2 GB.
-  Cubeship's tools here do not set an app's limits, so these are stop rules, not caps.
+- whoever runs it watches the server in Cubeship (`instance_containers` once a minute; `list_servers` for the
+  whole machine) and stops it when the server passes 80% of CPU, the site's container passes 2 cores or 2 GB, or
+  the pages pass the goals (stop at the first point that gives). Cubeship's tools here do not set an app's limits,
+  so these are stop rules, not caps.
+- stop it with `docker kill --signal=SIGINT lojinha-load`: k6 stops as with Ctrl+C and still writes its summary.
 
 The summary goes to `test-results/load/summary.json`. The times include the internet between the computer that
-runs it and the server.
+runs it and the server. k6 prints only the totals, so the times per step come from probes during the test (`curl`
+a page) and the CPU from Cubeship.
+
+Last run (2026-12-10): it gave between 100 and 150 people. The app filled one core, and the pages passed 1 s; chat,
+Pix and the neighbours held, with 0 errors. Numbers and the reason: `docs/dia-0.md`, "Volume e velocidade". The
+`checkpoint-geek` home is a noisy neighbour: once it stopped the test with only 14 people.
 
 ## Local check of the image
 

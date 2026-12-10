@@ -206,6 +206,37 @@ O que quebra primeiro:
 
 **Teste de carga (fase 6):** 500 pessoas ao mesmo tempo (10 vezes o pico) no itodev, contra as metas acima. O resultado é anotado aqui.
 
+**Resultado (10/12/2026, tarefa 6.3, `pnpm load:itodev`):** a loja aguenta o pico de 50 pessoas dentro das metas. Ela cede **entre 100 e 150 pessoas ao mesmo tempo**, e não chegou aos 500.
+- **Como foi:**
+  - entraram 50 pessoas por minuto: 70% navegando, 15% com a tela do Pix aberta e 15% com o chat aberto;
+  - a carga foi parada aos 3 minutos, com cerca de 150 pessoas, no primeiro ponto que cedeu;
+  - os tempos foram medidos de um computador no Brasil e incluem a internet até o servidor (cerca de 0,13 s por ida e volta).
+
+| Meta | Até 14 pessoas | Rampa de 0 a 150 pessoas (p95) | Passou? |
+|---|---|---|---|
+| Páginas em menos de 1 s | 0,80 s | **1,69 s**; com ~140 pessoas, a home levava de 1,2 a 2,4 s | ✅ no pico de 50 · ❌ acima de ~100 |
+| QR do Pix em menos de 3 s | 0,47 s | 1,42 s | ✅ |
+| Mensagem do chat em até 5 s (consulta a cada 4 s) | 0,22 s | 1,32 s | ✅ |
+| Erros | 0 | 0 em 3.265 pedidos | ✅ |
+
+- **CPU e memória** (1 núcleo = 100%; o servidor tem 6 núcleos e 12,5 GB):
+
+  | Pessoas | App da loja | Banco | Servidor inteiro |
+  |---|---|---|---|
+  | 0 (antes) | 1% · 126 MB | 0% · 38 MB | 3% · 5,8 GB |
+  | ~50 | 55% · 416 MB | 12% | — |
+  | ~75 | 78% · 494 MB | 19% | — |
+  | ~125 | 104% · 550 MB | 28% | 32% · 6,3 GB |
+  | ~150 (parada) | 112% · 562 MB | 29% | — |
+
+- **O primeiro ponto que cedeu:** o app encheu 1 núcleo, porque o Next.js monta as páginas numa linha só de trabalho. A partir daí as páginas passaram de 1 s. A memória, o banco e o servidor tinham folga.
+- **Por que tão cedo:**
+  - cada página da loja é montada a cada visita, sem cache entre visitas (decisão da tarefa 1.5);
+  - sem carga, a home já gasta cerca de 0,65 s no servidor e pesa 225 KB; o catálogo e o item gastam cerca de 0,3 s;
+  - a meta acima pede "páginas geradas e revalidadas", e isso ainda não existe.
+- **Vizinhos de produção:** nenhum ficou 2× mais lento na rampa (o mais lento, 937 ms). Uma segunda rodada, de confirmação com 50 pessoas, foi parada pelo freio com só 14 pessoas: o `checkpoint-geek` respondeu em 591 ms, e o normal era 295 ms. Pode ser oscilação dele, mas isso não foi provado.
+- **Para chegar aos 500:** guardar as páginas públicas (home, catálogo, item, kit) entre visitas, renovando quando um item muda. Uma segunda cópia do app ajudaria menos, porque o servidor é dividido. Nada disso foi feito: fica para uma tarefa nova, com o sim do Gabriel.
+
 ## Infra
 **Arquitetura (fechada em 2026-12-01, decisões 19 a 26):** um "monólito simples". O cuidado vai para o que é caro de mudar depois (dados, regras de dinheiro, provedor do Pix); o resto é a peça mais simples que resolve.
 

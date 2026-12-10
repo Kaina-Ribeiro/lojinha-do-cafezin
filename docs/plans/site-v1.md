@@ -50,7 +50,7 @@
 | 5 | 5.2 Textos editáveis: termos, reembolso, privacidade, rodapé, prazos | ✅ as três páginas, os links, a gravação (4.3b) e o editor da dona (4.3, parte C). Falta só o texto final da Café (decisão 38) |
 | 6 | 6.1 Deploy no itodev (Cubeship): app, banco, armazenamento, segredos, health | ✅ (10/12): no ar, cada rc sobe sozinho, login por papel e smoke de checkout conferidos (`docs/ITODEV.md`) |
 | 6 | 6.2 E2E de ponta a ponta por papel no itodev e HANDOFF.md | ✅ (10/12), menos pagar o Pix, que espera a 3.4: `pnpm e2e:itodev` passou no desktop, iPhone e Android, cada um com seed novo; `HANDOFF.md` e o checklist de produção escritos |
-| 6 | 6.3 Teste de carga: 500 pessoas ao mesmo tempo no itodev | ⏳ |
+| 6 | 6.3 Teste de carga: 500 pessoas ao mesmo tempo no itodev | ✅ (10/12), parou em cerca de 150 pessoas: as páginas passaram de 1 s quando o app encheu 1 núcleo. Chat, Pix e vizinhos aguentaram, com 0 erros (dia 0, "Volume e velocidade") |
 
 ## Regras para todas as fases
 - **Dinheiro:**
@@ -512,3 +512,7 @@ Os nomes que as outras fases usam são estes (em inglês, decisão 28); não mud
 - medir contra as metas do dia 0: páginas em menos de 1 s, QR em menos de 3 s, mensagem em até 5 s;
 - anotar no dia 0 ("Volume e velocidade") o resultado, o uso de CPU e memória do servidor e o primeiro ponto que cedeu.
 - ⚠️ O servidor é dividido com outros projetos: avisar o Gabriel antes de rodar.
+- **Feito (10/12, 11h09–11h15, com o sim do Gabriel):** `pnpm load:itodev` (k6 2.4.0), com os vizinhos de produção `crm`, `comanda`, `arenaz` e `checkpoint-geek` de freio. O resultado contra as metas está no dia 0, "Volume e velocidade".
+  - Rampa de 50 pessoas por minuto: parada na mão aos 3 min, com cerca de 150 pessoas, no primeiro ponto que cedeu. A home levava de 1,2 a 2,4 s, e o app estava com 1,1 núcleo. Até ali: 3.265 pedidos, 0 erros, nenhum vizinho 2× mais lento.
+  - Confirmação com 50 pessoas: o freio parou o teste aos 16 s, com 14 pessoas. O `checkpoint-geek` respondeu em 591 ms; o normal era 295 ms. Na rampa até 150 esse freio não disparou, então pode ser oscilação do próprio vizinho, mas isso não foi provado. Não foi repetida.
+  - ⚠️ Achado: cada página da loja é montada a cada visita, sem cache entre visitas (decisão da 1.5, `docs/ARCHITECTURE.md`, "Rendering"). Sem carga, a home já gasta cerca de 0,65 s no servidor e pesa 225 KB. O dia 0 pede "páginas geradas e revalidadas". Guardar as páginas públicas entre visitas é o que leva a loja dos ~100–150 aos 500: fica para uma tarefa nova, com o sim do Gabriel.
