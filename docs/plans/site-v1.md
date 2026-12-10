@@ -51,7 +51,7 @@
 | 6 | 6.1 Deploy no itodev (Cubeship): app, banco, armazenamento, segredos, health | ✅ (10/12): no ar, cada rc sobe sozinho, login por papel e smoke de checkout conferidos (`docs/ITODEV.md`) |
 | 6 | 6.2 E2E de ponta a ponta por papel no itodev e HANDOFF.md | ✅ (10/12), menos pagar o Pix, que espera a 3.4: `pnpm e2e:itodev` passou no desktop, iPhone e Android, cada um com seed novo; `HANDOFF.md` e o checklist de produção escritos |
 | 6 | 6.3 Teste de carga: 500 pessoas ao mesmo tempo no itodev | ✅ (10/12), parou em cerca de 150 pessoas: as páginas passaram de 1 s quando o app encheu 1 núcleo. Chat, Pix e vizinhos aguentaram, com 0 erros (dia 0, "Volume e velocidade") |
-| 6 | 6.4 Guardar as páginas públicas entre visitas (home, catálogo, item, kit), para os 500 da decisão 26 | ⏳ (10/12): código, testes e e2e prontos; falta o PR entrar na `release/v0.1` e o teste de carga de novo, com o sim do Gabriel (dia 0, "Volume e velocidade") |
+| 6 | 6.4 Guardar as páginas públicas entre visitas (home, catálogo, item, kit), para os 500 da decisão 26 | ✅ (10/12): PR #63 na `release/v0.1`. Teste de carga no itodev com 500 pessoas: páginas p95 0,56 s, Pix 2,15 s, chat 2,71 s, 0,04% de erros, vizinhos sem piora (dia 0, "Volume e velocidade") |
 
 ## Regras para todas as fases
 - **Dinheiro:**
@@ -525,3 +525,7 @@ Os nomes que as outras fases usam são estes (em inglês, decisão 28); não mud
 - nada muda para quem está logado: pedido, chat, Pix, checkout, login e painel continuam montados a cada visita; o cabeçalho das páginas guardadas pergunta quem está logado em `GET /api/account`;
 - medido no PC, build de produção: home de 27–46 para 657 páginas por segundo, item de 104 para 1.078;
 - feito quando: `pnpm check` e `pnpm e2e` passam ✅ (e2e: 230 passaram); o PR entra na `release/v0.1`; o teste de carga no itodev, com o sim do Gabriel, mostra páginas abaixo de 1 s no p95 no maior degrau que os freios deixarem; o resultado vai para o dia 0.
+- **Feito (10/12):** PR #63 (squash 22414eb) na `release/v0.1`; a rc v0.1.55-rc foi para o itodev sozinha.
+  - Teste de carga das 13h39 às 13h52, com o sim do Gabriel: a rampa chegou às 500 pessoas sem nenhum freio. Páginas p95 0,56 s, Pix 2,15 s, chat 2,71 s, 23 erros em 56.108 pedidos, vizinhos p95 393 ms. O app chegou a 1,34 núcleo e 457 MB; o banco, a 14%.
+  - Uma primeira rodada parou com 46 pessoas: o k6 não pedia gzip e comparava os vizinhos com uma medida feita com gzip. O script agora pede gzip, como um navegador.
+  - Durante o teste, outra sessão fez um deploy do site (13h42) e um build do comanda levou o servidor a 67% (13h46–13h50). Detalhes no dia 0.
