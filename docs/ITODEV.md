@@ -1,7 +1,7 @@
 # itodev (demo environment on Cubeship)
 
 itodev is the playground: deploy, change, wipe and reimport data there freely. Production does
-not exist yet and needs Gabriel's yes (plan task 6.2).
+not exist yet and needs Gabriel's yes (its checklist: [HANDOFF.md](../HANDOFF.md), part 2).
 
 ✅ **Status (2026-12-10):** the site is up, and every rc of `release/v0.1` deploys there by itself
 (first one: `v0.1.49-rc`, deploy 1034). Health, database and the internal routine answer `ok`; the three
@@ -150,8 +150,8 @@ after the migrations. The seed creates the image bucket when it is missing.
 ⚠️ **Every start re-seeds.** The seed upserts, so it is safe to run again, but each restart or
 deploy puts the demo values back: stock, prices, store settings, the demo accounts' password and the
 four demo orders (state, dates and chat) changed on itodev return to the seed's. Fine for the demo
-now; task 6.2 (e2e by role on itodev) must count on it, and turn `SEED_ON_BOOT` off (`0`) once itodev
-needs data that survives a deploy.
+now, and the end-to-end check below counts on it; turn `SEED_ON_BOOT` off (`0`) once itodev needs data that
+survives a deploy.
 
 `SEED_ON_BOOT=1` is refused when `APP_ENV=production`, twice: by the environment check at boot
 (`src/lib/env.ts`) and by the seed itself (`assertCanSeed`).
@@ -175,6 +175,35 @@ needs data that survives a deploy.
   the branch is `skipped` ("no watched path changed"); only the kit's tag deploys and manual ones build.
   Cubeship does not return this field, so check the first push after step A: it must be `skipped`.
 - Every deploy re-seeds itodev (see above).
+
+## End-to-end check: `pnpm e2e:itodev`
+
+Each role on itodev, as a person does it (`e2e-itodev/roles.spec.ts`, `playwright.itodev.config.ts`), on a
+desktop (1440 px), an iPhone (WebKit) and an Android:
+
+- buyer: signs in, buys a pearl up to the Pix page ("Aguardando pagamento", the stock held), writes in the
+  shipped demo order, confirms it ("Confirmar que recebi") and reviews it;
+- seller: sends the paid demo order from the panel, and the buyer sees it shipped;
+- owner: changes the city in Painel → Loja, and the footer shows it.
+
+Paying the Pix waits for task 3.4. It writes to the shared server, so it is not part of `pnpm e2e` nor of the CI.
+
+```sh
+ITODEV_URL=https://lojinha-itodev.13-140-33-41.sslip.io ITODEV_PASSWORD=<DEMO_PASSWORD of .env.example> ITODEV_DEPLOY_HOOK=<deploy hook of the app web> pnpm e2e:itodev          # or: pnpm e2e:itodev iphone
+```
+
+- **Each device needs a fresh seed:** the seed has one paid order for the seller and one shipped order for the
+  buyer. With `ITODEV_DEPLOY_HOOK` the script redeploys itodev before each device and once more at the end, so the
+  demo is left as the seed has it. The hook is a secret (whoever has it deploys the app): Cubeship → app `web` →
+  deploy hook, or `get_app_deploy_hook` from a session; pass it in the shell, never in a file of the repo.
+  Without it, redeploy by hand and name one device. A run on a site not seeded since the last run stops at once
+  (the city of the footer still has the owner's "teste e2e").
+- **One Pix waiting per account:** the seed does not remove the buyer's order of the run before, so each device
+  waits until that Pix is over (up to 15 minutes). The whole run takes about 45 minutes, nearly all of it waiting.
+- Keep the computer awake for the whole run: a computer that sleeps during the wait comes back without network,
+  and the buyer's test fails (seen on 2026-12-10).
+- Never run it while a deploy is going on (an rc merged into `release/v0.1` deploys by itself).
+- On a failure, the trace and the screenshot are in `test-results/itodev/`.
 
 ## Local check of the image
 
