@@ -3,8 +3,10 @@
 itodev is the playground: deploy, change, wipe and reimport data there freely. Production does
 not exist yet and needs Gabriel's yes (plan task 6.2).
 
-⏳ **Status (2026-12-03):** everything below exists on Cubeship, but the site has never been deployed,
-so the URL does not answer yet. See [Passo a passo do Gabriel](#passo-a-passo-do-gabriel-antes-do-primeiro-deploy).
+⏳ **Status (2026-12-10):** everything below exists on Cubeship, `BETTER_AUTH_SECRET` and `DEMO_PASSWORD`
+are set, and the release-kit deploy is installed. The site has never been deployed: Cubeship still
+cannot read the repository, and the repository has no `DEPLOY_TOKEN` yet. See
+[Passo a passo do Gabriel](#passo-a-passo-do-gabriel-antes-do-primeiro-deploy).
 
 - **URL:** https://lojinha-itodev.13-140-33-41.sslip.io (health: `/api/health`)
 - **Server:** the shared Cubeship instance (13.140.33.41). Never touch other projects' apps or
@@ -40,8 +42,9 @@ volume, the same server `pnpm db:up` runs locally. The site reaches it on the in
 | `S3_BUCKET`                                | `lojinha-images` (the seed creates it)                                                   |
 | `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY` | must equal the storage app's keys                                                        |
 | `S3_FORCE_PATH_STYLE`                      | `1`                                                                                      |
-
-Not set yet, see [Passo a passo do Gabriel](#passo-a-passo-do-gabriel-antes-do-primeiro-deploy): `BETTER_AUTH_SECRET`, `DEMO_PASSWORD`.
+| `BETTER_AUTH_SECRET`                       | random, generated once (2026-12-10); changing it signs everyone out                      |
+| `DEMO_PASSWORD`                            | the same as `.env.example`, so the demo login is the same locally and on itodev          |
+| `APP_VERSION`                              | written by the release-kit before each deploy (the tag it runs)                          |
 
 `S3_PUBLIC_URL` is not set: nothing reads it since task 1.5. Migrations run on boot
 (`RUN_MIGRATIONS_ON_BOOT=1` is baked into the image).
@@ -50,40 +53,18 @@ Not set yet, see [Passo a passo do Gabriel](#passo-a-passo-do-gabriel-antes-do-p
 
 ## Passo a passo do Gabriel (antes do primeiro deploy)
 
-**Mudou desde 02/12:** em vez de criar um token do GitHub, você só libera este repositório no GitHub App que o Cubeship já usa. O Cubeship mostra a URL do repositório a quem abre o app, e o token ficaria visível nela.
-
-**Em uma frase:** você cola 2 senhas no Cubeship, libera 1 repositório no GitHub e clica em **Deploy**. Leva uns 10 minutos e é uma vez só.
+**Em uma frase:** você libera 1 repositório no GitHub, cria 1 chave no Cubeship e cola essa chave no GitHub. Leva uns 10 minutos e é uma vez só. As duas senhas do app (`BETTER_AUTH_SECRET` e `DEMO_PASSWORD`) já foram colocadas em 10/12.
 
 O Cubeship é o painel que coloca os sites no ar no nosso servidor. Os nomes dos botões estão em inglês porque a tela é em inglês.
 
-| O que                | Para que serve                                                                     | Onde criar                   | Onde colar                      |
-| -------------------- | ---------------------------------------------------------------------------------- | ---------------------------- | ------------------------------- |
-| `BETTER_AUTH_SECRET` | Assina o cookie de quem entrou, para ninguém falsificar. Sem ele o site não sobe   | No seu computador (A)        | Cubeship, app `web` (B)         |
-| `DEMO_PASSWORD`      | É a senha das 3 contas de teste (dona, Neru e comprador). Sem ela, elas não entram | Você inventa (A)             | Cubeship, app `web` (B)         |
-| Acesso ao GitHub     | Deixa o Cubeship ler o código deste repositório, que é privado. Só leitura         | Já existe, falta liberar (C) | Em lugar nenhum: são só cliques |
+| O que            | Para que serve                                                             | Onde criar                   | Onde colar                      |
+| ---------------- | -------------------------------------------------------------------------- | ---------------------------- | ------------------------------- |
+| Acesso ao GitHub | Deixa o Cubeship ler o código deste repositório, que é privado. Só leitura | Já existe, falta liberar (A) | Em lugar nenhum: são só cliques |
+| `DEPLOY_TOKEN`   | Deixa o GitHub mandar o Cubeship pôr cada versão nova no itodev, sozinho   | Cubeship (B)                 | Segredo do repositório (B)      |
 
-⚠️ As duas senhas são segredos: não mande em chat e não coloque no GitHub. Guarde a `DEMO_PASSWORD`, porque você vai usá-la para testar o site.
+⚠️ A chave é um segredo: não mande em chat. Ela só aparece uma vez, na hora em que é criada.
 
-### A · Criar as duas senhas
-
-1. No Windows, abra o menu Iniciar, digite `PowerShell` e aperte Enter.
-2. Cole este comando e aperte Enter. O texto embaralhado que aparecer é o `BETTER_AUTH_SECRET`:
-
-   ```powershell
-   node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"
-   ```
-
-3. Invente a `DEMO_PASSWORD`, com 12 letras ou mais. Não use uma senha sua de outro lugar.
-
-### B · Colar no Cubeship
-
-1. Abra <https://13-140-33-41.sslip.io> e entre com o seu usuário.
-2. No menu da esquerda, clique em **Projects**, depois em `lojinha-do-cafezin`, no ambiente `itodev` e no app `web`. ⚠️ Não é o ambiente `production`, que está vazio.
-3. Clique na aba **Environment** e em **Add variable**.
-4. Em **Name**, escreva `BETTER_AUTH_SECRET`. Em **Value**, cole o texto embaralhado. Clique em **Save**.
-5. Clique de novo em **Add variable**: em **Name**, `DEMO_PASSWORD`; em **Value**, a senha que você inventou. Clique em **Save**.
-
-### C · Liberar o repositório para o Cubeship
+### A · Liberar o repositório para o Cubeship
 
 O Cubeship já tem um GitHub App, que você criou em 28/10. **Não crie outro:** trocar o App derruba a conexão que existe hoje.
 
@@ -98,17 +79,33 @@ O Cubeship já tem um GitHub App, que você criou em 28/10. **Não crie outro:**
 6. Clique em **Save** (ou **Install**, se a conexão tinha caído).
 7. **Confira depois:** abra <https://github.com/settings/installations>, clique em **Configure** no app do Cubeship e veja se está em **Only select repositories**, com `lojinha-do-cafezin` na lista.
 
-### D · Colocar no ar
+### B · Criar a chave de deploy e colar no GitHub
 
-1. Volte em **Projects** → `lojinha-do-cafezin` → `itodev` → `web` e clique em **Deploy**. A primeira vez leva alguns minutos.
+1. No Cubeship, abra a área de chaves de API (**API keys**; os nomes dos botões não foram conferidos logado) e crie uma chave nova:
+   - **Name:** `github-lojinha-do-cafezin-deploy` (o mesmo padrão das chaves do npac e do comanda);
+   - **Role:** `Deploy`. ⚠️ Nunca `Admin`.
+2. Copie a chave que aparecer. Ela só aparece essa vez.
+3. No PowerShell, dentro da pasta do projeto, rode o comando abaixo. Ele pede a chave: cole e aperte Enter.
+
+   ```powershell
+   gh secret set DEPLOY_TOKEN --repo Kaina-Ribeiro/lojinha-do-cafezin
+   ```
+
+4. Pronto. O GitHub guarda a chave escondida, e ninguém mais consegue lê-la.
+
+### C · Colocar no ar
+
+Me avise que A e B terminaram: eu rodo o primeiro deploy e confiro o site, o health e o login de cada papel. Se preferir fazer você mesmo:
+
+1. No GitHub, abra **Actions** → **Deploy** → **Run workflow**. Em **Use workflow from**, escolha `release/v0.1`; em **stage**, `test`; deixe **tag** vazio. Clique em **Run workflow**. A primeira vez leva alguns minutos.
 2. Abra <https://lojinha-itodev.13-140-33-41.sslip.io>. Deve aparecer a loja, com os itens e as imagens.
-3. Entre em <https://lojinha-itodev.13-140-33-41.sslip.io/entrar> com `comprador@lojinha.test` e a `DEMO_PASSWORD`.
+3. Entre em <https://lojinha-itodev.13-140-33-41.sslip.io/entrar> com `comprador@lojinha.test` e a `DEMO_PASSWORD` (a do `.env.example`).
 
-| Se aparecer                                          | O que é                                                                    |
-| ---------------------------------------------------- | -------------------------------------------------------------------------- |
-| O deploy falha com "Repository not found"            | O passo C não terminou, ou faltou escolher o `lojinha-do-cafezin`          |
-| O log do `web` diz "BETTER_AUTH_SECRET: is required" | Faltou o passo B.4, ou o nome foi escrito diferente                        |
-| A conta de teste não entra                           | Faltou a `DEMO_PASSWORD` (B.5), ou ela mudou sem um novo **Deploy** depois |
+| Se aparecer                                          | O que é                                                            |
+| ---------------------------------------------------- | ------------------------------------------------------------------ |
+| O deploy falha com "Repository not found"            | O passo A não terminou, ou faltou escolher o `lojinha-do-cafezin`  |
+| O Deploy do GitHub diz "set the DEPLOY_TOKEN secret" | Faltou o passo B.3, ou o nome foi escrito diferente                |
+| O Deploy do GitHub diz 401 ou 403                    | A chave do passo B foi copiada errada, ou não tem o papel `Deploy` |
 
 Os logins do Discord e do Google são opcionais no itodev e ficam para depois: [LOGIN-SETUP.md](LOGIN-SETUP.md).
 
@@ -128,7 +125,7 @@ Os logins do Discord e do Google são opcionais no itodev e ficam para depois: [
 Read on 2026-12-03 in Cubeship's audit log and public source (`cubeshipd/cubeship`, which can be newer than the installed version):
 
 - ✅ **A GitHub App exists.** It was registered and connected from the dashboard on 2026-10-28, still answered on 2026-11-10, and the log shows no disconnection.
-- ✅ **Permissions.** The App is created with `contents: read` and `metadata: read`, plus the `push` event. Step C.5 confirms it on the real one.
+- ✅ **Permissions.** The App is created with `contents: read` and `metadata: read`, plus the `push` event. Step A.5 confirms it on the real one.
 - ✅ **Other apps.** Adding a repository to the same App changes nothing for npac, comanda and checkpoint-geek. Registering a **new** App breaks the existing connection.
 - ⏳ **Not confirmed:** which account it is connected to and which repositories it has today (no read-only tool shows it), and the button names, which nobody checked logged in.
 
@@ -146,8 +143,8 @@ The image has no `tsx` and no `pnpm`, so `pnpm seed` cannot run inside it. Inste
 `SEED_ON_BOOT=1` the server writes the demo seed when it starts (`src/instrumentation-node.ts`),
 after the migrations. The seed creates the image bucket when it is missing.
 
-**Re-seed itodev (one command):** redeploy the site, from Cubeship (`deploy_app
-lojinha-do-cafezin/itodev/web`) or the dashboard's Deploy button.
+**Re-seed itodev (one command):** redeploy the site: GitHub → Actions → Deploy (stage `test`), or
+`deploy_app lojinha-do-cafezin/itodev/web` from a session.
 
 ⚠️ **Every start re-seeds.** The seed upserts, so it is safe to run again, but each restart or
 deploy puts the demo values back: stock, prices, store settings, the demo accounts' password and the
@@ -160,15 +157,23 @@ needs data that survives a deploy.
 
 ## Deploy
 
-- **Today (manual):** `deploy_app lojinha-do-cafezin/itodev/web` builds the app's stored `ref`
-  (`release/v0.1`) and swaps the container after `/api/health` passes.
-- **Deploy on push is off**, on purpose: many PRs land every day, each build weighs on a server that also
-  runs other projects' production, and every deploy re-seeds. The app has `ignore_paths: ["**"]`, so Cubeship
-  skips every push (the deployment list says `skipped`: "no watched path changed"). A manual deploy ignores
-  it. To turn it on, send `ignore_paths: []` with `update_app`. ⚠️ Cubeship does not return this field, so
-  check the first push after step C: it must be `skipped`.
-- **Later (release-kit):** wiring the automatic deploy needs Gabriel's yes (API key, repo
-  variables and secret); the steps are in the 6.1 entry of `docs/plans/site-v1.md`.
+- **Automatic (release-kit, since 2026-12-10):** every PR merged into `release/v0.1` makes a new rc tag
+  (`v0.1.N-rc`), and the Release workflow deploys that tag to `DEPLOY_TEST_APPS` =
+  `lojinha-do-cafezin/itodev/web`. The kit points the app's `ref` at the tag, deploys it, and is green only
+  if the container stays up for 60 s. A newer rc cancels the deploy of an older one still building, so
+  several merges close together cost one build, not one each (RELEASING.md, "Deploys").
+- **Manual:** GitHub → Actions → **Deploy** → stage `test` (tag empty = the line's last rc), or a tag to roll
+  back to. From a session: `deploy_app lojinha-do-cafezin/itodev/web` builds the app's stored `ref` (the last
+  tag deployed) again; it re-seeds too.
+- **Repository settings:** variables `DEPLOY_URL` (`https://13-140-33-41.sslip.io/api`, the Cubeship API) and `DEPLOY_TEST_APPS`; secret
+  `DEPLOY_TOKEN`, a Cubeship API key with the `Deploy` role (`github-lojinha-do-cafezin-deploy`).
+  `DEPLOY_PROD_APPS` stays empty until production exists (plan task 6.2 and Gabriel's yes).
+  ⚠️ The `Deploy` role manages every app on the shared Cubeship, not only this project's: never paste the
+  key anywhere but the repository secret.
+- **Deploy on push stays off** in Cubeship itself: the app has `ignore_paths: ["**"]`, so a plain push to
+  the branch is `skipped` ("no watched path changed"); only the kit's tag deploys and manual ones build.
+  Cubeship does not return this field, so check the first push after step A: it must be `skipped`.
+- Every deploy re-seeds itodev (see above).
 
 ## Local check of the image
 
