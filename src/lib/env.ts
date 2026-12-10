@@ -33,6 +33,11 @@ export type Env = {
   orderWebhookUrl: string | null
   /** Login: session secret, Discord, Google and the demo password (features/auth, demo seed). */
   auth: AuthEnv
+  /**
+   * True while `next build` runs (`NEXT_PHASE`, set by Next.js). The build has no database and not the deploy's
+   * own variables (the Dockerfile's placeholders): a page it would draw reads nothing then (src/lib/store-cache.ts).
+   */
+  building: boolean
 }
 
 /** The keys of one login provider's app (docs/LOGIN-SETUP.md). */
@@ -304,6 +309,7 @@ export function parseEnv(source: Record<string, string | undefined>): Env {
       google: providerKeys(value.GOOGLE_CLIENT_ID, value.GOOGLE_CLIENT_SECRET),
       demoPassword: value.DEMO_PASSWORD ?? null,
     },
+    building: source.NEXT_PHASE === 'phase-production-build',
   }
 }
 

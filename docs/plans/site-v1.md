@@ -51,6 +51,7 @@
 | 6 | 6.1 Deploy no itodev (Cubeship): app, banco, armazenamento, segredos, health | ✅ (10/12): no ar, cada rc sobe sozinho, login por papel e smoke de checkout conferidos (`docs/ITODEV.md`) |
 | 6 | 6.2 E2E de ponta a ponta por papel no itodev e HANDOFF.md | ✅ (10/12), menos pagar o Pix, que espera a 3.4: `pnpm e2e:itodev` passou no desktop, iPhone e Android, cada um com seed novo; `HANDOFF.md` e o checklist de produção escritos |
 | 6 | 6.3 Teste de carga: 500 pessoas ao mesmo tempo no itodev | ✅ (10/12), parou em cerca de 150 pessoas: as páginas passaram de 1 s quando o app encheu 1 núcleo. Chat, Pix e vizinhos aguentaram, com 0 erros (dia 0, "Volume e velocidade") |
+| 6 | 6.4 Guardar as páginas públicas entre visitas (home, catálogo, item, kit), para os 500 da decisão 26 | ⏳ (10/12): código, testes e e2e prontos; falta o PR entrar na `release/v0.1` e o teste de carga de novo, com o sim do Gabriel (dia 0, "Volume e velocidade") |
 
 ## Regras para todas as fases
 - **Dinheiro:**
@@ -126,7 +127,7 @@ Os nomes que as outras fases usam são estes (em inglês, decisão 28); não mud
 | `src/db/schema/` · `src/db/client.ts` | as tabelas do Drizzle · `db` (a conexão) | o banco; as migrações saem do drizzle-kit |
 | `src/lib/money.ts` | `formatBRL(cents: number): string` | "R$ 18,00" |
 | `src/lib/rate-limit.ts` | `hit(limit: RateLimit, who: string): Promise<boolean>` · `clientIp()` | limite de requisições guardado no Postgres; cada recurso declara os próprios limites |
-| `src/features/settings/server/queries.ts` | `getSettings(): Promise<Settings \| null>` | lê a linha única da tabela `settings` (`null` enquanto a linha não existe, como num banco novo); memorizada por requisição; sem cache entre requisições (decidido na 1.5: ainda não há escrita que invalide um cache) |
+| `src/features/settings/server/queries.ts` | `getSettings(): Promise<Settings \| null>` | lê a linha única da tabela `settings` (`null` enquanto a linha não existe, como num banco novo); memorizada por requisição; entre visitas, vai guardada com as páginas da loja, e `saveStore()` as renova (6.4) |
 | `src/features/game-servers/server/queries.ts` | `getCurrentGameServer(): Promise<GameServer \| null>` | o servidor do jogo em uso; na v1 devolve o único ativo (`null` num banco sem servidor ativo, antes do seed). É o único ponto que muda quando existir a tela de troca |
 | `src/features/auth/server/session.ts` | `getCurrentUser(): Promise<User \| null>` · `requireRole(user: User \| null, roles: readonly Role[]): User` (lança `AccessError` 401/403) · `answerAccessError(error, path): never` (a resposta de uma página ou ação: 401 vai para o login e volta, 403 vira a página 404) | sessão do comprador, da vendedora e da dona (Better Auth por baixo) |
 | `src/features/auth/domain/access.ts` | `isOwner(user)`, `isSellerOfItem(user, item)`, `isSellerOfOrder(user, order)`, `isBuyerOfOrder(user, order)`, `canSeeOrder`, `canSeeBuyerEmail`, `canEditItem`, `canEditNick`, `canMarkShipped`, `canMarkDelivered`, `canReviewOrder` e as listas `rolesThat` | funções puras de acesso, usadas por toda rota e ação do servidor |
@@ -515,4 +516,12 @@ Os nomes que as outras fases usam são estes (em inglês, decisão 28); não mud
 - **Feito (10/12, 11h09–11h15, com o sim do Gabriel):** `pnpm load:itodev` (k6 2.4.0), com os vizinhos de produção `crm`, `comanda`, `arenaz` e `checkpoint-geek` de freio. O resultado contra as metas está no dia 0, "Volume e velocidade".
   - Rampa de 50 pessoas por minuto: parada na mão aos 3 min, com cerca de 150 pessoas, no primeiro ponto que cedeu. A home levava de 1,2 a 2,4 s, e o app estava com 1,1 núcleo. Até ali: 3.265 pedidos, 0 erros, nenhum vizinho 2× mais lento.
   - Confirmação com 50 pessoas: o freio parou o teste aos 16 s, com 14 pessoas. O `checkpoint-geek` respondeu em 591 ms; o normal era 295 ms. Na rampa até 150 esse freio não disparou, então pode ser oscilação do próprio vizinho, mas isso não foi provado. Não foi repetida.
-  - ⚠️ Achado: cada página da loja é montada a cada visita, sem cache entre visitas (decisão da 1.5, `docs/ARCHITECTURE.md`, "Rendering"). Sem carga, a home já gasta cerca de 0,65 s no servidor e pesa 225 KB. O dia 0 pede "páginas geradas e revalidadas". Guardar as páginas públicas entre visitas é o que leva a loja dos ~100–150 aos 500: fica para uma tarefa nova, com o sim do Gabriel.
+  - ⚠️ Achado: cada página da loja é montada a cada visita, sem cache entre visitas (decisão da 1.5, `docs/ARCHITECTURE.md`, "Rendering"). Sem carga, a home já gasta cerca de 0,65 s no servidor e pesa 225 KB. O dia 0 pede "páginas geradas e revalidadas". Guardar as páginas públicas entre visitas é o que leva a loja dos ~100–150 aos 500: tarefa 6.4.
+
+**6.4 Páginas guardadas entre visitas** (decisão 26, achado da 6.3; pedida pelo Gabriel em 10/12):
+- a home, o catálogo por filtro, o item e o kit são montados na primeira visita e guardados na memória do servidor (`src/lib/store-cache.ts`; `docs/ARCHITECTURE.md`, "Kept pages"). Muda a decisão da 1.5 ("sem cache entre visitas");
+- toda gravação do que essas páginas mostram chama `storeChanged()` depois do commit: item, kit, preço, estoque, mostrar, pedido criado, pago, expirado (a rotina também) ou cancelado, avaliação, dados da loja e "mais vendidos";
+- atraso máximo de 60 s, só no que muda sem gravação do site (os 7 dias das "vendas na semana", mudança direto no banco);
+- nada muda para quem está logado: pedido, chat, Pix, checkout, login e painel continuam montados a cada visita; o cabeçalho das páginas guardadas pergunta quem está logado em `GET /api/account`;
+- medido no PC, build de produção: home de 27–46 para 657 páginas por segundo, item de 104 para 1.078;
+- feito quando: `pnpm check` e `pnpm e2e` passam ✅ (e2e: 230 passaram); o PR entra na `release/v0.1`; o teste de carga no itodev, com o sim do Gabriel, mostra páginas abaixo de 1 s no p95 no maior degrau que os freios deixarem; o resultado vai para o dia 0.

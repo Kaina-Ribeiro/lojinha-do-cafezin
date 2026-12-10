@@ -13,10 +13,12 @@ const PEARL = '/item/perola-de-dano-nivel-4'
 
 const header = (page: Page) => page.getByRole('banner')
 
-/** On a phone the account and the login are behind the three-line button. */
+/** On a phone the account and the login are behind the three-line button. Says whether it is a phone. */
 async function openPhoneMenu(page: Page) {
   const button = header(page).getByRole('button', { name: 'Abrir o menu' })
-  if (await button.isVisible()) await button.click()
+  const isPhone = await button.isVisible()
+  if (isPhone) await button.click()
+  return isPhone
 }
 
 async function fillDemoLogin(page: Page, email: string, typed = password) {
@@ -50,11 +52,11 @@ test.describe('in demo mode', () => {
       expect(session).toMatchObject({ httpOnly: true, sameSite: 'Lax' })
 
       await page.reload()
-      await openPhoneMenu(page)
+      // The header of a kept page learns who is logged in after the page arrives (StoreHeader.tsx).
+      const isPhone = await openPhoneMenu(page)
       const chip = header(page).getByRole('button', {
         name: new RegExp(`^${account.name} ?, sua conta$`),
       })
-      const isPhone = await chip.isHidden()
       if (isPhone) {
         const menu = header(page).getByRole('navigation', { name: 'Menu', exact: true })
         await expect(menu).toContainText(`${account.name}Conta de teste`)

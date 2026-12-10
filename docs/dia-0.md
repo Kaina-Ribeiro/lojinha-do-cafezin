@@ -235,7 +235,23 @@ O que quebra primeiro:
   - sem carga, a home já gasta cerca de 0,65 s no servidor e pesa 225 KB; o catálogo e o item gastam cerca de 0,3 s;
   - a meta acima pede "páginas geradas e revalidadas", e isso ainda não existe.
 - **Vizinhos de produção:** nenhum ficou 2× mais lento na rampa (o mais lento, 937 ms). Uma segunda rodada, de confirmação com 50 pessoas, foi parada pelo freio com só 14 pessoas: o `checkpoint-geek` respondeu em 591 ms, e o normal era 295 ms. Pode ser oscilação dele, mas isso não foi provado.
-- **Para chegar aos 500:** guardar as páginas públicas (home, catálogo, item, kit) entre visitas, renovando quando um item muda. Uma segunda cópia do app ajudaria menos, porque o servidor é dividido. Nada disso foi feito: fica para uma tarefa nova, com o sim do Gabriel.
+- **Para chegar aos 500:** guardar as páginas públicas (home, catálogo, item, kit) entre visitas, renovando quando um item muda. Uma segunda cópia do app ajudaria menos, porque o servidor é dividido. Feito na tarefa 6.4 (abaixo).
+
+**Páginas guardadas (10/12/2026, tarefa 6.4):** a home, o catálogo (com seus filtros), a página de cada item e a do kit agora são montadas na primeira visita e guardadas na memória do servidor. As visitas seguintes recebem a página pronta, sem ler o banco. Medido no computador do Gabriel, com um build de produção (sem a internet no meio):
+
+| Página | Antes (por segundo) | Depois (por segundo) |
+|---|---|---|
+| Home | 27 a 46 | 657 |
+| Catálogo | 48 a 85 | 1.314 |
+| Item | 104 | 1.078 |
+| Kit | — | 1.190 |
+
+- **Quando a página guardada é refeita:** logo depois de qualquer gravação do site que ela mostra: item ou kit salvo, preço, estoque, mostrar ou esconder, pedido criado, Pix pago, Pix expirado ou pedido cancelado (o estoque volta), avaliação nova, editada ou escondida, dados da loja e "mais vendidos". A visita seguinte já vê a mudança.
+- **Quanto pode atrasar:** no máximo 60 s, e só no que muda sem uma gravação do site: a janela de 7 dias das "vendas na semana" e uma mudança feita direto no banco.
+- **No navegador:** o navegador não guarda a página por conta própria. O Next.js guarda por 5 minutos as páginas que já baixou para trocar de página rápido; o site pede a página de novo ao servidor quando essa cópia pode ter mais de 60 s, ou quando a própria pessoa mudou algo que a página mostra (uma avaliação).
+- **Quem está logado** não faz parte da página guardada: o cabeçalho pergunta ao servidor depois que a página chega (o lugar da conta fica vazio por um instante). Pedido, chat, Pix, checkout, login e painel continuam montados a cada visita, como antes.
+- **Limites:** a memória guardada é de no máximo 50 MB e começa vazia a cada deploy ou reinício. Duas cópias do app teriam duas memórias: aí seria preciso um cache dividido.
+- **Teste de carga de novo:** ⏳ depois do deploy no itodev, só com o sim do Gabriel. O resultado é anotado aqui.
 
 ## Infra
 **Arquitetura (fechada em 2026-12-01, decisões 19 a 26):** um "monólito simples". O cuidado vai para o que é caro de mudar depois (dados, regras de dinheiro, provedor do Pix); o resto é a peça mais simples que resolve.

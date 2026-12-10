@@ -15,6 +15,7 @@ import {
   type CatalogBase,
 } from '@/test/catalog'
 import { createBuyer, createOrder as insertOrder } from '@/test/orders'
+import { renewsKeptPages } from '@/test/kept-pages'
 import { race } from '@/test/race'
 import { createOrder, MAX_UNPAID_ORDERS, type OrderRequest } from './create-order'
 
@@ -73,6 +74,13 @@ it('an account deactivated a moment ago buys nothing', async () => {
 })
 
 describe('a purchase', () => {
+  it("renews the store's kept pages, which show the stock it took; a refusal does not", async () => {
+    const soldOut = await createItem(base, { stock: 0 })
+    expect(await renewsKeptPages(() => createOrder(buyer, request(soldOut.slug)))).toBe(false)
+    const item = await createItem(base, { stock: 1 })
+    expect(await renewsKeptPages(() => createOrder(buyer, request(item.slug)))).toBe(true)
+  })
+
   it('takes the stock and copies the item of the database into the order', async () => {
     const item = await createItem(base, {
       priceCents: 1800,

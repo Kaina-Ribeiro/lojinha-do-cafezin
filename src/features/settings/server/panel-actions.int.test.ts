@@ -6,6 +6,7 @@ import { settings } from '@/db/schema'
 import type { User } from '@/features/auth/domain/account'
 import { demoSettings } from '@/features/demo/domain/demo-data'
 import { createShop, statusOf, type Shop } from '@/test/panel'
+import { renewsKeptPages } from '@/test/kept-pages'
 import { form, redirectOf } from '@/test/request'
 import { getStoreSettings } from './edit-settings'
 import { submitStore } from './panel-actions'
@@ -61,6 +62,10 @@ const stored = {
 }
 
 describe('saving', () => {
+  it("renews the store's kept pages, whose footer and item pages show these values", async () => {
+    expect(await renewsKeptPages(() => submitStore(null, fields()))).toBe(true)
+  })
+
   it('writes the first row of a new store, which still has no terms', async () => {
     expect(await submitStore(null, fields())).toEqual({ saved: true })
     expect(await db.select().from(settings)).toMatchObject([{ ...stored, termsVersion: null }])

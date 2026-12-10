@@ -8,6 +8,7 @@ import { db } from '@/db/client'
 import { orders } from '@/db/schema'
 import { releaseStock } from '@/features/catalog/server/stock'
 import { transitionOrder } from './transition'
+import { storeChanged } from '@/lib/store-cache'
 
 /**
  * Expires every unpaid order past its time and gives its stock back; returns how many. Each order is
@@ -32,7 +33,11 @@ export async function expireOrders(): Promise<number> {
         await releaseStock(tx, order.stockItemIds, order.quantity)
         return true
       })
-      if (moved) expired += 1
+      // Its stock is back on the store's kept pages at once, from the routine too (src/lib/store-cache.ts).
+      if (moved) {
+        expired += 1
+        storeChanged()
+      }
     } catch (error) {
       console.error(`[orders] order ${order.number} could not expire:`, error)
     }

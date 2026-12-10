@@ -25,6 +25,7 @@ import {
   type KitForm,
   type KitFormErrors,
 } from '../domain/item-form'
+import { storeChanged } from '@/lib/store-cache'
 
 /** What comes with both forms: the key of a photo already sent (null keeps the one it has) and "Na loja". */
 export type Extras = { photo: string | null; active: boolean }
@@ -123,7 +124,7 @@ export async function saveItem(
   if (photo !== null && !(await imageExists(photo))) return { errors: { photo: LOST_PHOTO } }
   const { category: categorySlug, stock, ...values } = checked.values
 
-  return db.transaction(async (tx) => {
+  const result = await db.transaction(async (tx) => {
     const item = target.id === null ? null : await lockItem(tx, place, target.id, 'item')
     const [category] = await tx
       .select({ id: categories.id })
@@ -144,6 +145,8 @@ export async function saveItem(
       .where(eq(items.id, item!.id))
     return { id: item!.id, slug: item!.slug }
   })
+  storeChanged()
+  return result
 }
 
 /**
@@ -162,7 +165,7 @@ export async function saveKit(
   if (photo !== null && !(await imageExists(photo))) return { errors: { photo: LOST_PHOTO } }
   const { pieces, ...values } = checked.values
 
-  return db.transaction(async (tx) => {
+  const result = await db.transaction(async (tx) => {
     const kit = id === null ? null : await lockItem(tx, place, id, 'kit', 'update')
     const found = await tx
       .select({ sellerId: items.sellerId, sellerUserId: sellers.userId })
@@ -220,6 +223,8 @@ export async function saveKit(
     )
     return saved
   })
+  storeChanged()
+  return result
 }
 
 /** Changes one column of an item with its row locked, and says what it was and what it is. */
@@ -231,7 +236,7 @@ async function change<Column extends 'priceCents' | 'stock' | 'active'>(
   kind?: Kind,
 ): Promise<Change<ItemRow[Column]>> {
   const place = await enter(user)
-  return db.transaction(async (tx) => {
+  const result = await db.transaction(async (tx) => {
     const before = (await lockItem(tx, place, id, kind))[column]
     const after = next(before)
     if (after !== before)
@@ -241,6 +246,8 @@ async function change<Column extends 'priceCents' | 'stock' | 'active'>(
         .where(eq(items.id, id))
     return { before, after }
   })
+  storeChanged()
+  return result
 }
 
 /** The price of an item or kit. Orders already made keep theirs. */

@@ -15,6 +15,7 @@ import { race, whileLocked } from '@/test/race'
 import type { OrderStatus } from '../domain/order-status'
 import { fixNick } from './manage'
 import { payOrder } from './pay'
+import { renewsKeptPages } from '@/test/kept-pages'
 
 let discord: Server
 /** What the fake Discord received, with the state and nick the order had for everybody else at that moment. */
@@ -54,6 +55,14 @@ afterEach(() => {
   vi.restoreAllMocks()
   discord.closeAllConnections()
   discord.close()
+})
+
+it("renews the store's kept pages once, when the order is paid", async () => {
+  await newOrder('awaiting_payment')
+  expect(await renewsKeptPages(() => payOrder(id))).toBe(true)
+  expect(await renewsKeptPages(() => payOrder(id))).toBe(false)
+  // The notice goes after the commit: it arrives before the next test empties the tables.
+  await expect.poll(() => notices, { timeout: 10_000 }).toHaveLength(1)
 })
 
 it('pays the order and tells the seller, when the order is already paid for everybody', async () => {

@@ -12,6 +12,7 @@ import {
   type CatalogBase,
 } from '@/test/catalog'
 import { createBuyer, createOrder } from '@/test/orders'
+import { renewsKeptPages } from '@/test/kept-pages'
 import { race } from '@/test/race'
 import { expireOrders } from './expire'
 import { transitionOrder } from './transition'
@@ -98,4 +99,11 @@ it('an order that fails stays as it was and does not stop the others', async () 
   expect(await stocks()).toEqual([2_147_483_647, 1])
   expect(errors).toHaveBeenCalledOnce()
   errors.mockRestore()
+})
+
+it("renews the store's kept pages when an order expired, and not when none did", async () => {
+  const item = await createItem(base, { stock: 0 })
+  expect(await renewsKeptPages(() => expireOrders())).toBe(false)
+  await createOrder(buyerId, item, { expiresAt: past() })
+  expect(await renewsKeptPages(() => expireOrders())).toBe(true)
 })

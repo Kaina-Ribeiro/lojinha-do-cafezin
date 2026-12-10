@@ -2,7 +2,6 @@
 // its part of the app: the site's header and footer ((site)/layout.tsx) or the panel (painel/layout.tsx).
 import type { Metadata } from 'next'
 import { Plus_Jakarta_Sans } from 'next/font/google'
-import { connection } from 'next/server'
 import type { ReactNode } from 'react'
 import { scrollBootScript } from '@/features/shell/domain/scrolling'
 import { pageIndexing } from '@/features/shell/domain/search-engines'
@@ -24,11 +23,12 @@ const plusJakartaSans = Plus_Jakarta_Sans({
 /**
  * Default page metadata; a page's own title reads "Pérola de Dano nível 4 | Lojinha do Cafezin". Relative
  * addresses (a page's `alternates.canonical`) resolve against the site's. Outside production every page is
- * noindex (audit 2026-12-09, E06): read on each request (`connection()`), since the one Docker image is
- * built with APP_ENV=local for itodev and production.
+ * noindex (audit 2026-12-09, E06), read when the server draws a page: the one Docker image is built with
+ * APP_ENV=local for itodev and production, and nothing `next build` draws is ever served (the cache handler
+ * keeps none of it; src/lib/store-cache.ts). No `connection()` here: every route would then be drawn on each
+ * visit, the kept ones too.
  */
 export async function generateMetadata(): Promise<Metadata> {
-  await connection()
   return {
     metadataBase: new URL(env.siteUrl),
     title: { default: 'Lojinha do Cafezin', template: '%s | Lojinha do Cafezin' },

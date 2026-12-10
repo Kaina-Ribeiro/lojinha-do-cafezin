@@ -5,11 +5,18 @@
 import { useCallback, useId, useRef, useState, type ReactNode } from 'react'
 import type { AccountSummary } from '@/features/auth/domain/account'
 import { logOut } from '@/features/auth/server/actions'
+import { ACCOUNT_CHANGED } from '../domain/header'
 import { useDismiss } from './use-dismiss'
+
+/** Logs out, then tells a kept page's header (StoreHeader.tsx), which the page's refresh does not draw again. */
+async function logOutHere() {
+  await logOut()
+  window.dispatchEvent(new Event(ACCOUNT_CHANGED))
+}
 
 function LogOutButton() {
   return (
-    <form action={logOut}>
+    <form action={logOutHere}>
       <button type="submit" className="fl-out">
         Sair
       </button>

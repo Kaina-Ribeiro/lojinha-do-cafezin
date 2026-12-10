@@ -1,5 +1,5 @@
 // One item (task 1.6): Item.dc.html from 600 px, ItemCelular.dc.html below. An unknown or inactive
-// slug, or a kit's, answers 404 with the site's not-found page.
+// slug, or a kit's, answers 404 with the site's not-found page. Kept between visits (src/lib/store-cache.ts).
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { ItemDetail } from '@/features/catalog/components/ItemDetail'
@@ -14,6 +14,14 @@ import { getSettings } from '@/features/settings/server/queries'
 import { env } from '@/lib/env'
 // Its screen's stylesheets, on top of index.css (src/styles/index.css says why).
 import '@/styles/reviews.css'
+
+/**
+ * No slug at `next build`, which has no database: each one is drawn on its first visit and kept from then on
+ * (src/lib/store-cache.ts), an unknown one as its 404.
+ */
+export function generateStaticParams(): { slug: string }[] {
+  return []
+}
 
 /** Title and description from the item's own data. */
 export async function generateMetadata({ params }: PageProps<'/item/[slug]'>): Promise<Metadata> {

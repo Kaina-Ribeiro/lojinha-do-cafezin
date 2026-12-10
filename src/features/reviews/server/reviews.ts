@@ -12,6 +12,7 @@ import { hit } from '@/lib/rate-limit'
 import { publicName, type OwnReview, type ReviewText } from '../domain/review'
 import { reviewLimit } from './limits'
 import { hasGoogle } from './queries'
+import { storeChanged } from '@/lib/store-cache'
 
 /** What the order's page needs to offer the review. */
 export type ReviewBox = {
@@ -96,7 +97,10 @@ export async function createReview(
     .values({ ...text, orderId: order.id, itemId: order.itemId, buyerId: order.buyerId })
     .onConflictDoNothing({ target: reviews.orderId })
     .returning()
-  if (row) return toOwnReview(row, order.author)
+  if (row) {
+    storeChanged()
+    return toOwnReview(row, order.author)
+  }
   const [first] = await db.select().from(reviews).where(eq(reviews.orderId, order.id))
   return { exists: toOwnReview(first!, order.author) }
 }
@@ -114,7 +118,9 @@ export async function editReview(
     .set({ stars, comment })
     .where(eq(reviews.orderId, order.id))
     .returning()
-  return row ? toOwnReview(row, order.author) : 'missing'
+  if (!row) return 'missing'
+  storeChanged()
+  return toOwnReview(row, order.author)
 }
 
 /** The review of any order, for the owner; null when nobody reviewed it. */
@@ -147,5 +153,6 @@ export async function setReviewVisible(
     .from(orders)
     .where(and(eq(orders.id, reviews.orderId), eq(orders.number, number)))
     .returning({ id: reviews.id })
+  storeChanged()
   return rows.length > 0
 }

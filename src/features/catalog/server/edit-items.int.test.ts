@@ -11,6 +11,7 @@ import { saveImage } from '@/features/media/server/images'
 import { createOrder } from '@/features/orders/server/create-order'
 import { createGameServer, createItem, createKit } from '@/test/catalog'
 import { createPerson, createShop, statusOf, type Shop } from '@/test/panel'
+import { renewsKeptPages } from '@/test/kept-pages'
 import { race } from '@/test/race'
 import { ensureTestBucket } from '@/test/storage'
 import type { ItemForm, KitForm } from '../domain/item-form'
@@ -137,6 +138,18 @@ describe('a new item', () => {
     expect(await saveItem(shop.neru, { id: null }, form(), { photo: key, active: true })).toEqual({
       errors: { photo: 'Essa foto não está mais guardada. Escolha de novo.' },
     })
+  })
+})
+
+describe("the store's kept pages (src/lib/store-cache.ts)", () => {
+  it('are renewed by a new item and by a change of its price, its stock or its showing', async () => {
+    expect(await renewsKeptPages(() => add(shop.neru))).toBe(true)
+    const { id } = await added(shop.neru, { name: 'Pérola de Dano nível 5' })
+    expect(await renewsKeptPages(() => changePrice(shop.neru, id, 990))).toBe(true)
+    expect(await renewsKeptPages(() => changeStock(shop.neru, id, { seen: 3, wanted: 10 }))).toBe(
+      true,
+    )
+    expect(await renewsKeptPages(() => showInStore(shop.neru, id, false))).toBe(true)
   })
 })
 

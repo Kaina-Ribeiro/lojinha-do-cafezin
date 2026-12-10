@@ -1,5 +1,5 @@
 // The server side of the panel's items (task 4.3) on the production build, before it has screens: a photo
-// over the 10 MB that Next.js keeps of a body when a proxy runs, and the shop showing a change at once.
+// over the 10 MB that Next.js keeps of a body when a proxy runs, and the shop keeping its pages (task 6.4).
 import { expect, test } from '@playwright/test'
 import pg from 'pg'
 import sharp from 'sharp'
@@ -43,7 +43,10 @@ test('the seller sends a photo of 11 MB, and the shop serves it', async ({ page 
   expect((await send({ 'sec-fetch-site': 'same-origin' })).status()).toBe(401)
 })
 
-test('the shop shows a changed price at the next visit', async ({ page }) => {
+// A change through the panel shows at once: panel.spec.ts, "the seller changes an item in the bag".
+test('the shop keeps an item page, and a change straight in the database waits for its renewal', async ({
+  page,
+}) => {
   const db = new pg.Client({ connectionString: `${adminBase}/lojinha_e2e` })
   await db.connect()
   const setPrice = (cents: number) =>
@@ -51,9 +54,15 @@ test('the shop shows a changed price at the next visit', async ({ page }) => {
   try {
     await page.goto('/item/e2e-esgotado')
     await expect(page.getByRole('main')).toContainText('1,00')
+    const again = await page.request.get('/item/e2e-esgotado')
+    expect(again.headers()['x-nextjs-cache']).toBe('HIT')
+    // Only a shared cache may keep it, never the browser: no `stale-while-revalidate` (next.config.ts).
+    expect(again.headers()['cache-control']).toBe('s-maxage=60')
+    // Nothing of the app wrote it, so nothing renews the page before STORE_REVALIDATE (src/lib/store-cache.ts).
     await setPrice(4321)
     await page.reload()
-    await expect(page.getByRole('main')).toContainText('43,21')
+    await expect(page.getByRole('main')).toContainText('1,00')
+    await expect(page.getByRole('main')).not.toContainText('43,21')
   } finally {
     await setPrice(100)
     await db.end()

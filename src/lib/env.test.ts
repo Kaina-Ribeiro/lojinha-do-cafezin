@@ -46,7 +46,13 @@ describe('parseEnv', () => {
         demoPassword: null,
       },
       orderWebhookUrl: null,
+      building: false,
     })
+  })
+
+  it('knows when `next build` runs (NEXT_PHASE), when nothing of the store may be read', () => {
+    expect(parseEnv({ ...ok, NEXT_PHASE: 'phase-production-build' }).building).toBe(true)
+    expect(parseEnv({ ...ok, NEXT_PHASE: 'phase-production-server' }).building).toBe(false)
   })
 
   it('requires DATABASE_URL', () => {
