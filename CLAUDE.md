@@ -24,7 +24,8 @@ Rules for AI coding sessions in this repository. Details: [README.md](README.md)
 - Before every push: `pnpm check` (lint + typecheck + format check + unit and integration tests;
   needs `pnpm db:up`). End to end: `pnpm e2e` (boots on an empty database, then seeds it; a second
   server of the same build runs with `DEMO_MODE=1` for the login and purchase tests). It also runs on an
-  iPhone (WebKit) and an Android: check every screen there too, with a field focused and the menu open.
+  Android (touch); the iPhone (WebKit) only in `pnpm e2e:itodev`, too heavy for the CI's PC. Check every
+  screen on both, with a field focused and the menu open.
 - New table: one file in `src/db/schema/`, re-exported by its `index.ts`, then `pnpm db:generate`;
   never hand-edit generated SQL.
 - Orders: `orders.status` is written only by `transitionOrder()`
