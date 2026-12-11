@@ -1,5 +1,5 @@
-// The store in the hand: an iPhone (WebKit, the engine of every browser there) and an Android phone
-// (Chromium), both with touch, their real sizes and the fonts' real widths. Only what a phone changes is
+// The store in the hand: an Android phone (Chromium) with touch (the iPhone, WebKit, runs only on itodev:
+// playwright.itodev.config.ts), their real sizes and the fonts' real widths. Only what a phone changes is
 // here; the rest of the suite covers the rules at 375 px. The purchase writes orders and stock, so these
 // projects run last, one phone after the other (playwright.config.ts).
 import { expect, test, type Page } from '@playwright/test'

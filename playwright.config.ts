@@ -3,9 +3,10 @@
 // checks it at a phone width (375 px) and a desktop width (1440 px). A second server of the same
 // build and database runs in demo mode, for the demo login (e2e/login.spec.ts). The order pages
 // (e2e/order.spec.ts) and the purchases (e2e/checkout.spec.ts) write orders and stock, so they run last,
-// one width after the other. `iphone` and `android` are real phones (touch, size, and WebKit for the
-// iPhone): they repeat only the focus rings (e2e/focus.spec.ts), the way to the Pix (e2e/phone.spec.ts) and
-// the panel (e2e/panel.spec.ts), which its people use on the phone.
+// one width after the other. `android` is a real phone (touch, size): it repeats only the focus rings
+// (e2e/focus.spec.ts), the way to the Pix (e2e/phone.spec.ts) and the panel (e2e/panel.spec.ts), which its
+// people use on the phone. No iPhone (WebKit) here: it tripled the panel's time and took gigabytes on the CI's
+// machine; Safari is checked on itodev (`pnpm e2e:itodev`, playwright.itodev.config.ts).
 import { defineConfig, devices, type Project } from '@playwright/test'
 
 const port = 3100
@@ -33,7 +34,6 @@ const serverEnv = (serverPort: number) => ({
 
 const phone = { ...devices['Desktop Chrome'], viewport: { width: 375, height: 812 } }
 const desktop = { ...devices['Desktop Chrome'], viewport: { width: 1440, height: 900 } }
-const iphone = devices['iPhone 14']
 const android = devices['Pixel 7']
 const focusRings = /focus\.spec\.ts/
 const onPhones = /phone\.spec\.ts/
@@ -43,19 +43,18 @@ const panel = /panel\.spec\.ts/
 const inTurn = [orderPages, purchases, onPhones, panel]
 
 /**
- * The public pages first, in parallel, at both widths and on both phones; then, one after the other because
+ * The public pages first, in parallel, at both widths and on the phone; then, one after the other because
  * they write orders and stock, the order pages, the purchases, the way to the Pix on the phones and the panel.
  * The CI runs them all in one job (.github/workflows/ci.yml): one build, one database, one storage.
  */
 const allProjects: Project[] = [
   { name: 'mobile', testIgnore: inTurn, use: phone },
   { name: 'desktop', testIgnore: inTurn, use: desktop },
-  { name: 'iphone', testMatch: focusRings, use: iphone },
   { name: 'android', testMatch: focusRings, use: android },
   {
     name: 'order-mobile',
     testMatch: orderPages,
-    dependencies: ['mobile', 'desktop', 'iphone', 'android'],
+    dependencies: ['mobile', 'desktop', 'android'],
     use: phone,
   },
   { name: 'order-desktop', testMatch: orderPages, dependencies: ['order-mobile'], use: desktop },
@@ -66,11 +65,9 @@ const allProjects: Project[] = [
     dependencies: ['checkout-mobile'],
     use: desktop,
   },
-  { name: 'phone-iphone', testMatch: onPhones, dependencies: ['checkout-desktop'], use: iphone },
-  { name: 'phone-android', testMatch: onPhones, dependencies: ['phone-iphone'], use: android },
+  { name: 'phone-android', testMatch: onPhones, dependencies: ['checkout-desktop'], use: android },
   { name: 'panel-desktop', testMatch: panel, dependencies: ['phone-android'], use: desktop },
-  { name: 'panel-iphone', testMatch: panel, dependencies: ['panel-desktop'], use: iphone },
-  { name: 'panel-android', testMatch: panel, dependencies: ['panel-iphone'], use: android },
+  { name: 'panel-android', testMatch: panel, dependencies: ['panel-desktop'], use: android },
 ]
 
 export default defineConfig({

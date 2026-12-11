@@ -1,7 +1,14 @@
 // The panel of the seller and the owner (task 4.3), by the way a person takes: the login, where it lands, the
-// menu, the order. On a computer and, by touch, on an iPhone (WebKit) and an Android phone. These tests change
+// menu, the order. On a computer and, by touch, on an Android phone (the iPhone only on itodev). These tests change
 // orders and stock, so their projects run last, one after the other (playwright.config.ts).
-import { expect, test, type Browser, type Locator, type Page } from '@playwright/test'
+import {
+  expect,
+  test,
+  type Browser,
+  type BrowserContext,
+  type Locator,
+  type Page,
+} from '@playwright/test'
 import pg from 'pg'
 import sharp from 'sharp'
 import { runOnE2eDatabase } from './seed-database'
@@ -28,6 +35,12 @@ async function reset() {
   runOnE2eDatabase('pnpm seed')
 }
 test.beforeEach(reset)
+// The browsers `openAs` opened: closed after each test. Left open, each kept its page polling the server until
+// the end of the run, and the panel's projects grew by gigabytes on the CI's machine.
+const opened: BrowserContext[] = []
+test.afterEach(async () => {
+  await Promise.all(opened.splice(0).map((context) => context.close()))
+})
 test.afterAll(async () => {
   await reset()
   await db.end()
@@ -84,6 +97,7 @@ async function openAs(browser: Browser, who: keyof typeof people): Promise<Page>
     isMobile,
     deviceScaleFactor,
   })
+  opened.push(context)
   const page = await context.newPage()
   await logIn(page, who)
   return page
