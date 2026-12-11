@@ -53,6 +53,20 @@ input::placeholder {
 .lnk:focus-visible {
   border-radius: 8px;
 }
+/* Hover: nothing changes abruptly (owner, 11/12/2026). What a hover paints moves in the shared time of the tokens
+   (`--hover`, 150 ms ease-out). Like the focus rings, the default of the controls has no weight: a component that
+   writes its own `transition` starts it with `var(--hover-paint)` and adds what else its hover moves (a `transform`,
+   the `opacity` of a layer). A gradient or an underline cannot move: the gradient lives in a layer that fades, the
+   underline is always there and only its colour comes in (docs/ARCHITECTURE.md, "Hover").
+   e2e/hover-transitions.spec.ts takes the mouse over every hover of the site. */
+:root {
+  --hover-paint:
+    color var(--hover), background-color var(--hover), border-color var(--hover),
+    box-shadow var(--hover), text-decoration-color var(--hover);
+}
+:where(a, button, label, summary, input, select, textarea, [role='button']) {
+  transition: var(--hover-paint);
+}
 /* Reduce motion: no animation and no transition anywhere. */
 @media (prefers-reduced-motion: reduce) {
   *,

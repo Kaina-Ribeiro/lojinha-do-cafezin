@@ -350,8 +350,8 @@
     inset 0 1px 0 rgba(255, 255, 255, 0.7),
     0 5px 14px rgba(74, 44, 16, 0.1);
   transition:
-    transform 0.18s ease,
-    box-shadow 0.18s ease;
+    var(--hover-paint),
+    transform var(--hover);
 }
 @media (hover: hover) {
   .pn-mail .pn-next:hover {

@@ -243,7 +243,7 @@
   color: var(--star);
 }
 .pd-star > span {
-  transition: transform 0.12s ease-out;
+  transition: transform var(--hover);
 }
 /* Under the mouse, the stars show what a click would choose. */
 @media (hover: hover) {

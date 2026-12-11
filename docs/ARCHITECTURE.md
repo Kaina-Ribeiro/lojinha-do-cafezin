@@ -614,6 +614,17 @@ an order says which version was accepted, and the words of an older version are 
   (`steps()`, or `--ease-12` of `motion.css`): the screen rests between them. The hero of the home and the kit stop when
   they leave the screen (`PauseOffScreen`, `KitStage`). `:hover` waits for the page to stop scrolling: write it as always,
   `postcss-still-hover.mjs` adds the condition in the build, with the mark of `scrollBootScript` on `<html>`.
+- **Hover (owner, 11/12/2026: nothing changes abruptly):** whatever a hover changes moves in 150 ms `ease-out`, the
+  tokens `--hover-time`, `--hover-ease` and `--hover` of `tokens.json` ("motion"). `base.css` gives every link, button,
+  label and field `transition: var(--hover-paint)` (colour, fill, edge, shadow, underline colour); a component with
+  its own `transition` starts it with `var(--hover-paint)` and adds what else it moves (`transform var(--hover)`). A
+  hover on a parent that changes a child puts the `transition` on the child. Two things cannot move, so they never
+  change: a gradient (`background-image`) and an underline that appears. A gradient that gives way to a flat fill
+  lives in a `::before` under the words that fades by `opacity` (`.chip` with `--chip-fill`, `.it-sgo`, `.px-back` in
+  `buttons.css`); a link keeps its underline always, clear (`text-decoration: underline transparent`), and the hover
+  gives it `currentColor`. Never animate width, height, margin or padding, and never change `font-weight` on hover.
+  `e2e/hover-transitions.spec.ts` moves a real mouse over every element a `:hover` rule paints, on the public pages,
+  the buyer's and the panel's, and fails on what changes outside its `transition`.
 - **Pictures** wait until they are near the screen (`Slot`); the one that opens a page is `first`.
 - **Font:** Plus Jakarta Sans through `next/font/google`, downloaded at build time and served from
   this site; `--font-sans` names its CSS variable first.

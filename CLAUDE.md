@@ -94,6 +94,8 @@ Rules for AI coding sessions in this repository. Details: [README.md](README.md)
   footer and theme button live in `src/features/shell/`; store values come from `getSettings()`. A `<Link>`
   to a section (`/#mais`) is `SamePageLink`: Next.js does nothing for the address already in the bar.
   Every `:hover` goes inside `@media (hover: hover)` (`src/styles/hover.test.ts`): a touch would leave it lit.
+  Every hover changes smoothly: what it changes is in the node's `transition` (`var(--hover)`, `--hover-paint`; a gradient
+  fades as a layer by `opacity`), guarded by `e2e/hover-transitions.spec.ts` (ARCHITECTURE, "Hover").
   Nothing endless or that scrolls may draw the screen again (`src/styles/light-scroll.test.ts`; ARCHITECTURE, "Light pages").
   One focus ring per control, in its own shape; a new field goes into `e2e/focus.spec.ts`. The widths between phone
   and desktop (cut header, text out of a card) are measured by `e2e/widths.spec.ts`. The CI draws text on Linux, up
