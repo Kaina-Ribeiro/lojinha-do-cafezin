@@ -45,8 +45,9 @@
   margin: 0 -32px;
   padding: 14px 32px;
   border-top: 1px solid var(--line);
-  border-radius: 0 0 var(--radius-tile) var(--radius-tile);
+  border-radius: 0 0 calc(var(--pn-r) - 1px) calc(var(--pn-r) - 1px);
   background: var(--surface-card);
+  box-shadow: 0 -12px 24px -14px rgba(42, 26, 16, 0.28);
 }
 .pn-save > :first-child:not(.pn-lbtn) {
   margin-right: auto;
@@ -63,7 +64,7 @@
   border-radius: 999px;
   box-shadow: 0 14px 34px rgba(36, 22, 15, 0.16);
 }
-@media (max-width: 1099px) {
+@media (max-width: 1379px) {
   .pn-paper {
     padding-inline: 26px;
   }

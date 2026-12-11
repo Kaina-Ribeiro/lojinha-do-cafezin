@@ -31,7 +31,7 @@ store and in the panel, a third theme "OLED" (pure black), and a theme menu with
 | 1   | Tokens café + OLED (generator writes the OLED block), fixed colours outside the tokens                       | done: PR #81 |
 | 2   | Theme menu with 3 options (domain, boot script, `ThemeMenu`, focus and width e2e)                            | done: PR #82 |
 | 3   | Site screens: compare the 6 store screens with the canvas in the 3 themes, fix the differences               | pending      |
-| 4   | Panel structure "dir3": side menu at ≥1024 px, Loja pages inside it, phone tabs, `--d-*` palette, panel OLED | pending      |
+| 4   | Panel structure "dir3": side menu at ≥1024 px, Loja pages inside it, phone tabs, `--d-*` palette, panel OLED | done: PR #86 |
 | 5   | Panel screens: compare the 10 panel screens with the canvas in the 3 themes, fix the differences             | pending      |
 
 Each phase is its own PR into `release/v0.1`. Done when: `pnpm check` and the e2e of the touched screens are green,
@@ -52,6 +52,24 @@ Each phase is its own PR into `release/v0.1`. Done when: `pnpm check` and the e2
   of the proposal (196 px, rows of 48 px, `#24160f`, OLED `#1a110b`, orange ✓), 54 px under the top of the button.
 - Compared with the canvas page "Tema · menu com 3 opções" at 375 and 1440 in the 3 themes: the same, pixel for pixel
   but the anti-aliasing of the icons.
+
+### Phase 4
+
+- `--d-*` became `panel-palette.css` (`--pn-*`, under `.pn`); the structure and the two surfaces (card, paper) are in
+  `panel.css`. Gone: the band behind the title, the dashed stitches, the leather frame around the bag, the waves and
+  the arc of time of the postmark. ARCHITECTURE, "The panel", has the menu and the widths.
+- Compared with the canvas at 375 and 1440 in the 3 themes. Different on purpose: fields have the border of 3:1
+  (`--line-field`), the canvas's was about 1.7:1; the arrow of a list box, which the prototype's layer had lost; the
+  attributes are one table, not boxes in a box; the tabs of "Loja" on the phone are 44 px high, scroll to the open one
+  and have 16 px, not 40, down to the title; the team's cards have a plain line.
+- In OLED the bag of "Itens" is one colour of leather; the canvas still had its gradient (decided after it, PR #83).
+- At 1024 px, not in the canvas, the page is one column beside the menu (the canvas's layer broke there).
+
+### Left for phase 5
+
+- Clicking "Pessoas" in the menu sends the role of every person again, unchanged, and shows "… agora é Comprador"
+  (`use-typed-early.ts` takes React's lists for lists changed by hand; since PR #48). Not a matter of looks: a fix of
+  its own.
 
 ### Left for phase 3 (seen at 768 and 1024, not in the canvas)
 

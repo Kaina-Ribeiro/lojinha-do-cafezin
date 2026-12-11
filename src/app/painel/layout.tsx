@@ -42,7 +42,6 @@ export default async function PanelLayout({ children }: { children: ReactNode })
         </a>
         <PanelHeader account={account!} {...menu} />
         <main id="conteudo" tabIndex={-1} className="pn-page">
-          <div className="pn-band" aria-hidden="true" />
           <div className="pn-main">{children}</div>
         </main>
         <PanelBar {...menu} />

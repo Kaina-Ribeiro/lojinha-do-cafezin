@@ -116,14 +116,14 @@ test('the fields of "Loja" have one ring each', async ({ page }) => {
   await openPanel(page)
   const store = `${demoSite}/painel/loja`
   await page.goto(store)
-  await expectOneRing(page.getByLabel('Enviar em até, em minutos'), 'pn-fill')
-  await expectOneRing(page.getByLabel('Valor mínimo por compra'), 'pn-val')
+  await expectOneRing(page.getByLabel('Enviar em até, em minutos'), 'pn-gap')
+  await expectOneRing(page.getByLabel('Valor mínimo por compra'), 'pn-num')
   await expectOneRing(page.getByLabel('CNPJ'), 'pn-in')
   await page.goto(`${store}/textos`)
   await expectOneRing(page.getByRole('textbox', { name: 'Texto' }), 'TEXTAREA')
   await page.goto(`${store}/pessoas`)
   await expectOneRing(page.getByRole('searchbox', { name: 'Buscar pessoa' }), 'pn-in')
-  await expectOneRing(page.getByLabel('Papel de Neru'), 'pn-in is-quiet')
+  await expectOneRing(page.getByLabel('Papel de Neru'), 'pn-in')
 })
 
 test('the fields of the login, the checkout, the chat and the review have one ring each', async ({

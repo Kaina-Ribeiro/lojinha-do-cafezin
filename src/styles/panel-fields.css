@@ -1,11 +1,11 @@
-/* What the panel types over: boxed fields (the name is one, in the item's quality colour), the number with a
-   dashed line under it, the stock's minus and plus, the on/off switch. For every form of the panel. */
+/* What the panel types over: boxed fields (the name is one, bigger), the number in a
+   box as wide as it, the stock's minus and plus, the on/off switch. For every form of the panel. */
 .pn-in {
   width: 100%;
-  min-height: 50px;
+  min-height: 48px;
   padding: 10px 16px;
-  border-radius: 14px;
-  border: 1px solid var(--pn-edge);
+  border-radius: 12px;
+  border: 1px solid var(--line-field);
   background: var(--surface-card);
   color: var(--ink);
   font: inherit;
@@ -44,7 +44,6 @@
 .pn-num:has([aria-invalid='true']),
 .pn-name[aria-invalid='true'] {
   border-color: var(--move-down);
-  border-bottom-style: solid;
 }
 .pn-step:has([aria-invalid='true']) {
   box-shadow: 0 0 0 2px var(--move-down);
@@ -75,7 +74,7 @@ select.pn-in {
   appearance: none;
   padding-right: 40px;
   cursor: pointer;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%238c89b8' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6l6-6'/%3E%3C/svg%3E");
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23a08a74' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6l6-6'/%3E%3C/svg%3E");
   background-repeat: no-repeat;
   background-position: right 14px center;
 }
@@ -110,20 +109,25 @@ legend.l {
   gap: 20px;
   align-items: start;
 }
-/* what can be typed over is type, with a dashed line under it */
+/* a number, in a box as wide as it */
 .pn-num {
   display: inline-flex;
-  align-items: baseline;
-  gap: 5px;
+  align-items: center;
+  gap: 6px;
   width: fit-content;
-  cursor: text;
+  min-height: 48px;
+  padding: 0 14px;
+  border: 1px solid var(--line-field);
+  border-radius: 12px;
+  background: var(--surface-card);
   color: var(--ink);
-  border-bottom: 1.5px dashed var(--pn-edge);
+  cursor: text;
   transition: var(--hover-paint);
 }
 .pn-num > span {
   font-size: 15px;
-  font-weight: 700;
+  font-weight: 600;
+  color: var(--ink-3);
 }
 .pn-num input {
   width: auto;
@@ -135,66 +139,44 @@ legend.l {
   background: none;
   color: inherit;
   font: inherit;
-  font-size: 30px;
-  font-weight: 800;
-  letter-spacing: -0.035em;
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
   outline: none;
-}
-.pn-num input[size='8'] {
-  font-size: 25px;
-}
-.pn-num input[size='9'] {
-  font-size: 22px;
 }
 @media (hover: hover) {
   .pn-num:hover {
-    border-color: currentColor;
+    border-color: var(--ink-2);
   }
 }
 .pn-num,
-.pn-name,
-.pn-val {
+.pn-name {
   --ring: var(--violet);
 }
-:is(.pn-num, .pn-val):has(input:focus-visible),
-.pn-name:focus,
-.pn-fill:has(:focus) {
+.pn-num:has(input:focus-visible),
+.pn-name:focus {
   border-color: transparent;
-  border-radius: 10px;
   outline: 2.5px solid var(--ring);
   outline-offset: 0;
   box-shadow: none;
 }
-/* the ring stays off the figures: the room inside is taken from outside, so nothing moves */
-:is(.pn-num, .pn-val):has(input:focus-visible) {
-  padding-inline: 7px;
-  margin-inline: -7px;
-}
-.pn-val .pn-num:has(input:focus-visible) {
-  padding-inline: 0;
-  margin-inline: 0;
-  outline: none;
-}
-.pn-name:focus {
-  border-radius: 14px;
-}
-:is(.pn-num, .pn-fill, .pn-step, .pn-bfind, .pn-attr) input:is(:focus, :focus-visible) {
+:is(.pn-num, .pn-step, .pn-bfind, .pn-attr) input:is(:focus, :focus-visible) {
   outline: none;
   box-shadow: none;
 }
 .pn-name {
   width: 100%;
-  min-height: 56px;
+  min-height: 48px;
   padding: 10px 16px;
-  border: 1px solid var(--pn-edge);
-  border-radius: 14px;
+  border: 1px solid var(--line-field);
+  border-radius: 12px;
   background: var(--surface-card);
-  color: var(--qd);
+  color: var(--ink);
   font: inherit;
-  font-size: 22px;
-  line-height: 1.5;
-  font-weight: 800;
-  letter-spacing: -0.02em;
+  font-size: 18px;
+  line-height: 1.45;
+  font-weight: 700;
+  letter-spacing: -0.01em;
   outline: none;
   display: block;
   resize: none;
@@ -235,11 +217,8 @@ legend.l {
   position: absolute;
   inset: 4px;
   border-radius: 999px;
-  background: var(--surface-card);
-  box-shadow: 0 1px 3px rgba(36, 22, 15, 0.22);
-}
-[data-theme='dark'] .pn-paper .pn-step button::before {
-  background: rgba(255, 255, 255, 0.12);
+  background: var(--pn-knob);
+  box-shadow: var(--pn-knob-shadow);
 }
 .pn-step button svg {
   position: relative;
@@ -296,7 +275,7 @@ legend.l {
   width: 48px;
   height: 28px;
   border-radius: 999px;
-  background: var(--pn-edge);
+  background: var(--line-field);
   transition: background-color 0.15s ease;
 }
 .pn-sw i::after {

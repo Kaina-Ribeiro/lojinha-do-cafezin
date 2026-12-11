@@ -22,7 +22,7 @@ function NumberInput({ value, onChange, ...input }: InputProps) {
   )
 }
 
-/** "R$ 18,00", with the dashed line of what can be typed over. */
+/** "R$ 18,00", in a box as wide as it. */
 export function MoneyField(input: InputProps) {
   return (
     <label className="pn-num">

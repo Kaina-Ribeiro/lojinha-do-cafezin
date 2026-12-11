@@ -38,13 +38,12 @@ describe('spanText', () => {
 })
 
 describe('stampOf', () => {
-  it('says until when to send, what is left and which part of the time it is', () => {
+  it('says until when to send and what is left', () => {
     expect(stampOf(paid, now)).toEqual({
       top: 'Enviar até',
       main: '14:28',
       prefix: 'faltam',
       rest: '18 min',
-      part: 0.6,
       tone: '',
     })
   })
@@ -55,7 +54,6 @@ describe('stampOf', () => {
       main: '13:58',
       prefix: 'atrasado',
       rest: '12 min',
-      part: 0,
       tone: 'is-late',
     })
   })
@@ -65,7 +63,6 @@ describe('stampOf', () => {
       top: 'Enviado às',
       main: '14:05',
       rest: 'hoje',
-      part: 1,
     })
     expect(stampOf({ ...shipped, shippedAt: '2026-12-02T17:05:00.000Z' }, now).rest).toBe('ontem')
     const delivered = { ...shipped, status: 'delivered' as const }

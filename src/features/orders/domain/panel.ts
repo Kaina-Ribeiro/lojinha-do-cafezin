@@ -84,23 +84,21 @@ function leftText(order: { sendBy: string; late: boolean }, now: string) {
     : { prefix: 'faltam', rest: spanText(Math.ceil(left)) }
 }
 
-/** The postmark of a letter: three lines, and how much of the circle is drawn strong (0 to 1). */
+/** The postmark of a letter: three lines. */
 export type Stamp = {
   top: string
   main: string
   /** The word before `rest` that a small stamp leaves out ("faltam"); "atrasado" always stays. */
   prefix: string
   rest: string
-  part: number
   tone: '' | 'is-late' | 'is-back'
 }
 
 /** The stamp of an order that was paid. */
 export function stampOf(order: Times, now: string): Stamp {
   const { status, paidAt, shippedAt, sendBy, late } = order
-  const whole = { prefix: '', part: 1 }
   const at = (top: string, time: string | null, rest: string, tone: Stamp['tone'] = ''): Stamp => ({
-    ...whole,
+    prefix: '',
     top,
     main: time ? timeText(time) : '',
     rest,
@@ -108,17 +106,15 @@ export function stampOf(order: Times, now: string): Stamp {
   })
   const day = (time: string | null) => (time ? dayText(time, now).toLowerCase() : '')
   if (status === 'cancelled') {
-    return { ...whole, top: 'Pedido', main: 'cancelado', rest: '', tone: 'is-back' }
+    return { prefix: '', top: 'Pedido', main: 'cancelado', rest: '', tone: 'is-back' }
   }
   if (status === 'paid_out_of_stock') return at('Pago às', paidAt, 'sem estoque', 'is-back')
   if (status !== 'paid') return at('Enviado às', shippedAt, day(shippedAt))
   if (!sendBy || !paidAt) return at('Pago às', paidAt, day(paidAt))
-  const part = minutesBetween(now, sendBy) / minutesBetween(paidAt, sendBy)
   return {
     top: 'Enviar até',
     main: timeText(sendBy),
     ...leftText({ sendBy, late }, now),
-    part: Math.min(1, Math.max(0, part)),
     tone: late ? 'is-late' : '',
   }
 }
