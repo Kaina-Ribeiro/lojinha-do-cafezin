@@ -317,9 +317,10 @@
 .vr .vr-tile {
   container-type: inline-size;
 }
-@container (max-width: 224px) {
+@container (max-width: 248px) {
   /* with 12 px inside each badge the two no longer fit side by side: the tag goes down to the tile's corner, as on the
-     phone. The widest pair, "Excelente" and "Por unidade", takes 223 px of the tile; at 212 the tag lost "unidade". */
+     phone. The widest pair, "Excelente" and "Por unidade", takes 223 px of the tile on Windows and 238 on Linux, which
+     draws each letter on whole pixels (the CI, 11/12/2026: they met at 820 px); 10 more for the phones not measured. */
   .vr .vr-badges {
     inset: 6px;
     flex-direction: column;
@@ -463,6 +464,14 @@
   .vr .of-side {
     align-items: flex-start;
     gap: 3px;
+  }
+}
+/* A 320 px phone leaves the card 117 px for the delivery: "Correio do jogo" at 12 px came 5 px from the card's edge
+   on Linux, which draws each letter on whole pixels (the CI, 11/12/2026). One size smaller keeps 8 px or more. */
+@container (max-width: 124px) {
+  .vr .of-del {
+    gap: 4px;
+    font-size: 11px;
   }
 }
 .vgrid .vr {

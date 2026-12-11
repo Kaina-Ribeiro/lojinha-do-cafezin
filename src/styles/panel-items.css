@@ -1514,6 +1514,19 @@ input:placeholder-shown + .pn-bx {
   .pn-piece .in {
     border-radius: 11px;
   }
+  /* the photo beside "Escolher a foto": at 88 px the button reached the box's edge on Windows and went 8 px past it
+     on Linux, whose letters are wider (the CI, 11/12/2026) */
+  .pn-photo {
+    gap: 12px;
+  }
+  .pn-thumb {
+    width: 64px;
+    height: 64px;
+    border-radius: 16px;
+  }
+  .pn-thumb .in {
+    border-radius: 13px;
+  }
   .pn-cell-slot,
   .pn-well {
     width: 78px;

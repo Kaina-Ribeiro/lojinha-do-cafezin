@@ -96,7 +96,8 @@ Rules for AI coding sessions in this repository. Details: [README.md](README.md)
   Every `:hover` goes inside `@media (hover: hover)` (`src/styles/hover.test.ts`): a touch would leave it lit.
   Nothing endless or that scrolls may draw the screen again (`src/styles/light-scroll.test.ts`; ARCHITECTURE, "Light pages").
   One focus ring per control, in its own shape; a new field goes into `e2e/focus.spec.ts`. The widths between phone
-  and desktop (cut header, text out of a card) are measured by `e2e/widths.spec.ts`.
+  and desktop (cut header, text out of a card) are measured by `e2e/widths.spec.ts`. The CI draws text on Linux, up
+  to 13% wider than on Windows: what fits on Windows with less room fails there (ARCHITECTURE, "Tests").
 - itodev (Cubeship, `docs/ITODEV.md`): `lojinha-do-cafezin/itodev/web`. Re-seed = redeploy: with
   `SEED_ON_BOOT=1` the server writes the demo seed on every start (refused in production), so
   stock and settings changed there go back to the seed's. Every PR merged into `release/*` makes an rc

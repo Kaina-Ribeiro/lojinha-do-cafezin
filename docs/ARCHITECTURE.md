@@ -809,6 +809,13 @@ Two worktrees can run `pnpm test` at the same time on the same containers: the n
 database and bucket ends with `checkoutId` (`src/test/database.ts`), made from the folder of the
 checkout. `pnpm e2e` cannot: its database (`lojinha_e2e`) and its ports (3100 and 3101) are fixed.
 
+**Text is wider in the CI.** The e2e runs on Linux, whose Chromium draws each letter on whole pixels: small text
+comes out 8–13% wider than on Windows (12 px, weight 800: "Excelente Por unidade Correio do jogo" is 224 px on
+Windows and 253 on Linux). A badge, card or button that fits on Windows with less room than that fails
+`e2e/widths.spec.ts` there (11/12/2026: the badges at 820 px, the delivery line and the photo button at 320 px).
+Before pushing a change that is tight, measure it in Linux: the image `mcr.microsoft.com/playwright` (already on the
+owner's PC) runs the spec against a local production build through `host.docker.internal`.
+
 Tests empty tables with `emptyTables()` (`src/test/empty-tables.ts`, behind `resetCatalog()` and `resetAuth()`),
 never with `TRUNCATE`: it makes a new file per table and index each time, and the next `DROP DATABASE` on the
 server then waits over a minute for the disk. After it rows may come in any order, so a test that compares
