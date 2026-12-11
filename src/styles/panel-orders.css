@@ -765,6 +765,14 @@
   .pn-letter .pn-btn2 {
     white-space: normal;
   }
+  /* two lines on purpose: what the button does, and where, smaller */
+  .pn-cta-where {
+    display: block;
+    font-size: 13px;
+    line-height: 1.2;
+    font-weight: 600;
+    opacity: 0.82;
+  }
   .pn-next {
     padding: 12px 14px;
     gap: 12px;

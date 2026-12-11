@@ -348,7 +348,7 @@
 }
 .it-qrow {
   display: flex;
-  align-items: flex-end;
+  align-items: stretch; /* labels on one line at the top, values on one line at the bottom */
   justify-content: space-between;
   flex-wrap: wrap; /* a price of six digits */
   gap: 12px 16px;
@@ -360,6 +360,7 @@
 .it-tcol {
   display: flex;
   flex-direction: column;
+  justify-content: space-between;
   gap: 8px;
 }
 .it-tcol {
@@ -809,8 +810,12 @@
     margin-top: 56px;
     padding: 56px 0 48px;
   }
+  /* Fixed, not sticky: it keeps no room at the end of the page (no empty band over the footer), and it
+     slides out when the footer comes (BuyBarFrame). */
   .it-bar {
-    position: sticky;
+    position: fixed;
+    left: 0;
+    right: 0;
     bottom: 0;
     z-index: 40;
     display: flex;
@@ -821,9 +826,34 @@
     background: var(--surface-card);
     border-top: 1px solid var(--line);
     box-shadow: 0 -10px 30px rgba(28, 26, 72, 0.1);
+    transition: transform 200ms cubic-bezier(0.23, 1, 0.32, 1);
+  }
+  .it-bar.is-away {
+    transform: translateY(110%);
+  }
+  /* Light theme: the night of the header, apart from the white buy box over it. */
+  html:not([data-theme='dark']) .it-bar {
+    background: var(--sky-1);
+    border-top-color: var(--night-line);
+    box-shadow: 0 -12px 28px rgba(16, 14, 48, 0.28);
+    color: var(--night-text);
+  }
+  html:not([data-theme='dark']) .it-bar .it-bt > span:first-child:not(.kt-beco) {
+    color: var(--night-text-2);
+  }
+  /* The kit's "Economiza": the green made for the night (the day's green is too dark on it). */
+  html:not([data-theme='dark']) .it-bar .it-bt > .kt-beco {
+    color: var(--save);
+  }
+  html:not([data-theme='dark']) .it-bar :is(.pr, .pr .cur, .pr .ct, .it-bmsg) {
+    color: var(--night-text);
   }
   [data-theme='dark'] .it-bar {
     box-shadow: 0 -10px 30px rgba(0, 0, 0, 0.45);
+  }
+  /* The total is in the bar: the buy box keeps only the quantity, where it is chosen. */
+  .it-buy .it-tcol {
+    display: none;
   }
   /* What gets the focus stops above the bar, never under it. */
   html:has(.it-bar) {
@@ -1100,6 +1130,7 @@
 }
 .it-tcol .pr {
   font-size: 30px;
+  margin-bottom: 8px; /* the total in the middle of the quantity buttons' height */
 }
 .it-bar .pr {
   font-size: 24px;

@@ -313,6 +313,7 @@ html:has(.pn-dlg[open]) {
 .pn-btn2.is-bad {
   color: var(--move-down);
   border-color: currentColor;
+  background: color-mix(in srgb, var(--move-down) 6%, var(--surface-card));
 }
 @media (hover: hover) {
   .pn-btn2.is-bad:hover {

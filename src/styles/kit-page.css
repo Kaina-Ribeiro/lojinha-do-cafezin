@@ -64,7 +64,7 @@
 }
 .kt-prices {
   display: flex;
-  align-items: flex-end;
+  align-items: stretch; /* "Separado" and "No kit" on one line, the prices on one line under them */
   gap: 22px;
   flex-wrap: wrap;
 }
@@ -72,6 +72,7 @@
 .kt-now {
   display: flex;
   flex-direction: column;
+  justify-content: space-between;
   line-height: 1.15;
 }
 .kt-was > span,

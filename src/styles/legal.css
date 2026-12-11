@@ -49,6 +49,9 @@
     color: var(--ink);
   }
 }
+.lg-tab-short {
+  display: none;
+}
 .lg-tabs a[aria-current='page'] {
   background: var(--violet);
   color: var(--ink-inverse);
@@ -363,15 +366,18 @@ div.lg-sec > :first-child {
     box-sizing: border-box;
     border-radius: 16px;
   }
+  /* the short names, so the three stay on one line */
   .lg-tabs a {
     height: auto;
-    min-height: 48px;
-    padding: 6px 8px;
+    min-height: 44px;
+    padding: 0 12px;
     border-radius: 12px;
-    font-size: 14px;
-    line-height: 1.2;
-    white-space: normal;
-    text-align: center;
+  }
+  .lg-tab-long {
+    display: none;
+  }
+  .lg-tab-short {
+    display: inline;
   }
   .lg-note {
     margin-top: 16px;

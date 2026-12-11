@@ -79,7 +79,7 @@ export function BagCell({
             <span>{ends.start}</span>
             <span className="e">
               <i>{ends.gap}</i>
-              {ends.end}
+              <span className="e-end">{ends.end}</span>
             </span>
           </>
         ) : (

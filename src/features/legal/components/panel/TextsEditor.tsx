@@ -15,11 +15,9 @@ import { LegalText, Notice } from '../LegalText'
 /** What is on the site of one text; a version that is null was never published. */
 export type Published = { text: string; version: number | null; updatedAt: Date | null }
 
-const tabs: readonly [LegalPageName, string][] = [
-  ['terms', 'Termos'],
-  ['refund', 'Reembolso'],
-  ['privacy', 'Privacidade'],
-]
+const tabs = (['terms', 'refund', 'privacy'] as const).map(
+  (name): readonly [LegalPageName, string] => [name, legalPages[name].tab],
+)
 const tools: readonly [TextFormat, string][] = [
   ['title', 'Título'],
   ['bold', 'Negrito'],

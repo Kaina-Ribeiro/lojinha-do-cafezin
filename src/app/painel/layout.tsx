@@ -9,6 +9,7 @@ import { getPanelCounts } from '@/features/orders/server/panel'
 import { PanelBar, PanelHeader } from '@/features/shell/components/PanelHeader'
 import { sectionsOf } from '@/features/shell/domain/panel-sections'
 import { PhoneKeyboard } from '@/lib/ui/panel/PhoneKeyboard'
+import { ScrollDirection } from '@/lib/ui/panel/ScrollDirection'
 import { ToastProvider } from '@/lib/ui/panel/Toast'
 // The screens of the shop the panel also draws (the order's chat, the fields, the legal texts), then its own.
 import '@/styles/login.css'
@@ -47,6 +48,7 @@ export default async function PanelLayout({ children }: { children: ReactNode })
         <PanelBar {...menu} />
       </ToastProvider>
       <PhoneKeyboard />
+      <ScrollDirection />
     </div>
   )
 }
