@@ -71,8 +71,10 @@ for (const [path, grid] of [
                 badge.top < picture.bottom &&
                 picture.top < badge.bottom,
             )
+          // A tag keeps one line and ends in "…" when its words do not fit: none of the shop's may.
           const cut = [...card.querySelectorAll('.vr-tag')].some(
-            (badge) => badge.scrollHeight > badge.clientHeight,
+            (badge) =>
+              badge.scrollHeight > badge.clientHeight || badge.scrollWidth > badge.clientWidth,
           )
           return out || met || covered || cut ? [card.textContent.slice(0, 40)] : []
         }),

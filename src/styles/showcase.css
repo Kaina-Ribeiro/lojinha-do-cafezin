@@ -296,9 +296,13 @@
   transform: rotate(45deg);
   background: var(--qr);
 }
+/* One line: the longest pack ("×100 pedras de fortalecimento") does not fit a phone's tile where letters are drawn on
+   whole pixels (Linux), and a second line hidden by the height read as "×100 pedras de". The "…" says there is more. */
 .vr .vr-tag {
   min-width: 0;
   overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
   text-align: center;
   height: 24px;
   padding: 0 var(--pad-chip);

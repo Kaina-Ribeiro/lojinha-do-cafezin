@@ -595,12 +595,16 @@ test('the owner puts an item with a photo in the shop, hides it, and changes a k
   await page.getByLabel('Valor do atributo 1').fill('Arma')
   await expect(card).toContainText('Lança de Teste')
   await expect(card).toContainText('1.234')
-  // The longest pack still leaves the quality alone, at the top of the card.
+  // The longest pack still leaves the quality alone, at the top of the card: beside it in a wide tile, below it in
+  // a narrow one (the tag goes to the tile's corner), never over it.
   await page.getByLabel('Vendido por').fill('pacote com 100 pedras de fortalecimento')
   const [quality, pack] = await Promise.all(
     ['.vr-q', '.vr-tag'].map((badge) => card.locator(badge).boundingBox()),
   )
-  expect(quality!.x + quality!.width).toBeLessThan(pack!.x)
+  const beside = quality!.x + quality!.width <= pack!.x
+  const below = quality!.y + quality!.height <= pack!.y
+  expect(beside || below).toBe(true)
+  expect(quality!.y).toBeLessThanOrEqual(pack!.y)
   await page.getByLabel('Vendido por').fill('')
   await expect(page.locator('.co-err')).toHaveCount(0)
   await expectToFit(page)
