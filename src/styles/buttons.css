@@ -55,9 +55,11 @@
   height: 46px;
   padding: 0 18px 0 14px;
   border-radius: 999px;
-  background: var(--surface-card);
-  border: 1.5px solid var(--line-strong);
-  color: var(--ink);
+  /* a body of its own: never the fill of the card it sits on */
+  background: var(--violet-tint);
+  border: 1.5px solid color-mix(in srgb, var(--violet) 30%, transparent);
+  color: var(--violet-deep);
+  box-shadow: 0 1px 2px rgba(43, 36, 112, 0.1);
   font-weight: 700;
   text-decoration: none;
 }
@@ -111,8 +113,8 @@
 }
 @media (hover: hover) {
   .btn-line:hover {
-    border-color: var(--line-hover);
-    background: var(--surface-button-hover);
+    border-color: var(--violet);
+    background: color-mix(in srgb, var(--violet) 14%, var(--surface-card));
   }
 }
 .btn-cta:active {

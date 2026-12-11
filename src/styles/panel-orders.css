@@ -102,9 +102,12 @@
   min-height: 44px;
   padding: 0 16px 0 12px;
   border-radius: 999px;
-  border: 1.5px solid var(--parch-ink-2);
-  background: rgba(255, 255, 255, 0.45);
+  border: 1.5px solid var(--parch-edge);
+  background: color-mix(in srgb, #ffffff 60%, var(--parch-1));
   color: var(--parch-ink);
+  box-shadow:
+    inset 0 1px 0 #ffffff,
+    0 2px 0 rgba(107, 72, 41, 0.2);
   font: inherit;
   font-size: 15px;
   font-weight: 800;
@@ -112,7 +115,7 @@
 }
 @media (hover: hover) {
   .pn-copy:hover {
-    background: rgba(255, 255, 255, 0.85);
+    background: #ffffff;
   }
 }
 .pn-what {
@@ -232,13 +235,21 @@
 .pn-foot .pn-acts {
   align-items: center;
 }
+/* on the parchment: lighter than the paper, with the paper's own edge */
 .pn-letter .pn-btn2 {
   color: var(--parch-ink);
-  border-color: var(--parch-ink-2);
+  border-color: var(--parch-edge);
+  background: color-mix(in srgb, #ffffff 60%, var(--parch-1));
+  box-shadow:
+    inset 0 1px 0 #ffffff,
+    0 2px 0 rgba(107, 72, 41, 0.2);
+}
+.pn-letter .pn-btn2.is-bad {
+  color: var(--move-down);
 }
 @media (hover: hover) {
   .pn-letter .pn-btn2:hover {
-    background: rgba(255, 255, 255, 0.5);
+    background: #ffffff;
   }
 }
 /* orange on parchment is 1.9:1, so here the button also has an edge */
@@ -762,6 +773,14 @@
   }
   .pn-letter .pn-btn2 {
     white-space: normal;
+  }
+  /* two lines on purpose: what the button does, and where, smaller */
+  .pn-cta-where {
+    display: block;
+    font-size: 13px;
+    line-height: 1.2;
+    font-weight: 600;
+    opacity: 0.82;
   }
   .pn-next {
     padding: 12px 14px;

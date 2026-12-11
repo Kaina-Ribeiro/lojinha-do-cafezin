@@ -166,7 +166,9 @@ function Send({ order, now, alone, onSending, onSent }: SendProps) {
           </Link>
         )}
         <button type="button" className="btn btn-cta" ref={button} onClick={() => setAsking(true)}>
-          Marcar como enviado no correio do jogo
+          <span>
+            Marcar como enviado <span className="pn-cta-where">no correio do jogo</span>
+          </span>
         </button>
       </div>
     </>

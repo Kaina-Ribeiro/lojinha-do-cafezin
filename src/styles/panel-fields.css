@@ -1,5 +1,5 @@
-/* What the panel types over: boxed fields, the number and the name with a dashed line under them, the stock's
-   minus and plus, the on/off switch. For every form of the panel. */
+/* What the panel types over: boxed fields (the name is one, in the item's quality colour), the number with a
+   dashed line under it, the stock's minus and plus, the on/off switch. For every form of the panel. */
 .pn-in {
   width: 100%;
   min-height: 50px;
@@ -178,9 +178,7 @@ legend.l {
   outline: none;
 }
 .pn-name:focus {
-  width: calc(100% + 16px);
-  padding-inline: 8px;
-  margin-inline: -8px;
+  border-radius: 14px;
 }
 :is(.pn-num, .pn-fill, .pn-step, .pn-bfind, .pn-attr) input:is(:focus, :focus-visible) {
   outline: none;
@@ -188,18 +186,17 @@ legend.l {
 }
 .pn-name {
   width: 100%;
-  min-height: 50px;
-  padding: 4px 0 8px;
-  border: 0;
-  border-bottom: 1.5px dashed var(--pn-edge);
-  border-radius: 0;
-  background: none;
+  min-height: 56px;
+  padding: 10px 16px;
+  border: 1px solid var(--pn-edge);
+  border-radius: 14px;
+  background: var(--surface-card);
   color: var(--qd);
   font: inherit;
-  font-size: 30px;
-  line-height: 1.25;
+  font-size: 22px;
+  line-height: 1.5;
   font-weight: 800;
-  letter-spacing: -0.03em;
+  letter-spacing: -0.02em;
   outline: none;
   display: block;
   resize: none;
@@ -208,7 +205,7 @@ legend.l {
 }
 @media (hover: hover) {
   .pn-name:hover {
-    border-color: currentColor;
+    border-color: var(--ink-2);
   }
 }
 /* stock: minus, number, plus */

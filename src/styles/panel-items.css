@@ -296,21 +296,33 @@ input:placeholder-shown + .pn-bx {
 .pn-cell-n {
   display: -webkit-box;
   -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
+  -webkit-line-clamp: 3;
   overflow: hidden;
-  max-width: min(134px, 100%);
-  height: 2.6em;
+  max-width: 100%;
+  min-height: 2.6em;
   margin-top: 3px;
   font-size: 14px;
   line-height: 1.3;
   font-weight: 500;
   color: #ecd2ab;
   overflow-wrap: break-word;
-  text-wrap: pretty;
+  text-wrap: balance;
+}
+/* three squares in a row: the longest names need a fourth line */
+@media (max-width: 699px) {
+  .pn-cell-n {
+    -webkit-line-clamp: 4;
+    font-size: 13px;
+    letter-spacing: -0.015em;
+  }
 }
 .pn-cell-n i {
   font-style: normal;
   white-space: pre-wrap;
+}
+/* the end of a name ("nível 3", "3 estrelas") goes to the next line whole */
+.pn-cell-n .e-end {
+  display: inline-block;
 }
 .pn-cell-n.is-cut {
   display: block;
@@ -806,6 +818,8 @@ input:placeholder-shown + .pn-bx {
   margin-top: 8px;
 }
 .pn-q {
+  /* a disc with the check cut out of it, so it takes the colour of the theme */
+  --pn-check-disc: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath fill-rule='evenodd' d='M10 0a10 10 0 1 0 0 20 10 10 0 0 0 0-20zM4.6 10.5l1.5-1.6 2.5 2.5 5.1-5.6 1.6 1.5-6.6 7.3z'/%3E%3C/svg%3E");
   position: relative;
   display: flex;
   align-items: center;
@@ -834,11 +848,26 @@ input:placeholder-shown + .pn-bx {
     color: var(--qd);
   }
 }
+/* the chosen one: a strong edge and a check. The quality's own colour made "Comum" (grey) look switched off */
 .pn-q:has(:checked) {
-  color: color-mix(in srgb, var(--qd) 84%, var(--ink));
-  border-color: var(--qd);
-  background: color-mix(in srgb, var(--qd) 9%, transparent);
-  box-shadow: inset 0 0 0 1px var(--qd);
+  padding-right: 24px;
+  color: var(--ink);
+  border-color: var(--ink);
+  background: var(--surface-card);
+  box-shadow: inset 0 0 0 1px var(--ink);
+}
+.pn-q:has(:checked)::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  right: 12px;
+  width: 20px;
+  height: 20px;
+  transform: translateY(-50%);
+  background: var(--ink);
+  -webkit-mask: var(--pn-check-disc) center / contain no-repeat;
+  mask: var(--pn-check-disc) center / contain no-repeat;
+  pointer-events: none;
 }
 .pn-q:has(:focus-visible) {
   outline: 3px solid var(--focus);
@@ -1398,7 +1427,7 @@ input:placeholder-shown + .pn-bx {
     padding: 22px 0 24px;
   }
   .pn-name {
-    font-size: 25px;
+    font-size: 20px;
   }
   .pn-qs {
     grid-template-columns: repeat(2, minmax(0, 1fr));
