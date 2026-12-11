@@ -5,6 +5,7 @@
 import { request } from 'node:http'
 import { expect, test, type Browser, type Page } from '@playwright/test'
 import pg from 'pg'
+import { emptyTables } from './empty-tables'
 import sharp from 'sharp'
 import { reseed } from './seed-database'
 
@@ -32,7 +33,7 @@ const setHours = (opens: number, closes: number) =>
   db.query('UPDATE settings SET opens_at_hour = $1, closes_at_hour = $2', [opens, closes])
 
 test.beforeEach(async () => {
-  await db.query('TRUNCATE orders, rate_limits CASCADE')
+  await emptyTables(db, 'orders', 'rate_limits')
   await reseed()
   // The store is open at any time the tests run.
   await setHours(0, 24)

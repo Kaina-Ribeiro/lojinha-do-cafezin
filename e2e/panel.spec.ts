@@ -10,6 +10,7 @@ import {
   type Page,
 } from '@playwright/test'
 import pg from 'pg'
+import { emptyTables } from './empty-tables'
 import sharp from 'sharp'
 import { reseed } from './seed-database'
 
@@ -28,7 +29,7 @@ const people = {
 
 /** Back to the demo: one order to send (a stone, 10 units), one sent, two delivered and 355 reviewed ones. */
 async function reset() {
-  await db.query('TRUNCATE orders, last_nicks, rate_limits CASCADE')
+  await emptyTables(db, 'orders', 'last_nicks', 'rate_limits')
   const made = `(SELECT id FROM items WHERE slug LIKE 'lanca-de-teste%')`
   await db.query(`DELETE FROM kit_pieces WHERE piece_id IN ${made}`)
   await db.query(`DELETE FROM items WHERE id IN ${made}`)

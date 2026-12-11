@@ -5,6 +5,7 @@
 // has the demo login.
 import { expect, test, type Page } from '@playwright/test'
 import pg from 'pg'
+import { emptyTables } from './empty-tables'
 
 test.use({ baseURL: 'http://127.0.0.1:3101' })
 
@@ -20,7 +21,7 @@ const db = new pg.Pool({ connectionString: `${adminBase}/lojinha_e2e`, max: 1 })
 let seededStock: { id: number; stock: number }[]
 
 async function reset() {
-  await db.query('TRUNCATE orders, last_nicks, rate_limits CASCADE')
+  await emptyTables(db, 'orders', 'last_nicks', 'rate_limits')
   for (const { id, stock } of seededStock) {
     await db.query('UPDATE items SET stock = $2 WHERE id = $1', [id, stock])
   }
