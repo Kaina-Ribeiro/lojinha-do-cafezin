@@ -63,6 +63,19 @@ test('the searches and the sort box have one ring, on the box the visitor sees',
   await expectOneRing(page.getByLabel('Ordenar por'), 'ct-sel')
 })
 
+test('the rows of the theme menu have one ring each, inside the row', async ({ page }) => {
+  for (const path of ['/', '/itens']) {
+    await page.goto(path)
+    const button = page.getByRole('button', { name: 'Tema: Claro' })
+    expect(await rings(button), path).toHaveLength(1)
+    await button.press('Enter')
+    for (const name of ['Claro', 'Escuro', 'OLED']) {
+      await expectOneRing(page.getByRole('menuitemradio', { name }), 'tm-op')
+    }
+    await page.keyboard.press('Escape')
+  }
+})
+
 test('the button inside the pill has its own ring, and the pill has none', async ({ page }) => {
   test.skip((page.viewportSize()?.width ?? 0) < 1000, 'on a phone the button is under the pill')
   for (const path of ['/', '/itens']) {

@@ -114,13 +114,98 @@ main:focus-visible {
     border-color: rgba(255, 255, 255, 0.3);
   }
 }
-/* The theme button draws both icons; the theme on <html> shows one (no flash on load). */
-.it-thm .ic-sun,
-[data-theme='dark'] .it-thm .ic-moon {
+/* The theme button draws the three icons; the theme on <html> shows its own (no flash on load): sun, moon, filled moon. */
+.it-thm .ic-moon,
+.it-thm .ic-oled,
+[data-theme='dark'] .it-thm .ic-sun,
+[data-theme='dark'][data-tone='oled'] .it-thm .ic-moon {
   display: none;
 }
-[data-theme='dark'] .it-thm .ic-sun {
+[data-theme='dark'] .it-thm .ic-moon,
+[data-theme='dark'][data-tone='oled'] .it-thm .ic-oled {
   display: block;
+}
+.it-thm[aria-expanded='true'] {
+  background: rgba(255, 255, 255, 0.16);
+  border-color: rgba(255, 255, 255, 0.3);
+}
+/* The theme menu (approved 11/12/2026): the account menu's look, 196 px wide, rows of 48 px; the chosen row is lit and
+   carries an orange ✓. */
+.tm-box {
+  position: relative;
+  display: inline-flex;
+  flex: 0 0 auto;
+}
+.tm-drop {
+  position: absolute;
+  right: 0;
+  top: 54px;
+  width: 196px;
+  padding: 8px;
+  border-radius: 16px;
+  background: #24160f;
+  border: 1px solid rgba(255, 236, 214, 0.16);
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+  z-index: 30;
+  display: grid;
+  gap: 2px;
+}
+[data-tone='oled'] .tm-drop {
+  background: #1a110b;
+  border-color: rgba(255, 226, 196, 0.24);
+}
+.tm-drop[hidden] {
+  display: none;
+}
+.tm-op {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 48px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  color: #e9d9c6;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+.tm-op svg {
+  flex: none;
+}
+.tm-op[aria-checked='true'] {
+  background: rgba(255, 226, 196, 0.1);
+  color: #fff6ea;
+  font-weight: 700;
+}
+.tm-op:active {
+  background: rgba(255, 226, 196, 0.16);
+}
+.tm-ck {
+  display: none;
+  margin-left: auto;
+  color: var(--orange);
+}
+.tm-op[aria-checked='true'] .tm-ck {
+  display: block;
+}
+@media (hover: hover) {
+  .tm-op:hover {
+    background: rgba(255, 226, 196, 0.08);
+    color: #fff6ea;
+  }
+  .tm-op[aria-checked='true']:hover {
+    background: rgba(255, 226, 196, 0.14);
+  }
+}
+/* Inside the menu the ring sits inside the row, so it never covers the next one. */
+:is(.it-hd, .pn-hd) .tm-drop .tm-op:focus-visible {
+  outline: 2px solid #f0b765;
+  outline-offset: -2px;
 }
 @media (hover: hover) {
   .it-hd .btn-light:hover {

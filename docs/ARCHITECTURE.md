@@ -634,12 +634,15 @@ an order says which version was accepted, and the words of an older version are 
 - **Pictures** wait until they are near the screen (`Slot`); the one that opens a page is `first`.
 - **Font:** Plus Jakarta Sans through `next/font/google`, downloaded at build time and served from
   this site; `--font-sans` names its CSS variable first.
-- **Theme:** the site opens light (`data-theme="light"` on `<html>`). The sun/moon button
-  (`features/shell/components/ThemeButton.tsx`) switches the attribute and stores the choice in
-  `localStorage`; an inline script in `<head>` (`themeBootScript`) applies it before the first
-  paint, so there is no flash. Header and footer look the same in both themes. A page that throws
-  or calls `notFound()` arrives as an empty document that React draws in the browser, where that
-  script does not run: `ThemeButton` applies the saved theme there.
+- **Theme:** three themes, Claro, Escuro and OLED (`features/shell/domain/theme.ts`); the site opens light
+  (`data-theme="light"` on `<html>`). OLED is `data-theme="dark"` plus `data-tone="oled"`. The round button of the
+  header (`features/shell/components/ThemeMenu.tsx`, also in `PanelHeader`) shows the current theme's icon (sun, moon,
+  filled moon) and opens a menu (`role="menu"`, rows `menuitemradio`): Enter/Space/↓ open it on the chosen row, ↑ ↓
+  Home End move, Esc closes, the focus goes back to the button. The choice is stored in `localStorage` (`theme`:
+  `dark` or `oled`); an inline script in `<head>` (`themeBootScript`) applies it before the first paint, so there is
+  no flash. A page that throws or calls `notFound()` arrives as an empty document that React draws in the browser,
+  where that script does not run: `ThemeMenu` applies the saved theme there. `e2e/shell.spec.ts` drives the menu,
+  `e2e/focus.spec.ts` its rings and `e2e/widths.spec.ts` its box at every width.
 - **Header and footer:** in `SiteFrame` (`features/shell`), which the layout of `(site)` and the 404 page use. `data-page` on the page
   wrapper tells `shell.css` whether the home rules (`Main.dc.html`) or the inner rules (the other
   artboards) apply. Links to pages that do not exist yet are `<a>` without `href` (HTML's

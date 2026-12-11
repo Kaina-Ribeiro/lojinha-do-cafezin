@@ -83,37 +83,82 @@ test('a home section scrolls to it every time, even with its address already in 
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0)
 })
 
-test('the theme button switches with the keyboard and the choice survives a reload', async ({
+test('the theme menu works with the keyboard and the choice survives a reload', async ({
   page,
 }) => {
   await page.goto('/')
   const html = page.locator('html')
   await expect(html).toHaveAttribute('data-theme', 'light')
 
-  const toDark = page.getByRole('button', { name: 'Mudar para o modo escuro' })
-  await toDark.focus()
+  const button = page.getByRole('button', { name: 'Tema: Claro' })
+  await button.focus()
   await page.keyboard.press('Enter')
+  const menu = page.getByRole('menu', { name: 'Tema' })
+  await expect(menu).toBeVisible()
+  const row = (name: string) => menu.getByRole('menuitemradio', { name })
+  await expect(row('Claro')).toBeFocused()
+  await expect(row('Claro')).toHaveAttribute('aria-checked', 'true')
+
+  // Esc closes and gives the focus back to the button.
+  await page.keyboard.press('Escape')
+  await expect(menu).toBeHidden()
+  await expect(button).toBeFocused()
+
+  // The arrows move and wrap around; Enter chooses.
+  await page.keyboard.press('ArrowDown')
+  await expect(row('Claro')).toBeFocused()
+  await page.keyboard.press('ArrowUp')
+  await expect(row('OLED')).toBeFocused()
+  await page.keyboard.press('ArrowDown')
+  await expect(row('Claro')).toBeFocused()
+  await page.keyboard.press('ArrowDown')
+  await expect(row('Escuro')).toBeFocused()
+  await page.keyboard.press('ArrowDown')
+  await expect(row('OLED')).toBeFocused()
+  await page.keyboard.press('Enter')
+  await expect(menu).toBeHidden()
   await expect(html).toHaveAttribute('data-theme', 'dark')
-  const toLight = page.getByRole('button', { name: 'Mudar para o modo claro' })
-  await expect(toLight).toBeFocused()
+  await expect(html).toHaveAttribute('data-tone', 'oled')
+  const oled = page.getByRole('button', { name: 'Tema: OLED' })
+  await expect(oled).toBeFocused()
 
   await page.reload()
+  await expect(html).toHaveAttribute('data-tone', 'oled')
+  const black = await page.evaluate(() => getComputedStyle(document.body).backgroundColor)
+  expect(black).toBe('rgb(0, 0, 0)') // surface-page, OLED
+
+  await oled.press('Space')
+  await expect(row('OLED')).toBeFocused()
+  await page.keyboard.press('ArrowUp')
+  await expect(row('Escuro')).toBeFocused()
+  await page.keyboard.press('Space')
   await expect(html).toHaveAttribute('data-theme', 'dark')
-  await expect(page.getByRole('button', { name: 'Mudar para o modo claro' })).toBeVisible()
+  await expect(html).not.toHaveAttribute('data-tone', 'oled')
+  await page.reload()
+  await expect(page.getByRole('button', { name: 'Tema: Escuro' })).toBeVisible()
   const background = await page.evaluate(() => getComputedStyle(document.body).backgroundColor)
   expect(background).toBe('rgb(20, 14, 10)') // surface-page, dark café
 
-  await page.getByRole('button', { name: 'Mudar para o modo claro' }).press('Space')
+  // With the mouse: a click opens, a click on a row chooses, a click outside closes.
+  await page.getByRole('button', { name: 'Tema: Escuro' }).click()
+  await row('Claro').click()
   await expect(html).toHaveAttribute('data-theme', 'light')
+  await page.getByRole('button', { name: 'Tema: Claro' }).click()
+  await expect(menu).toBeVisible()
+  await page.mouse.click(5, 400)
+  await expect(menu).toBeHidden()
   await page.reload()
   await expect(html).toHaveAttribute('data-theme', 'light')
 })
 
-test('header and footer fit the screen in both themes', async ({ page }) => {
-  for (const theme of ['light', 'dark']) {
+test('header and footer fit the screen in the three themes', async ({ page }) => {
+  for (const theme of ['light', 'dark', 'oled']) {
     await page.addInitScript((value) => localStorage.setItem('theme', value), theme)
     await page.goto('/')
-    await expect(page.locator('html')).toHaveAttribute('data-theme', theme)
+    await expect(page.locator('html')).toHaveAttribute(
+      'data-theme',
+      theme === 'light' ? 'light' : 'dark',
+    )
     await expect(page.getByRole('contentinfo')).toContainText('Quer vender seus itens aqui?')
     const fits = await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)
     expect(fits).toBe(true)

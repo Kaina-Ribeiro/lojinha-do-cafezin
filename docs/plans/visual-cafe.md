@@ -26,8 +26,8 @@ store and in the panel, a third theme "OLED" (pure black), and a theme menu with
 
 | #   | Phase                                                                                                        | Status                |
 | --- | ------------------------------------------------------------------------------------------------------------ | --------------------- |
-| 1   | Tokens café + OLED (generator writes the OLED block), fixed colours outside the tokens                       | in progress (this PR) |
-| 2   | Theme menu with 3 options (domain, boot script, `ThemeMenu`, focus and width e2e)                            | pending               |
+| 1   | Tokens café + OLED (generator writes the OLED block), fixed colours outside the tokens                       | done: PR #81          |
+| 2   | Theme menu with 3 options (domain, boot script, `ThemeMenu`, focus and width e2e)                            | in progress (this PR) |
 | 3   | Site screens: compare the 6 store screens with the canvas in the 3 themes, fix the differences               | pending               |
 | 4   | Panel structure "dir3": side menu at ≥1024 px, Loja pages inside it, phone tabs, `--d-*` palette, panel OLED | pending               |
 | 5   | Panel screens: compare the 10 panel screens with the canvas in the 3 themes, fix the differences             | pending               |
@@ -43,3 +43,15 @@ Each phase is its own PR into `release/v0.1`. Done when: `pnpm check` and the e2
 - Every value comes from `final-loja.css` (site) of the proposal; the dir3 panel palette (`--d-*`) waits for phase 4.
 - Fixed colours found by scanning `src/styles/*.css` for blue-violet hex and rgba (home search and chat, focus rings on
   the night, the account dot, dropdowns, dialogs' backdrop, shadows tinted navy, the login card in dark).
+
+### Phase 2
+
+- `ThemeMenu` replaces `ThemeButton` in the site header and `PanelHeader`; the menu's look comes from `mock-tema.mjs`
+  of the proposal (196 px, rows of 48 px, `#24160f`, OLED `#1a110b`, orange ✓), 54 px under the top of the button.
+- Compared with the canvas page "Tema · menu com 3 opções" at 375 and 1440 in the 3 themes: the same, pixel for pixel
+  but the anti-aliasing of the icons.
+
+### Left for phase 3 (seen at 768 and 1024, not in the canvas)
+
+- Home at 768: "Mais buscados" wraps "Pets" and "Kit Bakufu" to a second row.
+- Home at 1024: the trust strip's last item ("Nunca pedimos senha") wraps to four lines.
