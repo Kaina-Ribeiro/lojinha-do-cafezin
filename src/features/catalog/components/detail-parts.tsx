@@ -15,6 +15,7 @@ import type { CatalogCard } from '../server/cards'
 import type { ItemPage } from '../server/item-page'
 import { CardGrid } from './CardGrid'
 import { ItemCard } from './ItemCard'
+import { BuyBarFrame } from './BuyBarFrame'
 import { BuyLink, QuantityButtons, TotalPrice } from './Quantity'
 
 const SOLD_OUT = 'Os vendedores repõem o estoque toda semana.'
@@ -147,13 +148,14 @@ export function BuyActions({ item, action }: { item: Buyable; action: string }) 
   )
 }
 
-/** The bar fixed at the bottom of phones and tablets; `note` is the line over the total. */
+/** The bar fixed at the bottom of phones and tablets, the only total there; `note` is the line over it. */
 export function BuyBar({ item, action, note }: { item: Buyable; action: string; note: ReactNode }) {
   return (
-    <div className="it-bar" role="region" aria-label="Comprar">
+    <BuyBarFrame>
       {item.availableStock > 0 ? (
         <>
-          <div className="it-bt">
+          {/* On phones the buy box shows no total: this one is read out when the quantity changes. */}
+          <div className="it-bt" aria-live="polite">
             {note}
             <TotalPrice />
           </div>
@@ -169,7 +171,7 @@ export function BuyBar({ item, action, note }: { item: Buyable; action: string; 
           </button>
         </>
       )}
-    </div>
+    </BuyBarFrame>
   )
 }
 

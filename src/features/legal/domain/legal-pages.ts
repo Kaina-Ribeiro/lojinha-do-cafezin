@@ -1,21 +1,24 @@
 // The three legal pages, with the words of Termos, Reembolso and Privacidade.dc.html, in the order of
 // their tabs and of the footer.
 
-/** One legal page: where it is and what its top says. */
+/** One legal page: where it is, what its top says, and its tab's short name (phones and the panel). */
 export const legalPages = {
   terms: {
     path: '/termos',
     title: 'Termos de compra',
+    tab: 'Termos',
     lead: 'As regras para comprar na Lojinha do Cafezin.',
   },
   refund: {
     path: '/reembolso',
     title: 'Política de reembolso',
+    tab: 'Reembolso',
     lead: 'Quando o valor volta e como pedir.',
   },
   privacy: {
     path: '/privacidade',
     title: 'Privacidade',
+    tab: 'Privacidade',
     lead: 'Quais dados a loja guarda e para quê.',
   },
 } as const
