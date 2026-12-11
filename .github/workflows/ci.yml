@@ -9,6 +9,9 @@
 # Not a required check yet: making it required changes a ruleset (owner's decision).
 # Machine: vars.RUNS_ON, a runner label: release-kit for the runner on the owner's PC
 # (release-kit, runner/); unset = ubuntu-latest. The kit's workflows read the same variable.
+# `test`, `e2e` and `docker` are heavy: before their first step they wait for their turn with the other repositories'
+# jobs on that PC (release-kit, runner/limits.conf). The wait counts in the job's timeout, so the job gets an
+# hour and its long steps get the real limit.
 name: CI
 
 on:
@@ -47,7 +50,7 @@ jobs:
     needs: scope
     if: fromJSON(needs.scope.outputs.jobs).test
     runs-on: ${{ vars.RUNS_ON || 'ubuntu-latest' }}
-    timeout-minutes: 10
+    timeout-minutes: 60
     services:
       postgres:
         image: postgres:17-alpine
@@ -88,6 +91,7 @@ jobs:
           cache: ${{ !vars.RUNS_ON && 'pnpm' || '' }}
       - run: pnpm install --frozen-lockfile
       - name: Unit and integration tests
+        timeout-minutes: 8
         run: pnpm test
 
   # Every e2e project in one job (playwright.config.ts): the public pages in parallel, then the orders, the
@@ -96,7 +100,7 @@ jobs:
     needs: scope
     if: fromJSON(needs.scope.outputs.jobs).e2e
     runs-on: ${{ vars.RUNS_ON || 'ubuntu-latest' }}
-    timeout-minutes: 30
+    timeout-minutes: 60
     services:
       postgres:
         image: postgres:17-alpine
@@ -136,15 +140,18 @@ jobs:
           # `a && '' || b` is always b: an empty text is false in these expressions, so the test comes first.
           cache: ${{ !vars.RUNS_ON && 'pnpm' || '' }}
       - run: pnpm install --frozen-lockfile
-      - run: pnpm exec playwright install --with-deps chromium
+      - name: Install Chromium
+        timeout-minutes: 8
+        run: pnpm exec playwright install --with-deps chromium
       - name: End-to-end (build, boot on an empty database, 375 and 1440 px, Android)
+        timeout-minutes: 15
         run: pnpm e2e
 
   docker:
     needs: scope
     if: fromJSON(needs.scope.outputs.jobs).docker
     runs-on: ${{ vars.RUNS_ON || 'ubuntu-latest' }}
-    timeout-minutes: 15
+    timeout-minutes: 60
     services:
       postgres:
         image: postgres:17-alpine
@@ -165,6 +172,7 @@ jobs:
       # The layers are kept in the Actions cache (audit 2026-12-09, O09): a PR that does not touch the lockfile
       # skips the install inside Docker. `load` leaves the image in the local Docker for the smoke test.
       - name: Build the production image
+        timeout-minutes: 12
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: .
@@ -174,4 +182,5 @@ jobs:
           cache-from: type=gha
           cache-to: type=gha,mode=max
       - name: Smoke test (non-root, healthy within 60 s, refuses DEMO_MODE=1 in production)
+        timeout-minutes: 5
         run: bash scripts/docker-smoke.sh
