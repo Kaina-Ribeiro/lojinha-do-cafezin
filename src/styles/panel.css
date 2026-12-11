@@ -275,7 +275,8 @@ html:has(.pn-dlg[open]) {
   color: var(--move-down);
   font-weight: 700;
 }
-/* the two supporting buttons: an outline, and the leather tag that carries the item's quantity in the game */
+/* the two supporting buttons: a tinted pill, never the fill of the surface under it, and the leather tag that
+   carries the item's quantity in the game */
 .pn-btn2 {
   flex: none;
   display: inline-flex;
@@ -285,8 +286,8 @@ html:has(.pn-dlg[open]) {
   min-height: 48px;
   padding: 0 20px;
   border-radius: 999px;
-  border: 1.5px solid var(--pn-edge);
-  background: transparent;
+  border: 1.5px solid var(--line-strong);
+  background: color-mix(in srgb, var(--violet) 8%, var(--surface-card));
   color: var(--ink);
   font: inherit;
   font-weight: 700;
@@ -296,13 +297,25 @@ html:has(.pn-dlg[open]) {
 }
 @media (hover: hover) {
   .pn-btn2:hover {
-    background: var(--surface-card);
+    background: color-mix(in srgb, var(--violet) 15%, var(--surface-card));
     border-color: var(--ink-2);
   }
+}
+.pn-btn2:active {
+  transform: translateY(1px);
+}
+/* next to the page's title it sits on the page itself: white, with an edge and a short shadow */
+.pn-top .pn-btn2 {
+  border-color: var(--line-field);
+  background: var(--surface-card);
+  box-shadow:
+    0 1px 0 rgba(28, 26, 72, 0.16),
+    0 2px 6px rgba(28, 26, 72, 0.08);
 }
 .pn-btn2.is-bad {
   color: var(--move-down);
   border-color: currentColor;
+  background: color-mix(in srgb, var(--move-down) 6%, var(--surface-card));
 }
 @media (hover: hover) {
   .pn-btn2.is-bad:hover {

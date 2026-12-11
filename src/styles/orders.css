@@ -204,12 +204,19 @@
   align-items: center;
   gap: 9px;
   margin: 20px 0 0;
-  padding: 10px 16px;
-  border-radius: 999px;
+  color: var(--move-up);
+  font-size: 17px;
+  font-weight: 800;
+}
+.pd-okd svg {
+  flex: none;
+  box-sizing: content-box;
+  width: 16px;
+  height: 16px;
+  padding: 4px;
+  border-radius: 50%;
   background: var(--delivered);
   color: #ffffff;
-  font-size: 15px;
-  font-weight: 800;
 }
 .pd-done-row {
   display: flex;
