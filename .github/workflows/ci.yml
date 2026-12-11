@@ -23,7 +23,7 @@ concurrency:
 
 jobs:
   scope:
-    uses: Kaina-Ribeiro/release-kit/.github/workflows/ci-scope.yml@feat/ci-scope-e-tempo
+    uses: Kaina-Ribeiro/release-kit/.github/workflows/ci-scope.yml@v1
 
   format:
     runs-on: ${{ vars.RUNS_ON || 'ubuntu-latest' }}
