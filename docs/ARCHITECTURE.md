@@ -826,7 +826,8 @@ Server actions and route handlers are public endpoints, whoever the page was mea
 | Image        | `scripts/docker-smoke.sh`    | the Docker image                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               | CI job `docker`  |
 
 **What the CI runs.** The CI (`.github/workflows/ci.yml`) runs on the owner's PC, so it runs only what a PR can
-affect. Its `scope` job reads the PR's files and `scripts/ci-scope.mjs` says which jobs follow: docs, the
+affect. Its `scope` job (the release-kit's `ci-scope.yml`) reads the PR's files, and the rules in
+`.github/ci-scope.json` say which jobs follow; each rule has an example there, checked on every run: docs, the
 prototype's boards and itodev's own checks need none; a `*.test.ts` or `src/test/` needs `test`; `e2e/` needs
 `e2e`; the app needs `test` and `e2e`; the image's files (Dockerfile, dependencies, `next.config.ts`, `env.ts`,
 the CI itself) need `docker` too. A file no rule knows gets `test` and `e2e`. Formatting and the audit (`format`)
