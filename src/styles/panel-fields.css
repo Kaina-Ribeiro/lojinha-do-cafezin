@@ -11,9 +11,7 @@
   font: inherit;
   font-size: 16px;
   font-weight: 600;
-  transition:
-    border-color 0.15s ease,
-    box-shadow 0.15s ease;
+  transition: var(--hover-paint);
 }
 @media (hover: hover) {
   .pn-in:hover {
@@ -121,7 +119,7 @@ legend.l {
   cursor: text;
   color: var(--ink);
   border-bottom: 1.5px dashed var(--pn-edge);
-  transition: border-color 0.15s ease;
+  transition: var(--hover-paint);
 }
 .pn-num > span {
   font-size: 15px;

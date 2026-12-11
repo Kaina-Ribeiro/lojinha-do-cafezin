@@ -107,9 +107,6 @@ main:focus-visible {
 }
 .it-thm {
   margin-right: -12px;
-  transition:
-    background-color 0.15s ease,
-    border-color 0.15s ease;
 }
 @media (hover: hover) {
   .it-thm:hover {
@@ -175,7 +172,8 @@ main:focus-visible {
   padding: 0;
   color: var(--night-text);
   font-weight: 700;
-  text-decoration: none;
+  /* clear until the hover gives it colour (buttons.css, .lnk) */
+  text-decoration: underline transparent;
   border-bottom: 1px solid rgba(255, 255, 255, 0.08);
 }
 @media (hover: hover) {
@@ -532,7 +530,7 @@ main:focus-visible {
     [data-page='home'] .it-mnav a:hover,
     [data-page='home'] .it-mnav a.btn-light:hover {
       background: rgba(255, 255, 255, 0.08);
-      text-decoration: underline;
+      text-decoration-color: currentColor;
     }
   }
   [data-page='home'] .it-mnav a svg {
@@ -618,7 +616,7 @@ main:focus-visible {
 @media (hover: hover) {
   .lnk:not([href]):hover,
   .it-mnav a:not([href]):hover {
-    text-decoration: none;
+    text-decoration-color: transparent;
   }
   .it-ft .lnk:not([href]):hover,
   .it-hd .lnk:not([href]):hover {

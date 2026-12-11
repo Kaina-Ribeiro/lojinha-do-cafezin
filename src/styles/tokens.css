@@ -238,6 +238,9 @@
   --slot-category: 84px;
   --slot-card: 100px;
   --tip-width: 232px;
+  --hover-time: 150ms;
+  --hover-ease: ease-out;
+  --hover: var(--hover-time) var(--hover-ease);
   --shadow-strip: 0 20px 50px rgba(28,26,72,0.12);
   --shadow-feature: 0 24px 60px rgba(28,26,72,0.14);
   --shadow-panel: 0 18px 50px rgba(28,26,72,0.08);

@@ -1,9 +1,8 @@
 /* Item slot (islot), medal, price (pr), stock (stk), movement (mv) and card hover (bundle.css). */
 .card {
   transition:
-    transform 0.25s ease,
-    box-shadow 0.25s ease,
-    border-color 0.25s ease;
+    var(--hover-paint),
+    transform var(--hover);
 }
 @media (hover: hover) {
   .card:hover {
@@ -49,7 +48,7 @@
   width: 100%;
   height: 100%;
   object-fit: cover;
-  transition: transform 0.35s ease;
+  transition: transform var(--hover);
 }
 .islot.mg {
   background: linear-gradient(160deg, var(--gold-1) 0%, var(--gold-2) 45%, var(--gold-4) 100%);
