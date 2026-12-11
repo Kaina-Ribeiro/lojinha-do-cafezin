@@ -115,6 +115,13 @@ test('a finger does not miss the small buttons', async ({ page }) => {
   expect(await missedByFinger(page, '.ct-chip, .ct-qb, .vchip')).toEqual([])
 })
 
+test('an order chosen in the list before the page answers is not lost', async ({ page }) => {
+  await slowDown(page)
+  await page.goto('/itens', { waitUntil: 'commit' })
+  await page.getByLabel('Ordenar por').selectOption({ index: 1 })
+  await expect(page).toHaveURL(/\/itens\?/)
+})
+
 test('what is filled in before the page answers is not lost', async ({ page }) => {
   await page.goto(`/entrar?voltar=/comprar/${PEARL}`)
   await page.getByLabel('E-mail').fill('comprador@lojinha.test')

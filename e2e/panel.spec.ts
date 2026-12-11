@@ -445,6 +445,22 @@ test('what the owner changes in "Loja" is what the site shows', async ({ page, b
     }
 })
 
+test('opening "Pessoas" from the menu sends no role and says nothing', async ({ page }) => {
+  await logIn(page, 'owner')
+  const sent: string[] = []
+  page.on('request', (request) => {
+    if (request.method() === 'POST') sent.push(request.url())
+  })
+  await menu(page).getByRole('link', { name: 'Loja', exact: true }).click()
+  const pages = page.getByRole('navigation', { name: 'Loja', exact: true })
+  await pages.getByRole('link', { name: 'Pessoas' }).click()
+  await expect(page.getByLabel(`Papel de ${people.seller.name}`)).toHaveValue('seller')
+  // Nothing happening is not an event to wait for: the roles used to be sent right after the page was drawn.
+  await page.waitForTimeout(1_000)
+  expect(sent).toEqual([])
+  await expect(toast(page)).toHaveCount(0)
+})
+
 test('the owner gives a role, takes it back and deactivates an account', async ({
   page,
   browser,

@@ -12,8 +12,11 @@ function setValue(field: HTMLInputElement | HTMLTextAreaElement, value: string) 
 /** What tells React about the field, or null when nobody touched it. */
 function early(field: Field): (() => void) | null {
   if (field instanceof HTMLSelectElement) {
-    if ([...field.options].every((option) => option.selected === option.defaultSelected))
-      return null
+    const options = [...field.options]
+    // The server's HTML marks the option that came chosen. A list without that mark was drawn here by React, on a
+    // page opened by a link: nobody could have touched it before.
+    if (!options.some((option) => option.defaultSelected)) return null
+    if (options.every((option) => option.selected === option.defaultSelected)) return null
     const chosen = field.selectedIndex
     return () => {
       field.selectedIndex = chosen
