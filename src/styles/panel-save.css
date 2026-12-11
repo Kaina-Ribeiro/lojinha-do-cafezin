@@ -61,7 +61,7 @@
   padding: 12px 12px 12px 24px;
   border: 1px solid var(--line);
   border-radius: 999px;
-  box-shadow: 0 14px 34px rgba(50, 24, 50, 0.16);
+  box-shadow: 0 14px 34px rgba(36, 22, 15, 0.16);
 }
 @media (max-width: 1099px) {
   .pn-paper {

@@ -99,7 +99,7 @@
   --shadow-search: 0 16px 36px rgba(84, 42, 70, 0.17);
 }
 [data-theme='dark'] .ct-main {
-  --shadow-search: 0 18px 40px rgba(5, 4, 20, 0.35);
+  --shadow-search: 0 18px 40px rgba(12, 7, 4, 0.35);
 }
 .ct-hot {
   grid-column: 2;
@@ -334,7 +334,7 @@
   box-shadow: 0 0 0 3px var(--violet-tint);
 }
 .ct-sel select option {
-  color: #17163a;
+  color: #2a1a10;
   background: #ffffff;
 }
 .ct-chev {

@@ -1227,7 +1227,7 @@ input:placeholder-shown + .pn-bx {
     width: 100%;
     padding: 0;
     border: 0;
-    background: rgba(10, 6, 22, 0.6);
+    background: rgba(20, 11, 6, 0.6);
   }
   .is-sheet .pn-dim {
     display: block;

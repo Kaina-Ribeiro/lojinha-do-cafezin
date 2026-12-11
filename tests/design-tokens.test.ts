@@ -5,6 +5,7 @@ import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import {
   FONT_VARIABLE,
+  OLED_SELECTOR,
   buildTokensCss,
   type DesignTokens,
   tokensJsonPath,
@@ -51,6 +52,24 @@ describe('design tokens', () => {
     ]
     expect(dark.size).toBe(expected.length)
     for (const [name, value] of expected) expect(dark.get(name), name).toBe(value)
+  })
+
+  it('overrides exactly the tokens that have an OLED value under the OLED tone', () => {
+    const oled = block(css, OLED_SELECTOR)
+    const expected = json.color.tokens.flatMap((t) =>
+      t.value.oled ? [[t.name, t.value.oled] as const] : [],
+    )
+    expect(oled.size).toBe(expected.length)
+    for (const [name, value] of expected) expect(oled.get(name), name).toBe(value)
+  })
+
+  it('keeps the OLED page, header sky and hill pure black, and only the sunset lit', () => {
+    const oled = block(css, OLED_SELECTOR)
+    for (const name of ['surface-page', 'sky-1', 'sky-2', 'sky-3', 'sky-4', 'sky-hill']) {
+      expect(oled.get(name), name).toBe('#000000')
+    }
+    for (const name of ['sky-5', 'sky-6', 'sky-7']) expect(oled.has(name), name).toBe(false)
+    expect(oled.get('surface-card')).toBe('#0e0a07')
   })
 
   it('points --font-sans at the self-hosted font first', () => {

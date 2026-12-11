@@ -80,7 +80,7 @@ select.pn-in {
   background-position: right 14px center;
 }
 [data-theme='dark'] select.pn-in option {
-  background: #1b1b4d;
+  background: #1f1610;
 }
 .pn-f {
   display: flex;
@@ -236,7 +236,7 @@ legend.l {
   inset: 4px;
   border-radius: 999px;
   background: var(--surface-card);
-  box-shadow: 0 1px 3px rgba(40, 20, 60, 0.22);
+  box-shadow: 0 1px 3px rgba(36, 22, 15, 0.22);
 }
 [data-theme='dark'] .pn-paper .pn-step button::before {
   background: rgba(255, 255, 255, 0.12);
