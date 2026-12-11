@@ -5,7 +5,7 @@
 import { expect, test, type Page } from '@playwright/test'
 import pg from 'pg'
 import { openPanel } from './open-panel'
-import { runOnE2eDatabase } from './seed-database'
+import { reseed } from './seed-database'
 
 test.use({ baseURL: 'http://127.0.0.1:3101' })
 
@@ -19,7 +19,7 @@ const PEARL = 'perola-de-dano-nivel-4'
 /** Back to the demo stock and orders, which the purchase tests of the other projects may have left changed. */
 async function reset() {
   await db.query('TRUNCATE orders, last_nicks, rate_limits CASCADE')
-  runOnE2eDatabase('pnpm seed')
+  await reseed()
 }
 test.beforeAll(reset)
 // The buyer may have only one order waiting for the Pix (dia 0, decision 65): the one of an earlier test, or

@@ -137,21 +137,90 @@ for (const path of [
       await expect(page).toHaveURL(/\/painel\/pedido\/\d+$/)
     }
     await atEachWidth(page, path === '/painel/pedido' ? page.url() : path, async (width) => {
-      const covered = await page.locator('main :is(a, button):visible').evaluateAll((controls) =>
-        controls
-          .filter((control) => {
-            // The buying bar of a phone is fixed over the page on purpose.
-            if (control.closest('.it-bar')) return false
-            control.scrollIntoView({ block: 'center', inline: 'center', behavior: 'instant' })
-            const box = control.getClientRects()[0]!
-            const at = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2)
-            return !control.contains(at)
-          })
-          .map((control) => control.textContent),
-      )
-      expect(covered, `${width} px`).toEqual([])
+      expect(await coveredControls(page), `${width} px`).toEqual([])
     })
   })
+
+/** The links and buttons of the page that something else lies over, by their words. */
+function coveredControls(page: Page) {
+  return page.locator('main :is(a, button):visible').evaluateAll((controls) =>
+    controls
+      .filter((control) => {
+        // The buying bar of a phone is fixed over the page on purpose.
+        if (control.closest('.it-bar')) return false
+        control.scrollIntoView({ block: 'center', inline: 'center', behavior: 'instant' })
+        const box = control.getClientRects()[0]!
+        const at = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2)
+        return !control.contains(at)
+      })
+      .map((control) => control.textContent),
+  )
+}
+
+/**
+ * The words of the page that go past the box they are drawn in: the nearest one with a fill, a border or a
+ * shadow, or the screen. A word cut by its box is past it too. Text that ends in "…" on purpose is left out.
+ */
+function wordsOutOfTheirBox(page: Page) {
+  return page.locator('main').evaluate((main) => {
+    const drawn = (element: Element) => {
+      const style = getComputedStyle(element)
+      return (
+        style.backgroundColor !== 'rgba(0, 0, 0, 0)' ||
+        style.backgroundImage !== 'none' ||
+        parseFloat(style.borderLeftWidth) > 0 ||
+        parseFloat(style.borderRightWidth) > 0 ||
+        style.boxShadow !== 'none'
+      )
+    }
+    const out: string[] = []
+    const walker = document.createTreeWalker(main, NodeFilter.SHOW_TEXT)
+    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+      const parent = node.parentElement!
+      const text = node.textContent!.trim()
+      if (
+        !text ||
+        parent.closest('.sr-only') ||
+        getComputedStyle(parent).textOverflow === 'ellipsis'
+      )
+        continue
+      const range = document.createRange()
+      range.selectNodeContents(node)
+      const words = [...range.getClientRects()].filter((word) => word.width > 1)
+      if (words.length === 0) continue
+      let box: Element = parent
+      while (box !== main && !drawn(box)) box = box.parentElement!
+      const side = box.getBoundingClientRect()
+      const left = Math.min(...words.map((word) => word.left))
+      const right = Math.max(...words.map((word) => word.right))
+      if (left < Math.max(side.left, 0) - 1 || right > Math.min(side.right, innerWidth) + 1)
+        out.push(`${box.className || box.tagName}: ${text.slice(0, 40)}`)
+    }
+    return out
+  })
+}
+
+// The buyer's pages change their layout on a desktop (the chat beside the summary, the checkout in two
+// columns); the flows themselves run at 375 px only (order.spec.ts, checkout.spec.ts).
+test("the buyer's pages keep their words in their boxes and nothing over a button, at every width", async ({
+  page,
+}) => {
+  await page.goto('/entrar')
+  await page.getByLabel('E-mail').fill('comprador@lojinha.test')
+  await page.getByLabel('Senha').fill('cafezin-e2e')
+  await page.getByRole('button', { name: 'Entrar com a conta de teste' }).click()
+  await expect(page).toHaveURL('/')
+  await page.goto('/minhas-compras')
+  const order = await page
+    .getByRole('link', { name: /Enviado no correio do jogo/ })
+    .getAttribute('href')
+  for (const path of ['/comprar/perola-de-dano-nivel-4', '/minhas-compras', order!])
+    await atEachWidth(page, path, async (width) => {
+      await page.evaluate(() => document.fonts.ready)
+      expect(await wordsOutOfTheirBox(page), `${path} at ${width} px`).toEqual([])
+      expect(await coveredControls(page), `${path} at ${width} px`).toEqual([])
+    })
+})
 
 // "As letras encostam nas bordas" (Gabriel, 10/12/2026). From 375 px on, words keep the minimums of
 // that day (tokens `pad-chip`, `pad-tile`, `pad-card`) from the edge one sees: the chosen tab's own pill,

@@ -11,7 +11,7 @@ import {
 } from '@playwright/test'
 import pg from 'pg'
 import sharp from 'sharp'
-import { runOnE2eDatabase } from './seed-database'
+import { reseed } from './seed-database'
 
 test.use({ baseURL: 'http://127.0.0.1:3101' })
 
@@ -32,7 +32,7 @@ async function reset() {
   const made = `(SELECT id FROM items WHERE slug LIKE 'lanca-de-teste%')`
   await db.query(`DELETE FROM kit_pieces WHERE piece_id IN ${made}`)
   await db.query(`DELETE FROM items WHERE id IN ${made}`)
-  runOnE2eDatabase('pnpm seed')
+  await reseed()
 }
 test.beforeEach(reset)
 // The browsers `openAs` opened: closed after each test. Left open, each kept its page polling the server until

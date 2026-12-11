@@ -3,7 +3,9 @@
 // checks it at a phone width (375 px) and a desktop width (1440 px). A second server of the same
 // build and database runs in demo mode, for the demo login (e2e/login.spec.ts). The order pages
 // (e2e/order.spec.ts) and the purchases (e2e/checkout.spec.ts) write orders and stock, so they run last,
-// one width after the other. `android` is a real phone (touch, size): it repeats only the focus rings
+// at 375 px: their rules are the server's, the same at every width. On a desktop only the order tests tagged
+// `@desktop` repeat (the chat beside the summary scrolls differently); the layout of the buyer's pages at every
+// width is measured by e2e/widths.spec.ts. `android` is a real phone (touch, size): it repeats only the focus rings
 // (e2e/focus.spec.ts), the way to the Pix (e2e/phone.spec.ts) and the panel (e2e/panel.spec.ts), which its
 // people use on the phone. No iPhone (WebKit) here: it tripled the panel's time and took gigabytes on the CI's
 // machine; Safari is checked on itodev (`pnpm e2e:itodev`, playwright.itodev.config.ts).
@@ -57,15 +59,15 @@ const allProjects: Project[] = [
     dependencies: ['mobile', 'desktop', 'android'],
     use: phone,
   },
-  { name: 'order-desktop', testMatch: orderPages, dependencies: ['order-mobile'], use: desktop },
-  { name: 'checkout-mobile', testMatch: purchases, dependencies: ['order-desktop'], use: phone },
   {
-    name: 'checkout-desktop',
-    testMatch: purchases,
-    dependencies: ['checkout-mobile'],
+    name: 'order-desktop',
+    testMatch: orderPages,
+    grep: /@desktop/,
+    dependencies: ['order-mobile'],
     use: desktop,
   },
-  { name: 'phone-android', testMatch: onPhones, dependencies: ['checkout-desktop'], use: android },
+  { name: 'checkout-mobile', testMatch: purchases, dependencies: ['order-desktop'], use: phone },
+  { name: 'phone-android', testMatch: onPhones, dependencies: ['checkout-mobile'], use: android },
   { name: 'panel-desktop', testMatch: panel, dependencies: ['phone-android'], use: desktop },
   { name: 'panel-android', testMatch: panel, dependencies: ['panel-desktop'], use: android },
 ]

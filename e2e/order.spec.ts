@@ -1,12 +1,12 @@
 // The order after the payment and "Minhas compras" (task 4.2): the buyer and the seller talk inside the
 // order, each logged in with the demo account. These tests change the demo orders, so they run in projects
-// of their own, one width after the other (playwright.config.ts), and each one starts with the orders as
-// the seed leaves them. They use the second server, which has the demo login.
+// of their own, at 375 px and, the three tagged `@desktop`, at 1440 px (playwright.config.ts), and each one
+// starts with the orders as the seed leaves them. They use the second server, which has the demo login.
 import { request } from 'node:http'
 import { expect, test, type Browser, type Page } from '@playwright/test'
 import pg from 'pg'
 import sharp from 'sharp'
-import { runOnE2eDatabase } from './seed-database'
+import { reseed } from './seed-database'
 
 const site = 'http://127.0.0.1:3101'
 test.use({ baseURL: site })
@@ -21,6 +21,8 @@ const SELLER = 'neru@lojinha.test'
 /** She also buys; the seller's menu has no purchases. */
 const OWNER = 'dona@lojinha.test'
 const PEARL = 'Pérola de Dano nível 4'
+/** The tests that also run on a desktop (playwright.config.ts, `order-desktop`). */
+const DESKTOP_TOO = { tag: '@desktop' }
 
 /** The number of the demo order in this state; the demo has one shipped and one paid. */
 const numberOf = async (status: 'shipped' | 'paid'): Promise<number> =>
@@ -31,7 +33,7 @@ const setHours = (opens: number, closes: number) =>
 
 test.beforeEach(async () => {
   await db.query('TRUNCATE orders, rate_limits CASCADE')
-  runOnE2eDatabase('pnpm seed')
+  await reseed()
   // The store is open at any time the tests run.
   await setHours(0, 24)
 })
@@ -91,47 +93,49 @@ async function expectToFit(page: Page) {
   expect(fits, page.url()).toBe(true)
 }
 
-test('the buyer writes, the seller answers, and the buyer confirms the delivery', async ({
-  page,
-  browser,
-}) => {
-  const path = `/pedido/${await numberOf('shipped')}`
-  await openPurchases(page, BUYER)
-  await expect(page.getByText('4 pedidos')).toBeAttached()
-  await expectToFit(page)
-  await page.getByRole('link', { name: PEARL }).click()
-  await expect(page).toHaveURL(path)
-  await expect(chip(page)).toHaveText('Enviado no correio do jogo')
-  await expectToFit(page)
+// `@desktop`: these three run at 1440 px too, where the chat sits beside the summary with another height.
+test(
+  'the buyer writes, the seller answers, and the buyer confirms the delivery',
+  DESKTOP_TOO,
+  async ({ page, browser }) => {
+    const path = `/pedido/${await numberOf('shipped')}`
+    await openPurchases(page, BUYER)
+    await expect(page.getByText('4 pedidos')).toBeAttached()
+    await expectToFit(page)
+    await page.getByRole('link', { name: PEARL }).click()
+    await expect(page).toHaveURL(path)
+    await expect(chip(page)).toHaveText('Enviado no correio do jogo')
+    await expectToFit(page)
 
-  // Text stays text: what looks like HTML is shown as typed.
-  await field(page).fill('Chegou <b>certinho</b>?')
-  await page.getByRole('button', { name: 'Enviar mensagem' }).click()
-  await expect(log(page)).toContainText('Chegou <b>certinho</b>?')
-  await expect(log(page)).toContainText(/Você · \d\d:\d\d/)
-  await expect(field(page)).toHaveValue('')
+    // Text stays text: what looks like HTML is shown as typed.
+    await field(page).fill('Chegou <b>certinho</b>?')
+    await page.getByRole('button', { name: 'Enviar mensagem' }).click()
+    await expect(log(page)).toContainText('Chegou <b>certinho</b>?')
+    await expect(log(page)).toContainText(/Você · \d\d:\d\d/)
+    await expect(field(page)).toHaveValue('')
 
-  const seller = await openAsSeller(browser, page, path)
-  await expect(log(seller)).toContainText('Chegou <b>certinho</b>?')
-  await expect(log(seller)).toContainText(/Rafa_DD · \d\d:\d\d/)
-  // The confirmation is the buyer's.
-  await expect(confirm(seller)).toHaveCount(0)
-  await field(seller).fill('Chegou sim, pode abrir o correio.')
-  await field(seller).press('Enter')
+    const seller = await openAsSeller(browser, page, path)
+    await expect(log(seller)).toContainText('Chegou <b>certinho</b>?')
+    await expect(log(seller)).toContainText(/Rafa_DD · \d\d:\d\d/)
+    // The confirmation is the buyer's.
+    await expect(confirm(seller)).toHaveCount(0)
+    await field(seller).fill('Chegou sim, pode abrir o correio.')
+    await field(seller).press('Enter')
 
-  // Nobody reloads: each page asks for what is new.
-  await expect(log(page)).toContainText('Chegou sim, pode abrir o correio.', { timeout: 10_000 })
-  await expect(log(page).getByText('Chegou <b>certinho</b>?')).toHaveCount(1)
+    // Nobody reloads: each page asks for what is new.
+    await expect(log(page)).toContainText('Chegou sim, pode abrir o correio.', { timeout: 10_000 })
+    await expect(log(page).getByText('Chegou <b>certinho</b>?')).toHaveCount(1)
 
-  await confirm(page).click()
-  await expect(chip(page)).toHaveText('Entregue')
-  await expect(confirm(page)).toHaveCount(0)
-  await expect(page.getByText('Item entregue no correio')).toBeVisible()
-  await expect(log(page).getByText('Entregue', { exact: true })).toHaveCount(1)
-  await expect(chip(seller)).toHaveText('Entregue', { timeout: 10_000 })
-  await expect(log(seller).getByText('Entregue', { exact: true })).toHaveCount(1)
-  await seller.context().close()
-})
+    await confirm(page).click()
+    await expect(chip(page)).toHaveText('Entregue')
+    await expect(confirm(page)).toHaveCount(0)
+    await expect(page.getByText('Item entregue no correio')).toBeVisible()
+    await expect(log(page).getByText('Entregue', { exact: true })).toHaveCount(1)
+    await expect(chip(seller)).toHaveText('Entregue', { timeout: 10_000 })
+    await expect(log(seller).getByText('Entregue', { exact: true })).toHaveCount(1)
+    await seller.context().close()
+  },
+)
 
 /** Opens the demo order that was shipped, as its buyer. */
 async function openOrder(page: Page): Promise<number> {
@@ -339,31 +343,35 @@ test('messages written one after the other arrive in that order, even on a slow 
   await expect.poll(() => storedTexts('seq %')).toEqual(['seq 1', 'seq 2', 'seq 3'])
 })
 
-test('a new message pulls down only who is at the end of the chat', async ({ page }) => {
-  const number = await numberOf('shipped')
-  for (let line = 1; line <= 20; line += 1) await writeAsSeller(number, `linha ${line}`)
-  await openOrder(page)
-  const distance = () =>
-    log(page).evaluate((box) => box.scrollHeight - box.scrollTop - box.clientHeight)
-  const top = () => log(page).evaluate((box) => box.scrollTop)
-  expect(await distance()).toBeLessThan(2)
+test(
+  'a new message pulls down only who is at the end of the chat',
+  DESKTOP_TOO,
+  async ({ page }) => {
+    const number = await numberOf('shipped')
+    for (let line = 1; line <= 20; line += 1) await writeAsSeller(number, `linha ${line}`)
+    await openOrder(page)
+    const distance = () =>
+      log(page).evaluate((box) => box.scrollHeight - box.scrollTop - box.clientHeight)
+    const top = () => log(page).evaluate((box) => box.scrollTop)
+    expect(await distance()).toBeLessThan(2)
 
-  await log(page).evaluate((box) => (box.scrollTop = 120))
-  await writeAsSeller(number, 'chegou enquanto lia')
-  await expect(bubble(page, 'chegou enquanto lia')).toBeAttached({ timeout: 10_000 })
-  expect(await top()).toBe(120)
+    await log(page).evaluate((box) => (box.scrollTop = 120))
+    await writeAsSeller(number, 'chegou enquanto lia')
+    await expect(bubble(page, 'chegou enquanto lia')).toBeAttached({ timeout: 10_000 })
+    expect(await top()).toBe(120)
 
-  await log(page).evaluate((box) => (box.scrollTop = box.scrollHeight))
-  await writeAsSeller(number, 'chegou no fim')
-  await expect(bubble(page, 'chegou no fim')).toBeAttached({ timeout: 10_000 })
-  expect(await distance()).toBeLessThan(2)
+    await log(page).evaluate((box) => (box.scrollTop = box.scrollHeight))
+    await writeAsSeller(number, 'chegou no fim')
+    await expect(bubble(page, 'chegou no fim')).toBeAttached({ timeout: 10_000 })
+    expect(await distance()).toBeLessThan(2)
 
-  // Who writes goes to the end, wherever they were.
-  await log(page).evaluate((box) => (box.scrollTop = 0))
-  await write(page, 'minha')
-  await expect(bubble(page, 'minha')).toBeVisible()
-  expect(await distance()).toBeLessThan(2)
-})
+    // Who writes goes to the end, wherever they were.
+    await log(page).evaluate((box) => (box.scrollTop = 0))
+    await write(page, 'minha')
+    await expect(bubble(page, 'minha')).toBeVisible()
+    expect(await distance()).toBeLessThan(2)
+  },
+)
 
 test('with the keyboard open, the field and the last message are above it', async ({ page }) => {
   await openOrder(page)
@@ -682,7 +690,7 @@ test('a photo that did not go stays, even after a reload, and goes once', async 
   expect(await storedPhotos()).toHaveLength(1)
 })
 
-test('the conversation does not move when a photo loads', async ({ page }) => {
+test('the conversation does not move when a photo loads', DESKTOP_TOO, async ({ page }) => {
   const number = await numberOf('shipped')
   await openOrder(page)
   await paste(page, await print())
