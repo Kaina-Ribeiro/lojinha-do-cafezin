@@ -1,7 +1,8 @@
 # CI for pull requests, on the owner's PC (vars.RUNS_ON): it runs only what the PR can affect.
-# - `scope` reads the PR's files and says which jobs follow (scripts/ci-scope.mjs, tests/ci-scope.test.ts):
-#   docs only → none; logic tests only → `test`; e2e/ only → `e2e`; the app → `test` and `e2e`; the image's
-#   files (Dockerfile, dependencies, next.config.ts…) → `docker` too. A skipped job counts as passed.
+# - `scope` (the release-kit's ci-scope.yml) reads the PR's files and says which jobs follow, from the rules and
+#   their examples in .github/ci-scope.json: docs only → none; logic tests only → `test`; e2e/ only → `e2e`; the
+#   app → `test` and `e2e`; the image's files (Dockerfile, dependencies, next.config.ts…) → `docker` too.
+#   A skipped job counts as passed.
 # - `format` (formatting and the audit) runs on every PR; lint and typecheck run in the release-kit workflow
 #   `pr-checks` (.github/workflows/pr-checks.yml).
 # - The e2e is one job: one build, one database, one storage (two halves on the same PC doubled them for nothing).
@@ -22,23 +23,7 @@ concurrency:
 
 jobs:
   scope:
-    runs-on: ${{ vars.RUNS_ON || 'ubuntu-latest' }}
-    timeout-minutes: 5
-    outputs:
-      test: ${{ steps.scope.outputs.test }}
-      e2e: ${{ steps.scope.outputs.e2e }}
-      docker: ${{ steps.scope.outputs.docker }}
-    steps:
-      # The merge commit of the PR and its first parent, the base: their diff is what the PR changes.
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          fetch-depth: 2
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version-file: .node-version
-      - name: Which jobs this PR needs
-        id: scope
-        run: git diff --no-renames --name-only HEAD^1 HEAD | node scripts/ci-scope.mjs >> "$GITHUB_OUTPUT"
+    uses: Kaina-Ribeiro/release-kit/.github/workflows/ci-scope.yml@v1
 
   format:
     runs-on: ${{ vars.RUNS_ON || 'ubuntu-latest' }}
@@ -60,7 +45,7 @@ jobs:
 
   test:
     needs: scope
-    if: needs.scope.outputs.test == 'true'
+    if: fromJSON(needs.scope.outputs.jobs).test
     runs-on: ${{ vars.RUNS_ON || 'ubuntu-latest' }}
     timeout-minutes: 10
     services:
@@ -109,7 +94,7 @@ jobs:
   # purchases, the phones and the panel one after the other.
   e2e:
     needs: scope
-    if: needs.scope.outputs.e2e == 'true'
+    if: fromJSON(needs.scope.outputs.jobs).e2e
     runs-on: ${{ vars.RUNS_ON || 'ubuntu-latest' }}
     timeout-minutes: 30
     services:
@@ -157,7 +142,7 @@ jobs:
 
   docker:
     needs: scope
-    if: needs.scope.outputs.docker == 'true'
+    if: fromJSON(needs.scope.outputs.jobs).docker
     runs-on: ${{ vars.RUNS_ON || 'ubuntu-latest' }}
     timeout-minutes: 15
     services:
