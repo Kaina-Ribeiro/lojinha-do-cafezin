@@ -11,7 +11,6 @@ import {
   type KeyboardEvent,
 } from 'react'
 import { flushSync } from 'react-dom'
-import { LeatherFrame } from '@/lib/ui/LeatherFrame'
 import { PanelIcon } from '@/lib/ui/panel/PanelIcon'
 import { useToastPlace } from '@/lib/ui/panel/Toast'
 import { useNarrow } from '@/lib/ui/panel/use-narrow'
@@ -335,7 +334,6 @@ export function ItemsPanel({ items: saved }: { items: PanelItem[] }) {
             ) : null}
           </div>
         </div>
-        <LeatherFrame />
       </div>
     </>
   )

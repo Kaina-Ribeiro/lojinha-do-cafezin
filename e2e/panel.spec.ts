@@ -111,7 +111,8 @@ const stampRoom = (page: Page) =>
     .first()
     .evaluate((stamp) => {
       const { left, top, width } = stamp.getBoundingClientRect()
-      const inside = (width * (60 - 3.5)) / 138
+      // The thin ring drawn inside the edge (panel-orders.css).
+      const inside = width / 2 - 7
       const corners: number[] = []
       const texts = document.createTreeWalker(stamp.querySelector('p')!, NodeFilter.SHOW_TEXT)
       while (texts.nextNode()) {
@@ -134,7 +135,7 @@ const stampRoom = (page: Page) =>
  */
 async function expectStampRoom(page: Page) {
   const size = page.viewportSize()!
-  for (const width of [320, 390, 768, 899, 1440]) {
+  for (const width of [320, 390, 768, 899, 1024, 1440]) {
     await page.setViewportSize({ width, height: size.height })
     expect(await stampRoom(page), `${width} px`).toBeGreaterThanOrEqual(4)
   }
@@ -355,7 +356,7 @@ test('the owner hides a review from the store and shows it again', async ({ page
 
 test('what the owner changes in "Loja" is what the site shows', async ({ page, browser }) => {
   await logIn(page, 'owner')
-  await menu(page).getByRole('link', { name: 'Loja' }).click()
+  await menu(page).getByRole('link', { name: 'Loja', exact: true }).click()
   const pages = page.getByRole('navigation', { name: 'Loja', exact: true })
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Dados da loja')
 
@@ -684,10 +685,12 @@ test('the way between the store and the panel, for each one', async ({ page, bro
     .filter({ visible: true })
     .click()
   await expect(page).toHaveURL('/painel')
-  await header(page)
-    .getByRole('button', { name: /^Neru ?, sua conta$/ })
-    .click()
+  // In the side menu the link is always there; on a narrow screen it is inside the account.
   const toStore = header(page).getByRole('link', { name: 'Ver a loja' }).filter({ visible: true })
+  if ((await toStore.count()) === 0)
+    await header(page)
+      .getByRole('button', { name: /^Neru ?, sua conta$/ })
+      .click()
   await toStore.first().click()
   await expect(page).toHaveURL('/')
 

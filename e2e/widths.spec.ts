@@ -118,7 +118,7 @@ test('what the panel says stays inside its box at every width', async ({ page })
         .locator(
           `.pn-letter, .pn-next, .pn-own, .pn-tabs, .pn-hd .it-hd-in, .pn-stamp, .pn-save,
            .pn-btabs, .pn-sheet, .pn-piece, .pn-deal, .pn-photo,
-           .pn-side, .pn-promise, .pn-rules, .pn-firm, .pn-write, .pn-rank li, .pn-team li, .pn-ppl li`,
+           .pn-side, .pn-hd .pn-sub, .pn-promise, .pn-rules, .pn-firm, .pn-write, .pn-rank li, .pn-team li, .pn-ppl li`,
         )
         .filter({ visible: true })
         .evaluateAll((boxes) =>
@@ -126,6 +126,8 @@ test('what the panel says stays inside its box at every width', async ({ page })
             const side = box.getBoundingClientRect()
             // On a phone the bar that saves is no box: its parts belong to the page.
             if (side.width === 0) return []
+            // The tabs of "Loja" are a row that scrolls on a phone; the open one is in sight (next test).
+            if (box.matches('.pn-side') && getComputedStyle(box).overflowX === 'auto') return []
             return [...box.querySelectorAll('p, strong, b, span, a, button, dd')]
               .filter((part) => !part.closest('.sr-only, .pn-hd .fl-acc-n, .pn-copy span'))
               .filter((part) => {
@@ -138,6 +140,51 @@ test('what the panel says stays inside its box at every width', async ({ page })
       expect(out, `${path} at ${width} px`).toEqual([])
     })
 })
+
+test('the menu of the panel is beside the page from 1024 px on, with the pages of "Loja" in it', async ({
+  page,
+}) => {
+  await openPanel(page)
+  await atEachWidth(page, '/painel/loja/textos', async (width) => {
+    const beside = width >= 1024
+    // One of the two at a time: in the menu, or the tabs on top of the page.
+    await expect(page.locator('.pn-hd .pn-sub')).toBeVisible({ visible: beside })
+    await expect(page.locator('.pn-side')).toBeVisible({ visible: !beside })
+    const pages = page.getByRole('navigation', { name: 'Loja', exact: true })
+    await expect(pages.getByRole('link')).toHaveCount(4)
+    const open = pages.getByRole('link', { name: 'Textos' })
+    await expect(open).toHaveAttribute('aria-current', 'page')
+    await expect(open).toBeInViewport({ ratio: 1 })
+    const [menu, main] = await Promise.all(
+      ['.pn-hd', '.pn-main'].map((part) => page.locator(part).boundingBox()),
+    )
+    if (beside) expect(main!.x, `${width} px`).toBeGreaterThanOrEqual(menu!.x + menu!.width)
+    else expect(menu!.width, `${width} px`).toBe(width)
+  })
+})
+
+for (const height of [900, 560])
+  test(`the theme and the account open inside the screen of the panel, ${height} px high`, async ({
+    page,
+  }) => {
+    await openPanel(page)
+    await page.goto('/painel/loja')
+    for (const width of [375, 768, 1024, 1440]) {
+      await page.setViewportSize({ width, height })
+      for (const [button, entry] of [
+        [page.getByRole('button', { name: /^Tema:/ }), page.getByRole('menuitemradio')],
+        [page.locator('.pn-hd .fl-acc'), page.getByRole('button', { name: 'Sair' })],
+      ] as const) {
+        await button.click()
+        for (const each of await entry.all()) {
+          await expect(each, `${width} px`).toBeInViewport({ ratio: 1 })
+          // Nothing over it: a click that only tries.
+          await each.click({ trial: true })
+        }
+        await page.keyboard.press('Escape')
+      }
+    }
+  })
 
 for (const path of [
   '/',

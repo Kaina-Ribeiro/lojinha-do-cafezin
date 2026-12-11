@@ -1,50 +1,47 @@
 /* "Loja" of the panel, for the owner: the store's data, the texts, the best sellers and the people
    (prototipo/painel/, #loja-dona, #textos-dona, #ranking-dona and #pessoas-dona). On top of panel.css,
    panel-fields.css and panel-save.css. */
-.pn-store {
-  display: grid;
-  grid-template-columns: 200px minmax(0, 1fr);
-  gap: 44px;
-  align-items: start;
-}
-/* its own menu: beside the page, or a pill over it */
+/* its menu below 1024 px, over the page: a track of tabs. Beside the page, they are in the panel's menu (pn-sub). */
 .pn-side {
-  position: sticky;
-  top: calc(var(--header-height) + 24px);
+  position: relative;
   display: flex;
-  flex-direction: column;
   gap: 4px;
-  margin-top: 4px;
+  width: fit-content;
+  max-width: 100%;
+  margin-bottom: 24px;
+  padding: 4px;
+  border-radius: 999px;
+  background: var(--pn-track);
 }
 .pn-side a {
   display: flex;
+  flex: none;
   align-items: center;
-  min-height: 46px;
+  min-height: 44px;
   padding: 0 16px;
-  border-radius: 14px;
-  font-weight: 700;
+  border-radius: 999px;
+  font-size: 15px;
+  font-weight: 600;
   color: var(--ink-2);
   text-decoration: none;
 }
 @media (hover: hover) {
   .pn-side a:hover {
     color: var(--ink);
-    background: color-mix(in srgb, var(--surface-card) 60%, transparent);
   }
 }
 .pn-side a[aria-current] {
-  background: var(--surface-card);
+  background: var(--pn-tab-on);
   color: var(--ink);
-  box-shadow: var(--pn-soft);
+  box-shadow: 0 1px 2px rgba(42, 26, 16, 0.14);
 }
-.pn-store .pn-h1 {
-  margin-bottom: 22px;
-}
-.pn-store .pn-top .pn-h1 {
-  margin: 0;
+@media (min-width: 1024px) {
+  .pn-side {
+    display: none;
+  }
 }
 .pn-store .pn-lead {
-  margin: -16px 0 22px;
+  margin: -12px 0 24px;
   max-width: 72ch;
   text-wrap: pretty;
 }
@@ -56,85 +53,60 @@
 }
 /* the promise to the buyer, as the buyer reads it */
 .pn-promise {
-  position: relative;
   padding: 34px 40px 32px;
-  border-radius: 22px;
-  border: 1px solid var(--parch-edge);
-  box-shadow:
-    0 14px 32px rgba(74, 44, 16, 0.16),
-    inset 0 1px 0 rgba(255, 255, 255, 0.8),
-    inset 0 0 22px rgba(160, 110, 50, 0.18);
-}
-.pn-promise::before {
-  content: '';
-  position: absolute;
-  inset: 9px;
-  border: 1.5px dashed var(--parch-stitch);
-  border-radius: 14px;
-  pointer-events: none;
-}
-.pn-promise > * {
-  position: relative;
 }
 .pn-promise h2 {
   margin: 0;
   font-size: 17px;
   font-weight: 700;
-  color: var(--parch-ink-2);
+  color: var(--pn-paper-ink-2);
 }
 .pn-say {
   margin: 4px 0 0;
   font-size: 29px;
-  line-height: 1.6;
+  line-height: 2;
   font-weight: 800;
   letter-spacing: -0.025em;
+  word-spacing: 0.08em;
   text-wrap: pretty;
 }
-/* the number and the word that goes with it are one target, with its own room in the line */
-.pn-promise,
-.pn-fill {
-  --ring: var(--parch-focus);
-}
+/* the number, in a box of its own, and the word that goes with it are one target */
 .pn-fill {
   display: inline-flex;
   align-items: baseline;
-  padding: 0 4px;
-  border-radius: 10px;
+  gap: 4px;
   white-space: nowrap;
   cursor: text;
 }
-.pn-fill:has(:focus) {
-  outline-offset: -1px;
-  background: rgba(255, 255, 255, 0.6);
-}
 .pn-gap {
   width: auto;
+  min-width: 2.4ch;
   field-sizing: content;
   height: 44px;
-  margin: 0 -1px;
-  padding: 0 2px;
-  border: 0;
-  border-bottom: 2px dashed var(--parch-active);
-  border-radius: 0;
-  background: none;
-  color: var(--parch-active);
+  padding: 0 10px;
+  border: 1px solid var(--pn-paper-field);
+  border-radius: 10px;
+  background: var(--pn-paper-gap);
+  color: var(--pn-paper-ink);
   font: inherit;
   letter-spacing: inherit;
   text-align: center;
   outline: none;
+  transition: var(--hover-paint);
 }
 @media (hover: hover) {
-  .pn-fill:hover {
-    border-radius: 10px;
-    background: rgba(255, 255, 255, 0.5);
+  .pn-fill:hover .pn-gap {
+    border-color: var(--pn-paper-ink-2);
   }
 }
 .pn-gap:focus {
   border-color: transparent;
+  outline: 2.5px solid var(--pn-paper-focus);
+  outline-offset: 0;
 }
 .pn-gap[aria-invalid='true'] {
   color: var(--pn-bad);
-  border-bottom: 3px solid var(--pn-bad);
+  border: 2px solid var(--pn-bad);
 }
 .pn-promise .co-err {
   margin-top: 10px;
@@ -144,7 +116,7 @@
   margin: 14px 0 0;
   max-width: 72ch;
   font-size: 15.5px;
-  color: var(--parch-ink-2);
+  color: var(--pn-paper-ink-2);
 }
 .pn-rules {
   padding: 26px 32px 12px;
@@ -172,10 +144,9 @@
   color: var(--ink-2);
 }
 .pn-val {
-  border-radius: 10px;
   flex: 0 0 auto;
   display: inline-flex;
-  align-items: baseline;
+  align-items: center;
   gap: 8px;
   font-weight: 600;
   color: var(--ink-2);
@@ -199,14 +170,15 @@
 }
 .pn-night {
   padding: 20px 32px 22px;
-  background: linear-gradient(180deg, var(--sky-2), var(--sky-1));
-  color: var(--night-text-2);
+  border-top: 1px solid var(--pn-gold);
+  background: var(--surface-sunken);
+  color: var(--ink-2);
   font-size: 15px;
 }
 .pn-night p {
   margin: 0 0 8px;
   font-weight: 700;
-  color: var(--white);
+  color: var(--ink);
 }
 .pn-night div {
   display: flex;
@@ -220,7 +192,7 @@
   margin-top: 6px;
 }
 .pn-night b {
-  color: var(--white);
+  color: var(--ink);
   text-decoration: underline;
   text-underline-offset: 3px;
 }
@@ -275,7 +247,7 @@
 .pn-write-l {
   display: flex;
   flex-direction: column;
-  background: color-mix(in srgb, var(--ink) 3%, transparent);
+  background: var(--surface-sunken);
 }
 .pn-write-r {
   border-left: 1px solid var(--line);
@@ -349,6 +321,10 @@
 }
 .pn-doc.lg-doc {
   padding: 0 26px 12px;
+}
+/* the site's lit edge is of the whole page, not of its preview */
+.pn-doc.lg-doc::before {
+  display: none;
 }
 .pn-doc .lg-sec {
   --lg-indent: 46px;
@@ -497,38 +473,13 @@
   position: relative;
   display: grid;
   justify-items: center;
-  padding: 48px 26px 20px;
-  border-radius: 20px;
-  border: 1px solid var(--parch-edge);
-  background:
-    var(--pn-noise), radial-gradient(120% 130% at 50% 34%, var(--parch-1), var(--parch-2) 62%);
-  color: var(--parch-ink);
+  padding: 32px 26px 16px;
+  border: 1px solid var(--pn-gold);
+  border-radius: var(--pn-r);
+  background: var(--pn-paper);
+  color: var(--pn-paper-ink);
   text-align: center;
-  box-shadow:
-    0 12px 28px rgba(74, 44, 16, 0.15),
-    inset 0 1px 0 rgba(255, 255, 255, 0.8);
-}
-.pn-team li::before {
-  content: '';
-  position: absolute;
-  inset: 9px;
-  border: 1.5px dashed var(--parch-stitch);
-  border-radius: 13px;
-  pointer-events: none;
-}
-.pn-team li::after {
-  content: '';
-  position: absolute;
-  top: 20px;
-  left: 50%;
-  width: 52px;
-  height: 10px;
-  transform: translateX(-50%);
-  border-radius: 999px;
-  background: var(--sky-ground-2);
-  box-shadow:
-    inset 0 2px 3px rgba(80, 44, 10, 0.45),
-    0 1px 0 rgba(255, 255, 255, 0.8);
+  box-shadow: var(--pn-shadow);
 }
 .pn-team .pn-av {
   width: 68px;
@@ -547,7 +498,7 @@
 }
 .pn-team .x {
   font-size: 15px;
-  color: var(--parch-ink-2);
+  color: var(--pn-paper-ink-2);
   overflow-wrap: anywhere;
 }
 .pn-team p {
@@ -566,26 +517,22 @@
   gap: 6px 18px;
   min-height: 60px;
   padding-top: 14px;
-  border-top: 1.5px dashed var(--parch-stitch);
+  border-top: 1px solid var(--pn-gold);
 }
 .pn-team .pn-role {
   padding: 0;
   font-size: 16px;
-  font-weight: 800;
+  font-weight: 700;
 }
 .pn-team select.pn-in {
   width: auto;
   min-width: 150px;
-  background-color: rgba(255, 252, 240, 0.72);
-  color: var(--parch-ink);
-  border-color: var(--parch-ink-2);
-}
-.pn-team select option {
-  background: #fff;
-  color: #2a1a10;
+  background-color: transparent;
+  color: var(--pn-paper-ink);
+  border-color: var(--pn-paper-field);
 }
 .pn-team .pn-txt.pn-txt {
-  color: var(--parch-ink-2);
+  color: var(--pn-paper-ink-2);
 }
 @media (hover: hover) {
   .pn-team .pn-txt.is-soft:hover {
@@ -596,7 +543,7 @@
   opacity: 0.62;
 }
 .pn-team :is(select, button):focus-visible {
-  outline: 3px solid var(--parch-focus);
+  outline: 3px solid var(--pn-paper-focus);
   outline-offset: 2px;
   box-shadow: none;
 }
@@ -626,16 +573,6 @@
   filter: grayscale(1);
   opacity: 0.6;
 }
-.pn-in.is-quiet {
-  border-color: transparent;
-  background-color: color-mix(in srgb, var(--ink) 5%, transparent);
-  min-height: 44px;
-}
-@media (hover: hover) {
-  .pn-in.is-quiet:hover {
-    border-color: var(--pn-edge);
-  }
-}
 .pn-role {
   padding: 0 17px;
   font-weight: 700;
@@ -654,7 +591,7 @@
 .pn-save.is-free:has(.pn-err) .pn-hint {
   display: none;
 }
-@media (max-width: 1099px) {
+@media (max-width: 1379px) {
   .pn-rules {
     padding-inline: 26px;
   }
@@ -665,32 +602,6 @@
   .pn-fields,
   .pn-night {
     padding-inline: 26px;
-  }
-  .pn-store {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 24px;
-  }
-  .pn-side {
-    position: static;
-    flex-direction: row;
-    gap: 4px;
-    width: fit-content;
-    max-width: 100%;
-    margin: 0;
-    padding: 5px;
-    border-radius: 999px;
-    /* the same track as the orders' tabs (finish "Relevo", 10/12/2026) */
-    background: var(--relief-track);
-    box-shadow: var(--shadow-track);
-  }
-  .pn-side a {
-    min-height: 44px;
-    border-radius: 999px;
-  }
-  .pn-side a[aria-current] {
-    background: var(--ink);
-    color: var(--ink-inverse);
-    box-shadow: none;
   }
   .pn-form {
     max-width: none;
@@ -703,21 +614,21 @@
   }
 }
 /* side by side, the text is as long as the page: its buttons stay at hand under the header */
-@media (min-width: 900px) {
+@media (min-width: 900px) and (max-width: 1023px), (min-width: 1200px) {
   .pn-write textarea {
     field-sizing: content;
   }
   .pn-write-hd {
     position: sticky;
     z-index: 1;
-    top: var(--header-height);
+    top: var(--pn-over);
     background: var(--surface-card);
   }
   .pn-write-l .pn-write-hd {
-    background: color-mix(in srgb, var(--ink) 3%, var(--surface-card));
+    background: var(--surface-sunken);
   }
 }
-@media (max-width: 899px) {
+@media (max-width: 899px), (min-width: 1024px) and (max-width: 1199px) {
   .pn-write {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -742,36 +653,55 @@
   .pn-form .pn-save.is-free .pn-hint {
     margin: -4px 8px -10px;
   }
+  /* a row of tabs from side to side, under the header; the ones that do not fit fade at the edge */
   .pn-side {
     width: auto;
     max-width: none;
-    padding: 4px;
-    border-radius: 22px;
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 2px;
+    margin: -16px calc(-1 * var(--gutter-phone)) 20px;
+    padding: 0 48px 0 4px;
+    border-radius: 0;
+    background: none;
+    box-shadow: inset 0 -1px 0 var(--line);
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+    -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 48px), transparent);
+    mask-image: linear-gradient(90deg, #000 calc(100% - 48px), transparent);
   }
   .pn-side a {
-    justify-content: center;
-    border-radius: 18px;
-    padding: 0 8px;
-    font-size: 15px;
+    position: relative;
+    min-height: 48px;
+    padding: 0 12px;
+    border-radius: 0;
+    color: var(--ink-3);
+  }
+  .pn-side a[aria-current] {
+    background: none;
+    color: var(--ink);
+    box-shadow: inset 0 -2px 0 var(--ink);
+  }
+  .pn-side a:focus-visible {
+    outline-offset: -4px;
+    border-radius: 12px;
+  }
+  .pn-store .pn-lead {
+    margin-top: -4px;
   }
   .pn-promise {
     padding: 26px 24px 24px;
   }
   .pn-say {
     font-size: 23px;
-    line-height: 1.75;
+    line-height: 2.25;
+  }
+  .pn-gap {
+    height: 40px;
   }
   .pn-rules {
     padding: 20px 18px 8px;
   }
   .pn-rule {
     gap: 14px;
-  }
-  .pn-rule .pn-num input {
-    font-size: 26px;
   }
   .pn-firm {
     padding: 20px 0 0;

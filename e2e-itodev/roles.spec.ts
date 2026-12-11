@@ -213,7 +213,7 @@ test('the owner changes the city of the store in "Loja", and the footer shows it
 }) => {
   const city = `Niterói (${CITY_MARK} ${stamp()})`
   await logIn(page, 'owner')
-  await panelMenu(page).getByRole('link', { name: 'Loja' }).click()
+  await panelMenu(page).getByRole('link', { name: 'Loja', exact: true }).click()
   await expect(page).toHaveURL('/painel/loja')
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Dados da loja')
   const field = page.getByLabel('Cidade', { exact: true })

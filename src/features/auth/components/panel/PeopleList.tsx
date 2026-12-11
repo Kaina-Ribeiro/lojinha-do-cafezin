@@ -168,7 +168,7 @@ function Controls({ person, onRole, onDeactivate }: RowProps) {
         <span className="pn-out">Conta desativada</span>
       ) : (
         <select
-          className="pn-in is-quiet"
+          className="pn-in"
           aria-label={`Papel de ${name}`}
           value={(pending ? chosen : null) ?? role}
           onChange={(event) => choose(event.target.value as Role)}

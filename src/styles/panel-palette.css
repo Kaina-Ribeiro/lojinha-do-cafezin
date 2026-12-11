@@ -1,0 +1,80 @@
+/* The panel's own palette (approved 11/12/2026, "dir3"), on the site's tokens. All of it is on `.pn` and not on
+   `:root`: these rules stay loaded when the owner goes on to the shop, and the shop keeps its own values. Only what
+   the panel has and the site does not, or draws in another value, is here; the rest is tokens.css.
+
+   The paper (`--pn-paper-*`) is the parchment of the letters, the chosen item, the promise and the team: light in
+   Claro, dark in Escuro and OLED. The shop window ("Como fica na loja") draws the shop's card, with the shop's
+   `--parch-*`. */
+.pn {
+  --pn-r: 20px;
+  --pn-shadow: 0 1px 2px rgba(42, 26, 16, 0.06), 0 12px 32px rgba(42, 26, 16, 0.08);
+  /* the menu: beside the page from 1024 px, the header and the bar of the phone below it */
+  --pn-side-w: 248px;
+  --pn-side: #24160f;
+  --pn-side-ink: #e2cdb6;
+  --pn-side-hi: #fff6ea;
+  --pn-side-on: rgba(255, 220, 170, 0.12);
+  --pn-side-line: rgba(240, 176, 74, 0.18);
+  /* what stands over the top of the page, for whatever follows its scroll: the header, or nothing */
+  --pn-over: var(--header-height);
+  /* the paper: one flat colour with a gold line around it */
+  --pn-paper: #fcf5e4;
+  --pn-gold: #e3c48a;
+  --pn-paper-ink: #3a1f0c;
+  --pn-paper-ink-2: #6b4829;
+  --pn-paper-title: var(--qp);
+  --pn-paper-active: #8a4a10;
+  --pn-paper-focus: #8a5420;
+  --pn-paper-well: rgba(110, 66, 20, 0.14);
+  --pn-paper-field: #a5814f; /* 3:1 on the paper, like --line-field on a card */
+  --pn-paper-gap: color-mix(in srgb, var(--gold-1) 35%, var(--pn-paper));
+  --pn-seal: color-mix(in srgb, var(--gold-1) 55%, var(--pn-paper));
+  --pn-bad: #8c3b2b;
+  --pn-good: #1f6b43;
+  --pn-knob: #fff;
+  --pn-knob-shadow: 0 1px 3px rgba(36, 22, 15, 0.22);
+  /* the tab that is open, on its track */
+  --pn-track: var(--line-soft);
+  --pn-tab-on: var(--surface-card);
+  --focus: var(--violet);
+  --shadow-strip: var(--pn-shadow);
+}
+[data-theme='dark'] .pn {
+  --line: #3a2a1e;
+  --line-soft: #2c2016;
+  --line-field: #7d6650;
+  --surface-sunken: #191109;
+  --avatar-a: #8a4a1c;
+  --ink-old: var(--ink-3);
+  --pn-shadow: 0 1px 2px rgba(0, 0, 0, 0.35), 0 12px 32px rgba(0, 0, 0, 0.25);
+  --pn-side: #0f0a07;
+  --pn-side-ink: #d8c3ab;
+  --pn-side-on: rgba(255, 220, 170, 0.1);
+  --pn-side-line: rgba(240, 176, 74, 0.16);
+  --pn-paper: #261a12;
+  --pn-gold: rgba(240, 176, 74, 0.38);
+  --pn-paper-ink: #f7ecdf;
+  --pn-paper-ink-2: #dcc9b4;
+  --pn-paper-title: var(--pn-paper-ink);
+  --pn-paper-active: #ffe6ae;
+  --pn-paper-focus: #f0b765;
+  --pn-paper-well: rgba(255, 226, 196, 0.06);
+  --pn-paper-field: #8f7044;
+  --pn-paper-gap: rgba(240, 176, 74, 0.1);
+  --pn-seal: rgba(240, 176, 74, 0.12);
+  --pn-bad: #ff9f8a;
+  --pn-good: #5ee0a0;
+  --pn-knob: rgba(255, 255, 255, 0.12);
+  --pn-knob-shadow: none;
+  --pn-tab-on: #4d3826;
+}
+[data-theme='dark'][data-tone='oled'] .pn {
+  --line: #33251a;
+  --line-soft: #21170f;
+  --surface-sunken: #070504;
+  --pn-shadow: 0 0 0 1px rgba(255, 236, 214, 0.06);
+  --pn-side: #000;
+  --pn-side-line: rgba(240, 176, 74, 0.2);
+  --pn-paper: #150e09;
+  --pn-tab-on: #403022;
+}

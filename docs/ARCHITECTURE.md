@@ -400,6 +400,13 @@ panel: the owner has more sections and more buttons.
 - **The menu** is `features/shell/domain/panel-sections.ts`: one line per section, with its address, icon and roles.
   A section enters with its screen, so there is never a dead link. The same list draws the links of the header and the
   bar of the phone (`PanelHeader.tsx`), and `ToSend.tsx` is the number on "Pedidos" and on the site's "Painel".
+  Up to 1023 px the header is a bar on top; from 1024 px on the same markup is a menu 248 px wide beside the page, with
+  the theme and the account at its foot, opening upwards. The pages of "Loja" (`StoreNav.tsx`) are inside that menu,
+  under "Loja"; below 1024 px they are tabs on top of the page. CSS shows one of the two.
+- **Widths:** beside the menu the page is 248 px narrower than the window. So what is one column on a tablet is one
+  column again from 1024 to 1199 px: the styles write `(max-width: 899px), (min-width: 1024px) and (max-width: 1199px)`,
+  and `useNarrow()` has the same query. A box that sticks to the top starts at `--pn-over` (the height of the header
+  over the page, 0 beside the menu).
 - **The way in:** a seller or an owner who logs in without a return path lands on `/painel`
   (`landingPath()`, `features/auth/domain/return-path.ts`); a buyer, on the home. The site's header has "Painel" for
   both, and "Minhas compras" only for who buys: not the seller.
@@ -409,7 +416,8 @@ panel: the owner has more sections and more buttons.
   `data-first`; `useSend()` runs an action once (or several together, with `together`), and `SendProblem` says when it did not get there, beside the button. Where there is no room beside it, `lost` says it in the message (`OFFLINE`); `KeepFresh` asks for
   the page again every minute and when the person comes back to the tab; `PhoneKeyboard` puts `is-typing` on `<html>`,
   with the size of what is left of the screen, while the keyboard of the phone is open.
-- **Styles:** `panel.css` (base), `panel-fields.css` (forms), `panel-save.css` (the paper of a form and
+- **Styles:** `panel-palette.css` (the panel's own colours in the three themes, all under `.pn`: Next.js keeps the
+  panel's CSS loaded when the owner goes on to the shop), `panel.css` (base), `panel-fields.css` (forms), `panel-save.css` (the paper of a form and
   the bar that saves) and one file per section (`panel-orders.css`, `panel-items.css`,
   `panel-store.css`). A new
   section brings its own file, at the end of `panel-index.css`, which only the layout of `/painel` imports: who buys
@@ -432,7 +440,7 @@ are in `components/panel/`, with their styles in `panel-items.css`.
 - **The bag** (`/painel/itens`, `ItemsPanel.tsx`) has the whole list; tabs and search run in the browser. Its order
   (`bagOrder`: what ran out, what is about to, the hidden ones last) is taken when the page opens or the tab changes,
   so an item never jumps from under the finger that is changing its stock. It is one stop of Tab, and the arrows walk
-  in it. The parchment is beside it from 900 px on, and a sheet below that.
+  in it. The parchment is beside it from 900 to 1023 px and from 1200 px on, and a sheet on the other widths.
 - **A change in the parchment is saved at once** (`use-item-edits.ts`): it shows before the server answers
   (`useOptimistic`). Clicks on the stock do not queue: while one is on its way, only the wanted number changes. Clicks
   up to 8 s apart are one change, with one "Desfazer".
@@ -484,13 +492,13 @@ For the owner only. The screens are in "The store's screens".
 
 ### The store's screens
 
-`/painel/loja` and its three pages, for the owner. The menu beside them is `StoreNav`, from `storePages`
+`/painel/loja` and its three pages, for the owner. Their menu is `StoreNav.tsx` (in the side menu, or tabs below 1024 px), from `storePages`
 (`features/shell/domain/panel-sections.ts`). Each page checks the access by itself.
 
 - **"Dados da loja"** (`settings/components/panel/StoreDataForm.tsx`): the sentence of the delivery time is the one of
   `deliveryTimeText()`, cut by `deliveryTimePieces()` where its numbers are typed. `checkStoreForm()` runs in the
   browser on "Salvar" and again on the server. The first wrong field takes the focus, and each sentence goes as soon as
-  its field is right. The dark part at the end is what the foot of every page will say (`legalParts()`).
+  its field is right. The sunk part at the end is what the foot of every page will say (`legalParts()`).
 - **"Textos"** (`legal/components/panel/TextsEditor.tsx`): a draft for each text, kept only while the screen is open. The
   version it sends is the one it opened with, so a text somebody else published meanwhile is refused, not lost. The
   buttons go through `formatText()` (`domain/write.ts`) and `insertText`, so Ctrl+Z takes them back. A link of the

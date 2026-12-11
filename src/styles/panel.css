@@ -1,22 +1,19 @@
 /* The panel of the seller and the owner (pn-*), on the site's tokens and classes: prototipo/painel/painel.css.
-   This file is what every screen of it stands on: header, menu, page, buttons, list, message and dialog.
+   Its colours are in panel-palette.css. This file is what every screen of it stands on: menu, page, buttons, list,
+   message and dialog.
    Fields that edit something are in panel-fields.css, the screens of the orders in panel-orders.css; another
    part of the panel brings a file of its own (panel-index.css).
 
    Orange is only for "Marcar como enviado no correio do jogo". The other strong button is the leather tag
-   (pn-lbtn). Up to 699 px the menu is the bar at the bottom. */
-:root {
-  /* Field borders that reach 3:1; the site's --line-strong does not. */
-  --pn-edge: color-mix(in srgb, var(--ink-3) 78%, transparent);
-  /* Wrong and right on the parchment, which is the same paper in both themes. */
-  --pn-bad: #8c3b2b;
-  --pn-good: #1f6b43;
-  --pn-soft: 0 0 0 1px var(--item-border), 0 8px 20px rgba(90, 50, 30, 0.1);
-  --pn-noise: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .42 0 0 0 0 .27 0 0 0 0 .10 0 0 0 .16 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
-}
+   (pn-lbtn). The menu stands beside the page from 1024 px on; below that it is the header, and up to 699 px the
+   bar at the bottom.
+
+   Beside the menu the page is 248 px narrower than the window, so what depends on the room of the page has two
+   ranges: one column up to 899 px and again from 1024 to 1199 px (use-narrow.ts has the same one). */
 /* The whole panel, with the site's wrapper: header, page, bar, message and dialogs. */
 .pn {
   min-height: 100vh;
+  background: var(--surface-page);
   -webkit-tap-highlight-color: transparent;
   overflow-x: clip; /* a letter leaves by the side */
 }
@@ -40,24 +37,41 @@
 html:has(.pn-hd) {
   scroll-padding: calc(var(--header-height) + 48px) 0 96px;
 }
+@media (min-width: 1024px) {
+  html:has(.pn-hd) {
+    scroll-padding-top: 32px;
+  }
+}
 /* Under a dialog, and under a sheet of the phone (is-locked), the page stays still. */
 html.is-locked,
 html.is-locked body,
 html:has(.pn-dlg[open]) {
   overflow: hidden;
 }
-/* The game's parchment. */
+/* The panel's two surfaces. A card: white (dark in the dark themes), with a thin line and a soft shadow. */
+.pn :is(.fl-card, .pn-list, .pn-own, .pn-show) {
+  border: 1px solid var(--line);
+  border-radius: var(--pn-r);
+  background: var(--surface-card);
+  box-shadow: var(--pn-shadow);
+}
+/* The paper: one flat colour with a gold line, where the game speaks (a letter, the chosen item, the promise). */
 .pn-parch {
-  color: var(--parch-ink);
-  background:
-    var(--pn-noise),
-    radial-gradient(
-      120% 150% at 50% 38%,
-      var(--parch-1) 0%,
-      var(--parch-2) 52%,
-      var(--parch-3) 86%,
-      var(--parch-4) 100%
-    );
+  border: 1px solid var(--pn-gold);
+  border-radius: var(--pn-r);
+  background: var(--pn-paper);
+  color: var(--pn-paper-ink);
+  box-shadow: var(--pn-shadow);
+}
+/* On the light paper a secondary button is a lighter sheet, never the paper's own fill; the dark one takes the site's
+   dark relief. */
+:root:not([data-theme='dark']) .pn :is(.pn-parch, .pn-photo, .pn-team li) {
+  --relief-1: #fffdf7;
+  --relief-2: #f8e6bf;
+  --relief-edge: #a87636;
+  --relief-edge-hover: var(--pn-paper-ink);
+  --relief-ink: var(--pn-paper-ink);
+  --relief-hi: rgba(255, 255, 255, 0.9);
 }
 
 /* --- header --- */
@@ -65,6 +79,16 @@ html:has(.pn-dlg[open]) {
   position: sticky;
   top: 0;
   z-index: 30;
+}
+.pn-hd,
+.pn-bar {
+  --night-text: var(--pn-side-hi);
+  --night-text-2: var(--pn-side-ink);
+  --night-line: var(--pn-side-line);
+}
+[data-page='inner'] .pn-hd.it-hd {
+  border-bottom: 1px solid var(--pn-side-line);
+  background: var(--pn-side);
 }
 .pn-nav {
   display: flex;
@@ -131,6 +155,127 @@ html:has(.pn-dlg[open]) {
   }
 }
 
+/* The pages of "Loja" are in the menu beside the page; below 1024 px they are a menu of their own (panel-store.css). */
+.pn-sub {
+  display: none;
+}
+.pn-hd .it-brand {
+  color: var(--pn-side-hi);
+}
+@media (min-width: 1024px) {
+  .pn {
+    --pn-over: 0px;
+  }
+  .pn-hd {
+    position: fixed;
+    inset: 0 auto 0 0;
+    width: var(--pn-side-w);
+  }
+  [data-page='inner'] .pn-hd.it-hd {
+    border-right: 1px solid var(--pn-side-line);
+    border-bottom: 0;
+  }
+  /* a low window scrolls the menu, so the account is always reached */
+  .pn-hd.it-hd .it-hd-in {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 4px;
+    height: 100%;
+    max-width: none;
+    padding: 20px 16px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: none;
+  }
+  .pn-hd .it-hd-in > * {
+    flex-shrink: 0;
+  }
+  .pn-hd .it-brand {
+    margin-bottom: 24px;
+    padding: 0 8px;
+  }
+  .pn-hd .pn-nav {
+    flex-direction: column;
+    align-self: stretch;
+    gap: 2px;
+    margin: 0;
+  }
+  .pn-hd :is(.pn-nav a, .lnk) {
+    min-height: 44px;
+    padding: 0 12px;
+    border-radius: 10px;
+    font-size: 15px;
+    font-weight: 600;
+    text-decoration: none;
+  }
+  .pn-hd .pn-nav a {
+    gap: 12px;
+  }
+  .pn-hd .pn-nav a .pn-n {
+    margin-left: auto;
+  }
+  .pn-hd .pn-nav > a[aria-current] {
+    background: var(--pn-side-on);
+  }
+  .pn-hd .pn-nav > a[aria-current]::after {
+    inset: 12px auto 12px 0;
+    width: 3px;
+    height: auto;
+    border-radius: 0 3px 3px 0;
+  }
+  .pn-sub {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    margin: 2px 0 6px;
+  }
+  .pn-hd .pn-nav .pn-sub a {
+    min-height: 40px;
+    padding-left: 44px;
+    font-size: 14px;
+    font-weight: 500;
+  }
+  .pn-hd .pn-nav .pn-sub a[aria-current] {
+    font-weight: 700;
+  }
+  .pn-hd .pn-nav .pn-sub a[aria-current]::after {
+    inset: 50% auto auto 30px;
+    width: 6px;
+    height: 6px;
+    margin-top: -3px;
+    border-radius: 50%;
+  }
+  @media (hover: hover) {
+    .pn-hd :is(.pn-nav a, .lnk):hover {
+      background: var(--pn-side-on);
+    }
+  }
+  .pn-hd .tm-box {
+    align-self: flex-start;
+    margin: 16px 0 8px 4px;
+  }
+  .pn-hd .it-thm {
+    margin: 0;
+  }
+  .pn-hd .fl-acc {
+    width: 100%;
+    max-width: none;
+    height: 52px;
+    padding: 0 12px 0 8px;
+    border-radius: 12px;
+  }
+  /* the menus open upwards, over the page's side of the menu */
+  .pn-hd .tm-drop {
+    inset: auto auto 54px 0;
+  }
+  .pn-hd .fl-acc-drop {
+    inset: auto 0 60px;
+  }
+  .pn-page {
+    margin-left: var(--pn-side-w);
+  }
+}
+
 /* --- page --- */
 .pn-page:focus {
   outline: none;
@@ -144,23 +289,24 @@ html:has(.pn-dlg[open]) {
   padding-left: env(safe-area-inset-left);
   padding-right: env(safe-area-inset-right);
 }
-.pn-band {
-  position: absolute;
-  inset: 0 0 auto;
-  height: 640px;
-  background: linear-gradient(
-    180deg,
-    var(--sky-ground) 0%,
-    var(--sky-ground-2) 48%,
-    var(--surface-page) 100%
-  );
-  pointer-events: none;
-}
 .pn-main {
   position: relative;
-  max-width: var(--container);
+  max-width: calc(1064px + 2 * var(--pn-gutter));
   margin: 0 auto;
-  padding: 36px 20px 96px;
+  padding: 32px var(--pn-gutter) 96px;
+  --pn-gutter: 20px;
+}
+@media (min-width: 1024px) {
+  .pn-main {
+    --pn-gutter: 32px;
+    margin: 0;
+    padding-top: 40px;
+  }
+}
+@media (min-width: 1380px) {
+  .pn-main {
+    --pn-gutter: 48px;
+  }
 }
 .pn-top {
   display: flex;
@@ -170,16 +316,27 @@ html:has(.pn-dlg[open]) {
   flex-wrap: wrap;
 }
 .pn-h1 {
-  margin: 0;
-  font-size: 42px;
-  line-height: 1.1;
+  font-size: 32px;
+  line-height: 1.15;
   font-weight: 800;
-  letter-spacing: -0.035em;
+  letter-spacing: -0.02em;
   color: var(--ink);
 }
+/* a line parts the head of the page from what it is about */
+.pn-h1,
+.pn-top {
+  margin: 0 0 24px;
+  padding-bottom: 20px;
+  border-bottom: 1px solid var(--line);
+}
+.pn-top .pn-h1 {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
 .pn-lead {
-  margin: 6px 0 0;
-  font-size: 17px;
+  margin: 0;
+  font-size: 15px;
   color: var(--ink-2);
 }
 .pn-h2 {
@@ -197,13 +354,21 @@ html:has(.pn-dlg[open]) {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  min-height: 44px;
-  margin: -14px 0 2px;
+  position: relative;
+  min-height: 32px;
+  margin: 0 0 4px;
+  font-size: 14px;
   font-weight: 700;
-  color: var(--ink-2);
+  color: var(--ink-3);
   /* the line is always there, clear until the hover gives it colour: a line cannot fade in */
   text-decoration: underline transparent;
   text-underline-offset: 4px;
+}
+/* 44 px for the finger, in the 32 px it takes */
+.pn-back::after {
+  content: '';
+  position: absolute;
+  inset: -6px -8px;
 }
 @media (hover: hover) {
   .pn-back:hover {
@@ -216,26 +381,24 @@ html:has(.pn-dlg[open]) {
   width: fit-content;
   max-width: 100%;
   gap: 4px;
-  margin: 22px 0 20px;
-  padding: 5px;
+  margin: 0 0 20px;
+  padding: 4px;
   border-radius: 999px;
-  /* a track pressed into the page, so the tabs read as one control (finish "Relevo") */
-  background: var(--relief-track);
-  box-shadow: var(--shadow-track);
+  background: var(--pn-track);
 }
 .pn-tab {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-height: 44px;
+  min-height: 40px;
   padding: 0 20px;
   border: 0;
   border-radius: 999px;
   background: none;
   color: var(--ink-2);
   font: inherit;
-  font-size: 15px;
-  font-weight: 700;
+  font-size: 14px;
+  font-weight: 600;
   text-decoration: none;
   cursor: pointer;
   white-space: nowrap;
@@ -243,12 +406,12 @@ html:has(.pn-dlg[open]) {
 @media (hover: hover) {
   .pn-tab:hover {
     color: var(--ink);
-    background: var(--surface-hover);
   }
 }
 .pn-tab:is([aria-pressed='true'], [aria-current]) {
-  background: var(--ink);
-  color: var(--ink-inverse);
+  background: var(--pn-tab-on);
+  color: var(--ink);
+  box-shadow: 0 1px 2px rgba(42, 26, 16, 0.14);
 }
 .pn-tab b {
   margin-left: 7px;
@@ -259,7 +422,7 @@ html:has(.pn-dlg[open]) {
   align-items: center;
   justify-content: space-between;
   gap: 12px 24px;
-  margin: 22px 0 20px;
+  margin: 0 0 20px;
 }
 .pn-filter .pn-tabs {
   margin: 0;
@@ -383,10 +546,6 @@ html:has(.pn-dlg[open]) {
 
 /* --- plain list --- */
 .pn-list {
-  border-radius: 22px;
-  background: var(--surface-card);
-  border: 1px solid var(--line);
-  box-shadow: var(--shadow-strip);
   overflow: clip;
 }
 .pn-list ul,
@@ -411,7 +570,6 @@ html:has(.pn-dlg[open]) {
 }
 .pn-search .pn-in {
   padding-left: 46px;
-  border-radius: 999px;
 }
 .pn-more {
   margin: 18px auto 0;
@@ -483,8 +641,8 @@ a.pn-txt {
   max-width: calc(100vw - 32px);
   padding: 12px 14px 12px 22px;
   border-radius: 16px;
-  background: var(--sky-2);
-  color: var(--night-text);
+  background: #24160f;
+  color: #fff6ea;
   font-weight: 700;
   box-shadow: 0 18px 40px rgba(12, 7, 4, 0.4);
   opacity: 0;
@@ -539,7 +697,7 @@ a.pn-txt {
 .pn-dlg {
   width: min(520px, calc(100vw - 32px));
   padding: 28px;
-  border-radius: 24px;
+  border-radius: var(--pn-r);
   border: 1px solid var(--line);
   background: var(--surface-card);
   color: var(--ink);
@@ -604,6 +762,13 @@ a.pn-txt {
   cursor: default;
 }
 
+/* in the middle of the page, and not of the window */
+@media (min-width: 1024px) {
+  .pn-toast {
+    left: calc(50% + var(--pn-side-w) / 2);
+    max-width: calc(100vw - var(--pn-side-w) - 32px);
+  }
+}
 @media (max-width: 1099px) {
   .pn-nav {
     margin-left: 8px;
@@ -644,8 +809,8 @@ a.pn-txt {
     bottom: 0;
     z-index: 40;
     display: flex;
-    background: var(--sky-1);
-    border-top: 1px solid var(--night-line);
+    background: var(--pn-side);
+    border-top: 1px solid var(--pn-side-line);
     padding-bottom: env(safe-area-inset-bottom);
   }
   .pn-bar a {
@@ -684,31 +849,30 @@ a.pn-txt {
     font-size: 12px;
   }
   .pn-main {
-    padding: 18px var(--gutter-phone) calc(120px + env(safe-area-inset-bottom));
+    --pn-gutter: var(--gutter-phone);
+    padding-block: 16px calc(120px + env(safe-area-inset-bottom));
   }
   .pn-h1 {
-    font-size: 32px;
+    font-size: 26px;
   }
-  .pn-lead {
-    font-size: 16px;
-  }
-  .pn-back {
-    margin-top: -10px;
+  .pn-h1,
+  .pn-top {
+    margin-bottom: 16px;
+    padding-bottom: 16px;
   }
   .pn-filter {
     flex-direction: column;
     align-items: stretch;
-    margin: 12px 0;
+    margin: 0 0 12px;
   }
   .pn-tabs {
     width: 100%;
-    margin: 12px 0;
-    padding: 4px;
+    margin: 0 0 12px;
   }
   .pn-tab {
     flex: 1 1 auto;
+    min-height: 44px;
     padding: 0 8px;
-    font-size: 14.5px;
   }
   .pn-search {
     flex: 1 1 100%;

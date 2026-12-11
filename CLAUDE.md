@@ -51,7 +51,8 @@ Rules for AI coding sessions in this repository. Details: [README.md](README.md)
 - Panel (`/painel`, seller and owner): `docs/ARCHITECTURE.md`, "The panel". A new section is one line in
   `src/features/shell/domain/panel-sections.ts`, added with its screen; its CSS is a file of its own (`panel-*.css`) on
   top of `panel.css` and `panel-fields.css`. The toast, the question, one sending at a time, the search, "Mostrar mais…" and the icons are in
-  `src/lib/ui/panel/`. "Loja" (`/painel/loja`, owner only) has a menu of its own: a page of it is a line of `storePages`. The layout guards nothing: each page checks the access. Who works in the store lands there after
+  `src/lib/ui/panel/`. "Loja" (`/painel/loja`, owner only) has a menu of its own: a page of it is a line of `storePages`. From 1024 px the menu is beside the page, so one column is
+  `(max-width: 899px), (min-width: 1024px) and (max-width: 1199px)`; the panel's colours are in `panel-palette.css`. The layout guards nothing: each page checks the access. Who works in the store lands there after
   the login (`landingPath()`). A link to an order inside it is `panelOrderHref(number)`, never with `prefetch={true}`.
 - Phone keyboard in the panel: `PhoneKeyboard` puts `is-typing` on `<html>`; a bar fixed at the bottom hides with it.
   Going down a form, `ScrollDirection` puts `is-going-down` on `<html>`: the menu slides away and the "Salvar" takes its place.

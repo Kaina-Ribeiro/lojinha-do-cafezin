@@ -1,6 +1,6 @@
 /* "Itens" of the panel, from prototipo/painel/painel.css: the bag of the game with the parchment of the chosen item,
-   and the item and kit forms beside the shop window. Leather is only in the bag. Up to 899 px the parchment is a
-   sheet that comes up from below, and the forms are one column. */
+   and the item and kit forms beside the shop window. Leather is only in the bag. In one column (up to 899 px,
+   and from 1024 to 1199 px beside the menu) the parchment is a sheet that comes up from below. */
 :root {
   --pn-lit: inset 0 1px 0 rgba(255, 244, 210, 0.7), 0 0 0 1px rgba(104, 62, 20, 0.45);
   --pn-well: linear-gradient(180deg, rgba(16, 5, 1, 0.62), rgba(30, 11, 4, 0.4));
@@ -8,18 +8,28 @@
 
 /* --- the bag --- */
 .pn-bag {
-  margin-top: 24px;
-  padding: 26px;
+  padding: 20px;
+  border-radius: var(--pn-r);
   overflow: clip;
+  box-shadow:
+    0 0 0 1px rgba(240, 176, 74, 0.45),
+    var(--pn-shadow);
 }
 .pn-bag::before {
   content: '';
   position: absolute;
   inset: 0;
-  background:
-    radial-gradient(46% 70% at 30% 34%, rgba(255, 166, 84, 0.2), transparent 72%), var(--pn-noise);
+  border-radius: inherit;
+  background: radial-gradient(46% 70% at 30% 34%, rgba(255, 166, 84, 0.2), transparent 72%);
   mix-blend-mode: soft-light;
   pointer-events: none;
+}
+/* OLED: the leather in one colour, as every card there. */
+:root[data-theme='dark'][data-tone='oled'] .pn-bag {
+  background: var(--leather-2);
+}
+:root[data-theme='dark'][data-tone='oled'] .pn-bag::before {
+  display: none;
 }
 .pn-bag-in {
   position: relative;
@@ -315,14 +325,6 @@ input:placeholder-shown + .pn-bx {
   overflow-wrap: break-word;
   text-wrap: balance;
 }
-/* three squares in a row: the longest names need a fourth line */
-@media (max-width: 699px) {
-  .pn-cell-n {
-    -webkit-line-clamp: 4;
-    font-size: 13px;
-    letter-spacing: -0.015em;
-  }
-}
 .pn-cell-n i {
   font-style: normal;
   white-space: pre-wrap;
@@ -429,25 +431,15 @@ input:placeholder-shown + .pn-bx {
 }
 .pn-sheet {
   position: sticky;
-  top: calc(var(--header-height) + 20px);
+  top: calc(var(--pn-over) + 20px);
   display: flex;
   flex-direction: column;
   padding: 24px 28px 24px;
-  border-radius: 18px;
   text-align: center;
-  box-shadow:
-    inset 0 0 0 1px var(--parch-edge),
-    inset 0 0 28px rgba(160, 110, 50, 0.25),
-    0 14px 34px rgba(0, 0, 0, 0.36);
-}
-/* the stitching is an outline, so it stays still when a tall parchment scrolls on a low screen */
-.pn-sheet {
-  max-height: calc(100vh - var(--header-height) - 40px);
+  max-height: calc(100vh - var(--pn-over) - 40px);
   overflow: auto;
   overscroll-behavior: contain;
   scrollbar-width: none;
-  outline: 1.5px dashed var(--parch-stitch);
-  outline-offset: -10px;
 }
 .pn-sheet > * {
   position: relative;
@@ -467,7 +459,7 @@ input:placeholder-shown + .pn-bx {
 .pn-r1 {
   width: 198px;
   height: 198px;
-  border: 1px solid rgba(138, 88, 34, 0.3);
+  border: 1px solid var(--pn-gold);
 }
 .pn-floor {
   position: absolute;
@@ -500,7 +492,7 @@ input:placeholder-shown + .pn-bx {
   font-size: 26px;
   line-height: 1.14;
   letter-spacing: -0.03em;
-  color: var(--qp);
+  color: var(--pn-paper-title);
   text-wrap: balance;
   overflow-wrap: anywhere;
 }
@@ -512,18 +504,18 @@ input:placeholder-shown + .pn-bx {
   margin: 10px 0 0;
   font-size: 15px;
   font-weight: 600;
-  color: var(--parch-ink-2);
+  color: var(--pn-paper-ink-2);
 }
 .pn-meta .pn-gem {
-  color: var(--parch-ink);
+  color: var(--pn-paper-ink);
 }
 .pn-ctl {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(max-content, 1fr);
   margin: 18px 0 0;
   padding: 14px 0 16px;
-  border-top: 1.5px dashed var(--parch-stitch);
-  border-bottom: 1.5px dashed var(--parch-stitch);
+  border-top: 1px solid var(--pn-gold);
+  border-bottom: 1px solid var(--pn-gold);
 }
 .pn-ctl > div {
   display: flex;
@@ -531,10 +523,8 @@ input:placeholder-shown + .pn-bx {
   align-items: center;
   gap: 4px;
 }
-/* drawn, not a border: WebKit on the iPhone's 3x screen loses a lone dashed side */
 .pn-ctl > div + div {
-  background: repeating-linear-gradient(180deg, var(--parch-stitch) 0 4px, transparent 4px 7px) 0
-    0 / 1.5px 100% no-repeat;
+  border-left: 1px solid var(--pn-gold);
 }
 .pn-ctl .pn-step,
 .pn-bykit {
@@ -543,7 +533,7 @@ input:placeholder-shown + .pn-bx {
 .pn-l {
   font-size: 14.5px;
   font-weight: 600;
-  color: var(--parch-ink-2);
+  color: var(--pn-paper-ink-2);
 }
 .pn-ctl .is-out .pn-l,
 .pn-note.is-out {
@@ -551,13 +541,13 @@ input:placeholder-shown + .pn-bx {
   font-weight: 800;
 }
 .pn-ctl .is-out .pn-step {
-  box-shadow: 0 0 0 2px #b4513c;
+  box-shadow: 0 0 0 2px var(--pn-bad);
 }
 .pn-bykit {
   font-size: 16px;
   font-weight: 600;
   line-height: 44px;
-  color: var(--parch-ink-2);
+  color: var(--pn-paper-ink-2);
 }
 .pn-bykit small {
   display: block;
@@ -570,13 +560,13 @@ input:placeholder-shown + .pn-bx {
   margin-right: 3px;
   font-size: 30px;
   letter-spacing: -0.03em;
-  color: var(--parch-ink);
+  color: var(--pn-paper-ink);
 }
 .pn-note {
   margin: 14px 0 0;
   font-size: 15px;
   line-height: 1.4;
-  color: var(--parch-ink-2);
+  color: var(--pn-paper-ink-2);
   text-wrap: balance;
 }
 /* what the buyer reads about it; the pieces, in a kit */
@@ -585,7 +575,7 @@ input:placeholder-shown + .pn-bx {
   list-style: none;
   margin: 14px 0 0;
   padding: 0 0 14px;
-  border-bottom: 1.5px dashed var(--parch-stitch);
+  border-bottom: 1px solid var(--pn-gold);
   text-align: left;
   font-size: 15px;
   line-height: 1.35;
@@ -600,7 +590,7 @@ input:placeholder-shown + .pn-bx {
   flex: none;
   max-width: 55%;
   overflow-wrap: anywhere;
-  color: var(--parch-ink-2);
+  color: var(--pn-paper-ink-2);
   font-weight: 600;
 }
 .pn-facts dd {
@@ -632,28 +622,23 @@ input:placeholder-shown + .pn-bx {
   font-weight: 700;
   white-space: nowrap;
 }
+.pn-sheet,
 .pn-sheet .pn-num {
-  color: var(--parch-ink);
-  border-color: var(--parch-ink-2);
-}
-.pn-sheet {
-  --ring: var(--parch-focus);
+  --ring: var(--pn-paper-focus);
 }
 .pn-sheet .pn-num {
-  --ring: var(--parch-focus);
+  border-color: var(--pn-paper-field);
+  background: none;
+  color: var(--pn-paper-ink);
+}
+.pn-sheet .pn-num > span {
+  color: var(--pn-paper-ink-2);
 }
 .pn-sheet .pn-step {
-  background: rgba(110, 66, 20, 0.14);
+  background: var(--pn-paper-well);
 }
-.pn-sheet .pn-step button {
-  color: var(--parch-ink);
-}
-.pn-sheet .pn-step button::before {
-  background: #fffaf0;
-  box-shadow: 0 1px 3px rgba(80, 44, 10, 0.35);
-}
-.pn-sheet .pn-step input {
-  color: var(--parch-ink);
+.pn-sheet .pn-step :is(button, input) {
+  color: var(--pn-paper-ink);
 }
 .pn-sheet-ft {
   display: grid;
@@ -665,7 +650,8 @@ input:placeholder-shown + .pn-bx {
   padding-top: 12px;
 }
 /* a low screen (a 768 px notebook): everything smaller, and the footer stays in sight if it still scrolls */
-@media (min-width: 900px) and (max-height: 860px) {
+@media (min-width: 900px) and (max-width: 1023px) and (max-height: 860px),
+  (min-width: 1200px) and (max-height: 860px) {
   .pn-stage {
     height: 122px;
   }
@@ -702,7 +688,8 @@ input:placeholder-shown + .pn-bx {
     bottom: -24px;
     margin: auto -16px -14px;
     padding: 12px 16px 14px;
-    background: linear-gradient(180deg, transparent, var(--parch-3) 14px);
+    border-top: 1px solid var(--pn-gold);
+    background: var(--pn-paper);
   }
 }
 .pn-sheet-ft .pn-lbtn {
@@ -718,13 +705,13 @@ input:placeholder-shown + .pn-bx {
   gap: 8px;
   min-height: 44px;
   padding: 0 2px;
-  color: var(--parch-active);
+  color: var(--pn-paper-active);
   font-size: 15px;
   font-weight: 800;
   text-decoration: none;
 }
 .pn-sheet .pn-sw {
-  color: var(--parch-ink);
+  color: var(--pn-paper-ink);
 }
 .pn-sheet .pn-sw i {
   background: #8f6f4b;
@@ -733,7 +720,7 @@ input:placeholder-shown + .pn-bx {
   background: #2f8a58;
 }
 .pn-sheet :is(a, button):focus-visible {
-  outline-color: var(--parch-focus);
+  outline-color: var(--pn-paper-focus);
 }
 
 /* --- item and kit forms --- */
@@ -742,15 +729,11 @@ input:placeholder-shown + .pn-bx {
   grid-template-columns: 372px minmax(0, 1fr);
   gap: 28px;
   align-items: start;
-  margin-top: 22px;
 }
 .pn-show {
   position: sticky;
-  top: calc(var(--header-height) + 20px);
+  top: calc(var(--pn-over) + 20px);
   overflow: clip;
-  border-radius: var(--radius-tile);
-  background: var(--surface-card);
-  box-shadow: var(--pn-soft);
   text-align: center;
 }
 .pn-show h2 {
@@ -777,7 +760,9 @@ input:placeholder-shown + .pn-bx {
   pointer-events: none;
 }
 .pn-shelf .icard {
-  box-shadow: var(--pn-soft);
+  box-shadow:
+    0 0 0 1px var(--item-border),
+    0 8px 20px rgba(90, 50, 30, 0.1);
 }
 .pn-shelf .pn-mine .icard {
   box-shadow:
@@ -790,12 +775,9 @@ input:placeholder-shown + .pn-bx {
 .pn-photo {
   position: relative;
   padding: 20px 24px 24px;
-  border-top: 1.5px dashed var(--parch-stitch);
-  background: var(--pn-noise), linear-gradient(180deg, var(--parch-1), var(--parch-2));
-  color: var(--parch-ink);
-}
-[data-theme='dark'] .pn-photo {
-  background: var(--pn-noise), linear-gradient(180deg, var(--parch-2), var(--parch-3));
+  border-top: 1px solid var(--pn-gold);
+  background: var(--pn-paper);
+  color: var(--pn-paper-ink);
 }
 .pn-mini {
   display: none;
@@ -805,7 +787,7 @@ input:placeholder-shown + .pn-bx {
   margin-top: 12px;
   font-size: 14.5px;
   line-height: 1.45;
-  color: var(--parch-ink-2);
+  color: var(--pn-paper-ink-2);
   text-wrap: balance;
 }
 .pn-sec {
@@ -815,7 +797,7 @@ input:placeholder-shown + .pn-bx {
   padding: 26px 0 30px;
 }
 .pn-sec + .pn-sec {
-  border-top: 1px solid var(--line);
+  border-top: 1px solid var(--line-soft);
 }
 .pn-sec h2 + p {
   margin: -16px 0 0;
@@ -850,15 +832,15 @@ input:placeholder-shown + .pn-bx {
   display: flex;
   align-items: center;
   gap: 9px;
-  min-height: 50px;
+  min-height: 48px;
   /* the name starts on the left and the check's room (12 + 20 + 8 px) is kept on every option, chosen or not, so
      choosing moves nothing and the name never meets the check (11/12/2026: at 320 px the centred "Excelente" ran
      under it) */
   padding: 0 40px 0 16px;
   white-space: nowrap;
-  border-radius: 14px;
-  border: 1px solid var(--pn-edge);
-  font-weight: 800;
+  border-radius: 12px;
+  border: 1px solid var(--line-field);
+  font-weight: 700;
   font-size: 15.5px;
   color: var(--ink-2);
   cursor: pointer;
@@ -919,8 +901,8 @@ input:placeholder-shown + .pn-bx {
 }
 /* the attributes as the table they become on the item's page */
 .pn-attrs {
-  border: 1px solid var(--pn-edge);
-  border-radius: 14px;
+  border: 1px solid var(--line-field);
+  border-radius: 12px;
   overflow: clip;
 }
 .pn-attr {
@@ -944,13 +926,13 @@ input:placeholder-shown + .pn-bx {
 .pn-attr input:first-child {
   color: var(--ink-2);
   font-weight: 600;
-  background: color-mix(in srgb, var(--ink) 4%, transparent);
+  background: var(--surface-sunken);
   border-right: 1px solid var(--line);
 }
 .pn-attr input:is(:focus, :focus-visible) {
   outline: 2.5px solid var(--violet);
-  outline-offset: -5px;
-  border-radius: 11px;
+  outline-offset: -4px;
+  border-radius: 10px;
 }
 .pn-attr input::placeholder {
   color: var(--ink-3);
@@ -996,12 +978,9 @@ input:placeholder-shown + .pn-bx {
   gap: 12px;
   padding: 22px 12px 16px;
   border-radius: 18px;
-  background: color-mix(in srgb, var(--parch-2) 46%, var(--surface-card));
-  box-shadow: inset 0 0 0 1px var(--item-border);
+  background: var(--surface-sunken);
+  box-shadow: inset 0 0 0 1px var(--line);
   text-align: center;
-}
-[data-theme='dark'] .pn-piece {
-  background: rgba(255, 255, 255, 0.04);
 }
 .pn-piece + .pn-piece::before {
   content: '+';
@@ -1074,7 +1053,7 @@ input:placeholder-shown + .pn-bx {
   font-size: 15px;
   font-weight: 700;
 }
-/* a sentence about something that went wrong, on the parchment: it is the same paper in both themes */
+/* a sentence about something that went wrong, on the paper */
 :is(.pn-sheet, .pn-photo) :is(.pn-err, .co-err) {
   margin: 12px 0 0;
   color: var(--pn-bad);
@@ -1130,10 +1109,7 @@ input:placeholder-shown + .pn-bx {
   }
 }
 .pn-pick button[aria-pressed='true'] {
-  background: color-mix(in srgb, var(--parch-2) 46%, var(--surface-card));
-}
-[data-theme='dark'] .pn-pick button[aria-pressed='true'] {
-  background: rgba(255, 255, 255, 0.07);
+  background: var(--line-soft);
 }
 .pn-pick button:focus-visible {
   outline-offset: -3px;
@@ -1160,7 +1136,7 @@ input:placeholder-shown + .pn-bx {
   display: grid;
   place-content: center;
 }
-@media (max-width: 1099px) {
+@media (max-width: 1379px) {
   .pn-bag-in {
     grid-template-columns: minmax(0, 1fr) 320px;
     gap: 18px;
@@ -1192,12 +1168,9 @@ input:placeholder-shown + .pn-bx {
     grid-column: 1 / -1;
   }
 }
-@media (max-width: 899px) {
+@media (max-width: 899px), (min-width: 1024px) and (max-width: 1199px) {
   .pn-bag {
     overflow: visible;
-  }
-  .pn-bag::before {
-    border-radius: 32px;
   }
   .pn-bag-in {
     grid-template-columns: minmax(0, 1fr);
@@ -1247,7 +1220,8 @@ input:placeholder-shown + .pn-bx {
     overscroll-behavior: contain;
     transform: translateX(-50%);
     visibility: hidden;
-    border-radius: 24px 24px 0 0;
+    border-radius: var(--pn-r) var(--pn-r) 0 0;
+    border-width: 1px 0 0;
     padding: 26px 26px calc(22px + env(safe-area-inset-bottom));
   }
   @keyframes pn-up {
@@ -1259,9 +1233,6 @@ input:placeholder-shown + .pn-bx {
   .pn-sheet.is-open {
     visibility: visible;
     animation: pn-up 0.26s cubic-bezier(0.2, 0.8, 0.3, 1);
-  }
-  .pn-sheet {
-    outline: none;
   }
   .pn-sheet .pn-sheet-x {
     position: absolute;
@@ -1276,8 +1247,8 @@ input:placeholder-shown + .pn-bx {
     padding: 0;
     border: 0;
     border-radius: 999px;
-    background: rgba(110, 66, 20, 0.14);
-    color: var(--parch-ink);
+    background: var(--pn-paper-well);
+    color: var(--pn-paper-ink);
     cursor: pointer;
   }
   .pn-stage {
@@ -1307,9 +1278,10 @@ input:placeholder-shown + .pn-bx {
   .pn-window {
     order: 3;
     overflow: clip;
-    border-radius: var(--radius-tile);
+    border: 1px solid var(--line);
+    border-radius: var(--pn-r);
     background: var(--surface-card);
-    box-shadow: var(--pn-soft);
+    box-shadow: var(--pn-shadow);
     text-align: center;
   }
   .pn-photo {
@@ -1317,10 +1289,10 @@ input:placeholder-shown + .pn-bx {
     align-items: center;
     gap: 18px;
     padding: 18px 20px;
-    border: 1px solid var(--parch-edge);
-    border-radius: 20px;
+    border: 1px solid var(--pn-gold);
+    border-radius: var(--pn-r);
     text-align: left;
-    box-shadow: var(--pn-soft);
+    box-shadow: var(--pn-shadow);
   }
   .pn-photo small {
     margin-top: 8px;
@@ -1348,26 +1320,8 @@ input:placeholder-shown + .pn-bx {
   }
 }
 @media (max-width: 699px) {
-  /* 16 px from the screen, like the text above it (spacing minimums of 10/12/2026) */
   .pn-bag {
-    margin: 18px 0 0;
-    padding: 14px;
-    border-radius: 24px;
-  }
-  .pn-bag::before,
-  .pn-bag .k-band,
-  .pn-bag .k-eo {
-    border-radius: 24px;
-  }
-  .pn-bag .k-band {
-    padding: 8px;
-  }
-  .pn-bag .k-ei {
-    inset: 8px;
-    border-radius: 16px;
-  }
-  .pn-bag .k-rv {
-    display: none;
+    padding: 12px;
   }
   .pn-bag-l {
     padding: 8px 4px 10px;
@@ -1402,8 +1356,8 @@ input:placeholder-shown + .pn-bx {
     letter-spacing: -0.02em;
   }
   .pn-grid {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 20px 6px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 24px 12px;
   }
   .pn-cell-slot,
   .pn-well {
@@ -1419,21 +1373,16 @@ input:placeholder-shown + .pn-bx {
     height: 27px;
     font-size: 14px;
   }
-  .pn-cell-n {
-    max-width: min(106px, 100%);
-    text-wrap: wrap;
-  }
   .pn-blank {
     min-height: 164px;
   }
-  .pn-blank:nth-child(n + 10) {
+  .pn-blank:nth-child(n + 7) {
     display: none;
   }
   .pn-sheet {
     padding-inline: 22px;
   }
   .pn-edit {
-    margin-top: 16px;
     gap: 14px;
   }
   .pn-photo {
@@ -1449,9 +1398,6 @@ input:placeholder-shown + .pn-bx {
   .pn-sec {
     gap: 18px;
     padding: 22px 0 24px;
-  }
-  .pn-name {
-    font-size: 20px;
   }
   .pn-qs {
     gap: 8px;
@@ -1544,42 +1490,6 @@ input:placeholder-shown + .pn-bx {
   }
   .pn-thumb .in {
     border-radius: 13px;
-  }
-  .pn-cell-slot,
-  .pn-well {
-    width: 78px;
-    height: 78px;
-    border-radius: 17px;
-  }
-  .pn-cell-slot .in {
-    border-radius: 14px;
-  }
-  .is-out .pn-tag {
-    left: -3px;
-    right: -3px;
-    padding: 0;
-  }
-  .pn-sheet .pn-num {
-    gap: 3px;
-  }
-  .pn-sheet .pn-num input {
-    font-size: 26px;
-  }
-  .pn-sheet .pn-num input[size='8'] {
-    font-size: 21px;
-  }
-  .pn-sheet .pn-num input[size='9'] {
-    font-size: 18px;
-  }
-  .pn-cell-pr.is-long {
-    font-size: 14.5px;
-    letter-spacing: -0.03em;
-  }
-  .pn-cell-pr.is-long small {
-    font-size: 11px;
-  }
-  .pn-cell-n {
-    font-size: 13.5px;
   }
 }
 @media (prefers-reduced-motion: reduce) {
