@@ -699,11 +699,16 @@ test('the way between the store and the panel, for each one', async ({ page, bro
     header(owner).getByRole('link', { name: 'Minhas compras' }).filter({ visible: true }),
   ).toBeVisible()
   const account = header(owner).getByRole('button', { name: /^Café ?, sua conta$/ })
-  if (await account.isVisible()) await account.click()
-  await header(owner)
+  const toPanel = header(owner)
     .getByRole('link', { name: /^Painel/ })
     .filter({ visible: true })
-    .click()
+  // A click before React wakes the header opens nothing (a busy CI machine, 11/12/2026): again until it opens.
+  if (await account.isVisible())
+    await expect(async () => {
+      if ((await toPanel.count()) === 0) await account.click()
+      await expect(toPanel).toBeVisible({ timeout: 2_000 })
+    }).toPass()
+  await toPanel.click()
   await expect(owner).toHaveURL('/painel')
 
   // For a buyer it does not exist.
