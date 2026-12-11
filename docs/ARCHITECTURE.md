@@ -579,6 +579,11 @@ an order says which version was accepted, and the words of an older version are 
   token (a fixed text on a light card that stays light in dark, a shadow) is a café tone too, never the old
   blue-violet; the only blues and violets left are the logo's circle, the game's qualities and Discord's own
   button. Plan and phases: `docs/plans/visual-cafe.md`.
+- **OLED has no gradient in a card (11/12/2026, Gabriel's "A, sem degradê"):** a card or a block inside one is a single
+  colour, `var(--surface-card)`: no sky band in the seller's card (`.it-sban`), no glow under the home's best seller
+  (`.hm-top-art`), no night in the payment and Pix boxes (`.mt-night`), the login and the empty "Minhas compras".
+  Each is a rule under `:root[data-theme='dark'][data-tone='oled']` next to the component; a line (the buy box's 3 px
+  `::before`) is not a card and stays. A new card with a gradient gets its OLED rule in the same PR.
 - **Focus:** the rings in `base.css` are defaults with no weight (`:where()`), so a component's rule always wins. One ring
   per control, in the shape of what is seen: a field in a pill has `outline: none` and the pill draws the ring with
   `:has(input:focus-visible)`. `e2e/focus.spec.ts` counts the rings of every field.

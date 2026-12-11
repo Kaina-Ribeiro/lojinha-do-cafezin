@@ -881,6 +881,21 @@
 .mc-sky .it-star {
   z-index: -1;
 }
+/* OLED: no sky in the card; the seal lies on the card's own colour. */
+:root[data-theme='dark'][data-tone='oled'] .mc-sky {
+  height: auto;
+  padding-top: 40px;
+  background: var(--surface-card);
+}
+:root[data-theme='dark'][data-tone='oled'] .mc-sky .it-star {
+  display: none;
+}
+:root[data-theme='dark'][data-tone='oled'] .mc-seal {
+  margin-bottom: 0;
+}
+:root[data-theme='dark'][data-tone='oled'] .mc-emsg {
+  padding-top: 24px;
+}
 .mc-seal {
   display: inline-flex;
   align-items: center;

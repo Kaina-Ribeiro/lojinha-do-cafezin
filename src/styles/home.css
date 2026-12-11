@@ -642,6 +642,10 @@
   align-items: center;
   justify-content: center;
 }
+/* OLED: the card's own colour under the picture; only its gold frame and glow are lit. */
+:root[data-theme='dark'][data-tone='oled'] .hm-top-art {
+  background: var(--surface-card);
+}
 .hm-top-badges {
   position: absolute;
   top: 18px;

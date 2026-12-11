@@ -404,6 +404,10 @@
     transparent 58%
   );
 }
+/* OLED: one flat tint of the medal, no gradient in the row. */
+:root[data-theme='dark'][data-tone='oled'] .pn-rank .is-top {
+  background: color-mix(in srgb, var(--m) 10%, transparent);
+}
 .pn-rank .is-top .pn-rk-slot {
   width: 76px;
   height: 76px;

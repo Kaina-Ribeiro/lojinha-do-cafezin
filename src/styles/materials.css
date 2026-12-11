@@ -24,6 +24,10 @@
     radial-gradient(120% 90% at 88% 130%, rgba(179, 96, 58, 0.55) 0%, rgba(110, 58, 34, 0) 70%),
     linear-gradient(180deg, var(--sky-1) 0%, var(--sky-2) 52%, var(--sky-3) 100%);
 }
+/* OLED: no gradient inside a card, so the night is the card's own colour (no stars, no glow). */
+:root[data-theme='dark'][data-tone='oled'] .mt-night {
+  background: var(--surface-card);
+}
 .mt-tray {
   --qd: var(--qp);
   position: relative;

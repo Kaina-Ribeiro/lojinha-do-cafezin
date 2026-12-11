@@ -292,6 +292,10 @@
   padding: 26px 32px 24px;
   border-radius: 0 0 calc(var(--radius-tile) - 1px) calc(var(--radius-tile) - 1px);
 }
+/* OLED: the night is the card's colour (materials.css), so a divider marks where the payment starts. */
+:root[data-theme='dark'][data-tone='oled'] .co-pay {
+  border-top: 1px solid var(--line);
+}
 .co-payrow {
   display: flex;
   align-items: center;
@@ -353,6 +357,9 @@
   margin: 0 -32px;
   padding: 30px 32px 32px;
   border-radius: calc(var(--radius-tile) - 1px) calc(var(--radius-tile) - 1px) 0 0;
+}
+:root[data-theme='dark'][data-tone='oled'] .px-top {
+  border-bottom: 1px solid var(--line);
 }
 /* The dot that pulses, here and in the chips of the orders (orders.css): a disc of 9 px grows 6 px to each side. */
 :is(.px-status, .pd-chip) {
