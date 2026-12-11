@@ -4,6 +4,7 @@
 // projects run last, one phone after the other (playwright.config.ts).
 import { expect, test, type Page } from '@playwright/test'
 import pg from 'pg'
+import { emptyTables } from './empty-tables'
 import { openPanel } from './open-panel'
 import { reseed } from './seed-database'
 
@@ -18,7 +19,7 @@ const PEARL = 'perola-de-dano-nivel-4'
 
 /** Back to the demo stock and orders, which the purchase tests of the other projects may have left changed. */
 async function reset() {
-  await db.query('TRUNCATE orders, last_nicks, rate_limits CASCADE')
+  await emptyTables(db, 'orders', 'last_nicks', 'rate_limits')
   await reseed()
 }
 test.beforeAll(reset)
