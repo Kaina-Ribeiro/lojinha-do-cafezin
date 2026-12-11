@@ -41,9 +41,17 @@ export function LegalPage({
           ) : null}
         </div>
         <nav className="lg-tabs" aria-label="Termos e políticas">
-          {Object.entries(legalPages).map(([name, { path, title }]) => (
-            <Link key={name} href={path} aria-current={name === page ? 'page' : undefined}>
-              {title}
+          {/* The three whole names do not fit one line on a phone: there it shows the short one, and
+              the link is still read with the whole name. */}
+          {Object.entries(legalPages).map(([name, { path, title, tab }]) => (
+            <Link
+              key={name}
+              href={path}
+              aria-label={title}
+              aria-current={name === page ? 'page' : undefined}
+            >
+              <span className="lg-tab-long">{title}</span>
+              <span className="lg-tab-short">{tab}</span>
             </Link>
           ))}
         </nav>
