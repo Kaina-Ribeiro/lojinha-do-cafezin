@@ -1,7 +1,8 @@
 // Playwright globalSetup: writes the demo data into `lojinha_e2e` once the app is up. Playwright
 // starts the web server before its globalSetup, so by now the app has booted on the EMPTY
 // database and migrated it itself (smoke.spec.ts); the home tests then need the seeded items.
-import { execSync } from 'node:child_process'
+import { execSync, spawn, type ChildProcess } from 'node:child_process'
+import { createInterface } from 'node:readline'
 import pg from 'pg'
 
 const adminBase = (process.env.DATABASE_URL_ADMIN ?? 'postgres://lojinha:lojinha@127.0.0.1:5435')
@@ -28,17 +29,51 @@ const EXTRA_ITEMS = `
 
 const url = `${adminBase}/lojinha_e2e`
 
+// A variable already set wins over .env, so the seed goes to the e2e database, never `lojinha`.
+// The password is the one of e2e/login.spec.ts.
+const e2eEnv = () => ({
+  ...process.env,
+  APP_ENV: 'local',
+  DATABASE_URL: url,
+  DEMO_PASSWORD: 'cafezin-e2e',
+})
+
 /** Runs a command of the repository on the e2e database, and not on the one of the developer's .env. */
 export function runOnE2eDatabase(command: string) {
-  // A variable already set wins over .env, so the seed goes to the e2e database, never `lojinha`.
-  // The password is the one of e2e/login.spec.ts.
-  const env = {
-    ...process.env,
-    APP_ENV: 'local',
-    DATABASE_URL: url,
-    DEMO_PASSWORD: 'cafezin-e2e',
+  execSync(command, { env: e2eEnv(), stdio: 'inherit' })
+}
+
+/** The seed of this worker, kept open (e2e/seed-loop.ts), and its answers line by line. */
+let seeder: { child: ChildProcess; answers: AsyncIterator<string> } | undefined
+
+/** Puts the demo data back, like `pnpm seed`, in 0.2 s instead of 1.5 s. */
+export async function reseed() {
+  if (!seeder) {
+    const child = spawn(
+      process.execPath,
+      [
+        '--import',
+        'tsx',
+        '--conditions=react-server',
+        '--env-file-if-exists=.env',
+        'e2e/seed-loop.ts',
+      ],
+      { env: e2eEnv(), stdio: ['pipe', 'pipe', 'inherit'] },
+    )
+    // It must not keep the worker alive: it ends by itself when its stdin closes.
+    child.unref()
+    seeder = { child, answers: createInterface({ input: child.stdout! })[Symbol.asyncIterator]() }
   }
-  execSync(command, { env, stdio: 'inherit' })
+  seeder.child.stdin!.write('seed\n')
+  for (;;) {
+    const { value, done } = await seeder.answers.next()
+    if (done) {
+      seeder = undefined
+      throw new Error('the seed of e2e/seed-loop.ts ended before answering')
+    }
+    if (value === 'seed:ok') return
+    if (value.startsWith('seed:error')) throw new Error(value)
+  }
 }
 
 export default async function seedDatabase() {

@@ -1,7 +1,8 @@
 // The purchase up to the order waiting for the Pix (task 3.3): item or kit → login → checkout → order
-// page. It runs in projects of its own, one width after the other and after every other file
-// (playwright.config.ts), because a purchase changes the stock the catalog tests read. Each test starts
-// with no orders and the demo stock. It uses the second server, which has the demo login.
+// page. It runs in a project of its own, at 375 px only, after the public pages (playwright.config.ts),
+// because a purchase changes the stock the catalog tests read; the layout of its page at every width is in
+// e2e/widths.spec.ts. Each test starts with no orders and the demo stock. It uses the second server, which
+// has the demo login.
 import { expect, test, type Page } from '@playwright/test'
 import pg from 'pg'
 
