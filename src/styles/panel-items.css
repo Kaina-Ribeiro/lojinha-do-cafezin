@@ -818,11 +818,27 @@ input:placeholder-shown + .pn-bx {
   margin: -16px 0 0;
   color: var(--ink-2);
 }
+/* The qualities sit 4 in a row, or 2, only while each option still holds "Excelente" with 16 px before it and the
+   check's 40 px after it, also when Linux draws the letters 13% wider: 163 px. Otherwise one per line. The rule reads
+   the field's own width, so the panel's columns at each screen width need no number of their own (11/12/2026). */
+.pn-quality {
+  container: quality / inline-size;
+}
 .pn-qs {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: minmax(0, 1fr);
   gap: 10px;
   margin-top: 8px;
+}
+@container quality (min-width: 336px) {
+  .pn-qs {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@container quality (min-width: 682px) {
+  .pn-qs {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
 }
 .pn-q {
   /* a disc with the check cut out of it, so it takes the colour of the theme */
@@ -830,9 +846,13 @@ input:placeholder-shown + .pn-bx {
   position: relative;
   display: flex;
   align-items: center;
-  justify-content: center;
   gap: 9px;
   min-height: 50px;
+  /* the name starts on the left and the check's room (12 + 20 + 8 px) is kept on every option, chosen or not, so
+     choosing moves nothing and the name never meets the check (11/12/2026: at 320 px the centred "Excelente" ran
+     under it) */
+  padding: 0 40px 0 16px;
+  white-space: nowrap;
   border-radius: 14px;
   border: 1px solid var(--pn-edge);
   font-weight: 800;
@@ -840,6 +860,9 @@ input:placeholder-shown + .pn-bx {
   color: var(--ink-2);
   cursor: pointer;
   transition: background-color 0.15s ease;
+}
+.pn-q i {
+  flex: none;
 }
 .pn-q input {
   position: absolute;
@@ -857,7 +880,6 @@ input:placeholder-shown + .pn-bx {
 }
 /* the chosen one: a strong edge and a check. The quality's own colour made "Comum" (grey) look switched off */
 .pn-q:has(:checked) {
-  padding-right: 24px;
   color: var(--ink);
   border-color: var(--ink);
   background: var(--surface-card);
@@ -1166,9 +1188,6 @@ input:placeholder-shown + .pn-bx {
   .pn-trio > :last-child {
     grid-column: 1 / -1;
   }
-  .pn-qs {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
 }
 @media (max-width: 899px) {
   .pn-bag {
@@ -1324,9 +1343,6 @@ input:placeholder-shown + .pn-bx {
   .pn-trio > :last-child {
     grid-column: auto;
   }
-  .pn-qs {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
 }
 @media (max-width: 699px) {
   /* 16 px from the screen, like the text above it (spacing minimums of 10/12/2026) */
@@ -1435,7 +1451,6 @@ input:placeholder-shown + .pn-bx {
     font-size: 20px;
   }
   .pn-qs {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 8px;
   }
   .pn-trio {

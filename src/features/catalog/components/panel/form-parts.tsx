@@ -203,7 +203,7 @@ export function QualityField({
 }) {
   const name = useId()
   return (
-    <fieldset className="pn-f">
+    <fieldset className="pn-f pn-quality">
       <legend className="l">Qualidade</legend>
       <div className="pn-qs">
         {QUALITIES.map((quality) => (

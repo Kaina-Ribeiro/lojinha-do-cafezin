@@ -254,3 +254,46 @@ test('no star of the home lies behind a word', async ({ page }) => {
     expect(touched, `${width} px`).toEqual([])
   })
 })
+
+// The chosen quality's check never meets its name: 12 px from the edge, 8 px to the check, one line, and choosing
+// another quality moves no name nor changes a height (11/12/2026: at 320 px the check lay over "Excelente").
+for (const path of ['/painel/itens/novo', '/painel/itens/novo-kit'])
+  test(`the names of the qualities on ${path} keep away from the check`, async ({ page }) => {
+    await openPanel(page)
+    await atEachWidth(page, path, async (width) => {
+      await page.evaluate(() => document.fonts.ready)
+      let before = ''
+      for (const quality of ['Comum', 'Raro', 'Excelente', 'Épico']) {
+        await page.getByRole('radio', { name: quality, exact: true }).check({ force: true })
+        const options = await page.locator('.pn-q').evaluateAll((labels) =>
+          labels.map((label) => {
+            const box = label.getBoundingClientRect()
+            const range = document.createRange()
+            range.selectNodeContents([...label.childNodes].find((node) => node.nodeType === 3)!)
+            const name = range.getBoundingClientRect()
+            const lines = [...range.getClientRects()].filter((line) => line.width > 1).length
+            const check = getComputedStyle(label, '::after')
+            const checkLeft = box.right - parseFloat(check.right) - parseFloat(check.width)
+            return {
+              text: label.textContent,
+              place: `${Math.round(name.left - box.left)},${Math.round(box.height)}`,
+              tight:
+                name.left - box.left < 12 ||
+                (label.querySelector('input')!.checked && checkLeft - name.right < 8) ||
+                lines > 1 ||
+                label.scrollWidth > label.clientWidth + 1,
+            }
+          }),
+        )
+        const tight = options.filter((option) => option.tight).map((option) => option.text)
+        expect(tight, `${width} px, ${quality} chosen`).toEqual([])
+        const now = options.map((option) => option.place).join(' ')
+        expect(
+          new Set(options.map((option) => option.place.split(',')[1])).size,
+          `${width} px`,
+        ).toBe(1)
+        if (before) expect(now, `${width} px, ${quality} chosen`).toBe(before)
+        before = now
+      }
+    })
+  })
