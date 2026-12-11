@@ -200,6 +200,13 @@
 .en-sky:has(.en-kick) .it-star:nth-child(4) {
   display: none;
 }
+/* OLED: the sky half takes the card's own colour, so the box is one colour. */
+:root[data-theme='dark'][data-tone='oled'] .en-sky {
+  background: var(--surface-card);
+}
+:root[data-theme='dark'][data-tone='oled'] .en-sky .it-star {
+  display: none;
+}
 .en-kick {
   margin: 0;
   font-size: 15px;

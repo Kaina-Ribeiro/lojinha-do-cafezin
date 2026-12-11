@@ -635,6 +635,16 @@
 .it-sid > .it-av {
   margin-top: -32px;
 }
+/* OLED: no sky band, so the card is one colour; the avatar sits inside it, beside the name. */
+:root[data-theme='dark'][data-tone='oled'] .it-sban {
+  display: none;
+}
+:root[data-theme='dark'][data-tone='oled'] .it-sbody {
+  padding-top: 24px;
+}
+:root[data-theme='dark'][data-tone='oled'] .it-sid > .it-av {
+  margin-top: 0;
+}
 .it-sid > div {
   flex: 1;
   min-width: 0;

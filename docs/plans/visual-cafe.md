@@ -16,6 +16,8 @@ store and in the panel, a third theme "OLED" (pure black), and a theme menu with
 - OLED = `data-theme="dark"` + `data-tone="oled"`. Page, header, the home's sky and the hill are #000
   (`--sky-1..4`, `--sky-hill`); only the sunset band (`--sky-5..7`) and the orange glow under the header stay lit.
   Cards #0e0a07; secondary buttons keep a warm fill, never the page's colour.
+- OLED, no gradient in a card (Gabriel, 11/12, option "A, sem degradê"): every card and block inside one is one
+  colour; only lines (the 3 px top of the buy box) and the item's own frame and glow stay lit.
 - The theme button opens a menu (Claro, Escuro, OLED); its icon is the current theme's (sun, moon outline, filled
   moon). Esc closes, arrows move, focus goes back to the button. Same button in the site header and `PanelHeader`.
   The choice persists like today's theme.
@@ -24,13 +26,13 @@ store and in the panel, a third theme "OLED" (pure black), and a theme menu with
 
 ## Phases
 
-| #   | Phase                                                                                                        | Status                |
-| --- | ------------------------------------------------------------------------------------------------------------ | --------------------- |
-| 1   | Tokens café + OLED (generator writes the OLED block), fixed colours outside the tokens                       | done: PR #81          |
-| 2   | Theme menu with 3 options (domain, boot script, `ThemeMenu`, focus and width e2e)                            | in progress (this PR) |
-| 3   | Site screens: compare the 6 store screens with the canvas in the 3 themes, fix the differences               | pending               |
-| 4   | Panel structure "dir3": side menu at ≥1024 px, Loja pages inside it, phone tabs, `--d-*` palette, panel OLED | pending               |
-| 5   | Panel screens: compare the 10 panel screens with the canvas in the 3 themes, fix the differences             | pending               |
+| #   | Phase                                                                                                        | Status       |
+| --- | ------------------------------------------------------------------------------------------------------------ | ------------ |
+| 1   | Tokens café + OLED (generator writes the OLED block), fixed colours outside the tokens                       | done: PR #81 |
+| 2   | Theme menu with 3 options (domain, boot script, `ThemeMenu`, focus and width e2e)                            | done: PR #82 |
+| 3   | Site screens: compare the 6 store screens with the canvas in the 3 themes, fix the differences               | pending      |
+| 4   | Panel structure "dir3": side menu at ≥1024 px, Loja pages inside it, phone tabs, `--d-*` palette, panel OLED | pending      |
+| 5   | Panel screens: compare the 10 panel screens with the canvas in the 3 themes, fix the differences             | pending      |
 
 Each phase is its own PR into `release/v0.1`. Done when: `pnpm check` and the e2e of the touched screens are green,
 `hover.test.ts` and `light-scroll.test.ts` stay green, and the screenshots at 375, 768, 1024 and 1440 px in the
