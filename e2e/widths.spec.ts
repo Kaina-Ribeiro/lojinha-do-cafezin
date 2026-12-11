@@ -38,8 +38,10 @@ for (const path of ['/', '/itens'])
 for (const [path, grid] of [
   ['/', '#vitrine .vgrid'],
   ['/itens', '.ct-grid'],
+  // its row keeps a card 214 px wide on every phone: "Excelente" beside "Por unidade" left only "Por" on 10/12/2026
+  ['/item/cupons-pacote-com-1000', '.it-more'],
 ] as const)
-  test(`what a card of ${path} says stays inside it, and its badges don't meet`, async ({
+  test(`what a card of ${path} says stays inside it, and its badges meet neither each other nor the picture`, async ({
     page,
   }) => {
     await atEachWidth(page, path, async (width) => {
@@ -49,8 +51,8 @@ for (const [path, grid] of [
           const out = [...card.querySelectorAll('.vr-body *')]
             .map((part) => part.getBoundingClientRect())
             .some((box) => box.width > 0 && (box.left < side.left || box.right > side.right))
-          const [quality, tag] = ['.vr-q', '.vr-tag'].map((badge) =>
-            card.querySelector(badge)?.getBoundingClientRect(),
+          const [quality, tag, picture] = ['.vr-q', '.vr-tag', '.vr-tile .islot'].map((part) =>
+            card.querySelector(part)?.getBoundingClientRect(),
           )
           const met =
             quality &&
@@ -58,10 +60,21 @@ for (const [path, grid] of [
             quality.right > tag.left &&
             quality.bottom > tag.top &&
             tag.bottom > quality.top
+          // The picture sits between the badges: on 10/12/2026 it slid under the tag and cut "×1.000" to ".000".
+          const covered =
+            picture &&
+            [quality, tag].some(
+              (badge) =>
+                badge &&
+                badge.left < picture.right &&
+                picture.left < badge.right &&
+                badge.top < picture.bottom &&
+                picture.top < badge.bottom,
+            )
           const cut = [...card.querySelectorAll('.vr-tag')].some(
             (badge) => badge.scrollHeight > badge.clientHeight,
           )
-          return out || met || cut ? [card.textContent.slice(0, 40)] : []
+          return out || met || covered || cut ? [card.textContent.slice(0, 40)] : []
         }),
       )
       expect(broken, `${width} px`).toEqual([])

@@ -264,6 +264,8 @@
    fit beside it stay. The others go to a second line, out of sight, so a number is never cut in half. */
 .vr .vr-badges {
   position: absolute;
+  /* the badges lie on the picture, never under it */
+  z-index: 1;
   inset: 12px 12px auto;
   display: flex;
   align-items: flex-start;
@@ -315,9 +317,9 @@
 .vr .vr-tile {
   container-type: inline-size;
 }
-@container (max-width: 212px) {
+@container (max-width: 224px) {
   /* with 12 px inside each badge the two no longer fit side by side: the tag goes down to the tile's corner, as on the
-     phone */
+     phone. The widest pair, "Excelente" and "Por unidade", takes 223 px of the tile; at 212 the tag lost "unidade". */
   .vr .vr-badges {
     inset: 6px;
     flex-direction: column;
@@ -328,12 +330,16 @@
     align-self: flex-end;
     max-width: 100%;
   }
-  /* and the picture moves up between them, at the phone's size */
+  /* and the picture moves up between them, at the phone's size: 32 px from the tile's top whatever the tile's own
+     padding is (16, or 32 on the phone; a margin added to it put the picture over the tag, 10/12/2026) */
   .vr .vr-tile .islot {
-    align-self: flex-start;
+    position: absolute;
+    top: 32px;
+    left: 0;
+    right: 0;
+    margin: 0 auto;
     width: 84px;
     height: 84px;
-    margin-top: 30px;
     border-radius: 19px;
   }
   .vr .vr-tile .islot .in {
