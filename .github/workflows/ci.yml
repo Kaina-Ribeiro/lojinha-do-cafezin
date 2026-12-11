@@ -51,7 +51,8 @@ jobs:
           node-version-file: .node-version
           # On the owner's PC (vars.RUNS_ON) the pnpm store stays on the runner's disk, so `pnpm install` takes
           # 1 s; the Actions cache only added a restore and a save of 6 to 13 s per job.
-          cache: ${{ vars.RUNS_ON && '' || 'pnpm' }}
+          # `a && '' || b` is always b: an empty text is false in these expressions, so the test comes first.
+          cache: ${{ !vars.RUNS_ON && 'pnpm' || '' }}
       - run: pnpm install --frozen-lockfile
       - name: Audit production dependencies
         run: pnpm audit --prod --audit-level=high
@@ -98,7 +99,8 @@ jobs:
           node-version-file: .node-version
           # On the owner's PC (vars.RUNS_ON) the pnpm store stays on the runner's disk, so `pnpm install` takes
           # 1 s; the Actions cache only added a restore and a save of 6 to 13 s per job.
-          cache: ${{ vars.RUNS_ON && '' || 'pnpm' }}
+          # `a && '' || b` is always b: an empty text is false in these expressions, so the test comes first.
+          cache: ${{ !vars.RUNS_ON && 'pnpm' || '' }}
       - run: pnpm install --frozen-lockfile
       - name: Unit and integration tests
         run: pnpm test
@@ -146,7 +148,8 @@ jobs:
           node-version-file: .node-version
           # On the owner's PC (vars.RUNS_ON) the pnpm store stays on the runner's disk, so `pnpm install` takes
           # 1 s; the Actions cache only added a restore and a save of 6 to 13 s per job.
-          cache: ${{ vars.RUNS_ON && '' || 'pnpm' }}
+          # `a && '' || b` is always b: an empty text is false in these expressions, so the test comes first.
+          cache: ${{ !vars.RUNS_ON && 'pnpm' || '' }}
       - run: pnpm install --frozen-lockfile
       - run: pnpm exec playwright install --with-deps chromium
       - name: End-to-end (build, boot on an empty database, 375 and 1440 px, Android)
