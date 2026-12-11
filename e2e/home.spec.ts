@@ -6,13 +6,16 @@ import { expect, test } from '@playwright/test'
 
 const sectionIds = ['mais', 'cats', 'vitrine', 'como', 'perguntas']
 
-test('the home shows every section in order and fits the screen in both themes', async ({
+test('the home shows every section in order and fits the screen in the three themes', async ({
   page,
 }) => {
-  for (const theme of ['light', 'dark']) {
+  for (const theme of ['light', 'dark', 'oled']) {
     await page.addInitScript((value) => localStorage.setItem('theme', value), theme)
     await page.goto('/')
-    await expect(page.locator('html')).toHaveAttribute('data-theme', theme)
+    await expect(page.locator('html')).toHaveAttribute(
+      'data-theme',
+      theme === 'light' ? 'light' : 'dark',
+    )
     await expect(page.locator('[data-hero]')).toBeVisible()
     const tops = await page.evaluate(
       (ids) => ids.map((id) => document.getElementById(id)?.getBoundingClientRect().top ?? NaN),

@@ -8,7 +8,7 @@ import { PanelIcon } from '@/lib/ui/panel/PanelIcon'
 import { currentSection, type MenuSection } from '../domain/panel-sections'
 import { AccountChip } from './AccountMenu'
 import { BrandMark } from './icons'
-import { ThemeButton } from './ThemeButton'
+import { ThemeMenu } from './ThemeMenu'
 import { ToSend } from './ToSend'
 
 /** The sections this person opens; `toSend` is the number on "Pedidos". */
@@ -41,7 +41,7 @@ export function PanelHeader({ account, ...menu }: Menu & { account: AccountSumma
           <Links {...menu} />
         </nav>
         <span className="it-sp" />
-        <ThemeButton />
+        <ThemeMenu />
         <Link href="/" className="lnk it-hd-wide">
           Ver a loja
         </Link>

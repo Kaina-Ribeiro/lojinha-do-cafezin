@@ -209,7 +209,7 @@ test('a page that fails shows the error page in the saved theme', async ({ page 
   expect(response!.status()).toBe(500)
   await expect(heading(page)).toHaveText('Algo deu errado')
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
-  await expect(page.getByRole('button', { name: 'Mudar para o modo claro' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Tema: Escuro' })).toBeVisible()
 })
 
 test('the three pages fit the screen in both themes', async ({ page }) => {

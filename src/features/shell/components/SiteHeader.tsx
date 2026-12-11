@@ -13,7 +13,7 @@ import type { PanelLink } from '../domain/header'
 import { AccountChip, AccountRows } from './AccountMenu'
 import { BrandMark, CloseIcon, MenuIcon } from './icons'
 import { SamePageLink } from './SamePageLink'
-import { ThemeButton } from './ThemeButton'
+import { ThemeMenu } from './ThemeMenu'
 import { ToSend } from './ToSend'
 import { useDismiss } from './use-dismiss'
 
@@ -122,7 +122,7 @@ export function SiteHeader({
           ))}
         </nav>
         <span className="it-sp" />
-        <ThemeButton />
+        <ThemeMenu />
         {buys ? (
           <Link href="/minhas-compras" className="lnk it-hd-wide" aria-current={onPurchases}>
             Minhas compras

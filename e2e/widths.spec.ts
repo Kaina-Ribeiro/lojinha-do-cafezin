@@ -35,6 +35,29 @@ for (const path of ['/', '/itens'])
     })
   })
 
+for (const path of ['/', '/itens'])
+  test(`the theme menu of ${path} opens inside the screen at every width`, async ({ page }) => {
+    await atEachWidth(page, path, async (width) => {
+      await page.getByRole('button', { name: /^Tema:/ }).click()
+      const menu = page.getByRole('menu', { name: 'Tema' })
+      await expect(menu).toBeVisible()
+      const out = await menu.evaluate((box) => {
+        const side = box.getBoundingClientRect()
+        const rows = [...box.querySelectorAll('[role=menuitemradio]')].map((row) =>
+          row.getBoundingClientRect(),
+        )
+        return (
+          side.left < 0 ||
+          side.right > innerWidth ||
+          rows.some((row) => row.height < 44 || row.left < side.left || row.right > side.right)
+        )
+      })
+      expect(out, `${width} px`).toBe(false)
+      await page.keyboard.press('Escape')
+      await expect(menu).toBeHidden()
+    })
+  })
+
 for (const [path, grid] of [
   ['/', '#vitrine .vgrid'],
   ['/itens', '.ct-grid'],

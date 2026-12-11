@@ -20,7 +20,7 @@ export function BrandMark() {
   )
 }
 
-/** Moon: shown in the light theme (the button switches to dark). */
+/** Moon outline: the dark theme. */
 export function MoonIcon({ className }: { className?: string }) {
   return (
     <svg className={className} width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">
@@ -35,7 +35,7 @@ export function MoonIcon({ className }: { className?: string }) {
   )
 }
 
-/** Sun: shown in the dark theme (the button switches to light). */
+/** Sun: the light theme. */
 export function SunIcon({ className }: { className?: string }) {
   return (
     <svg className={className} width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">
@@ -45,6 +45,37 @@ export function SunIcon({ className }: { className?: string }) {
         stroke="currentColor"
         strokeWidth="1.9"
         strokeLinecap="round"
+      />
+    </svg>
+  )
+}
+
+/** The OLED theme: the moon of the dark theme, filled. */
+export function MoonFilledIcon({ className }: { className?: string }) {
+  return (
+    <svg className={className} width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">
+      <path
+        d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"
+        fill="currentColor"
+        stroke="currentColor"
+        strokeWidth="1.9"
+        strokeLinejoin="round"
+      />
+    </svg>
+  )
+}
+
+/** The mark of the chosen row of a menu. */
+export function CheckIcon({ className }: { className?: string }) {
+  return (
+    <svg className={className} width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
+      <path
+        d="M5 12.5l4.5 4.5L19 7.5"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2.4"
+        strokeLinecap="round"
+        strokeLinejoin="round"
       />
     </svg>
   )
