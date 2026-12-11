@@ -614,6 +614,17 @@ an order says which version was accepted, and the words of an older version are 
   (`steps()`, or `--ease-12` of `motion.css`): the screen rests between them. The hero of the home and the kit stop when
   they leave the screen (`PauseOffScreen`, `KitStage`). `:hover` waits for the page to stop scrolling: write it as always,
   `postcss-still-hover.mjs` adds the condition in the build, with the mark of `scrollBootScript` on `<html>`.
+- **Hover (owner, 11/12/2026: nothing changes abruptly):** whatever a hover changes moves in 150 ms `ease-out`, the
+  tokens `--hover-time`, `--hover-ease` and `--hover` of `tokens.json` ("motion"). `base.css` gives every link, button,
+  label and field `transition: var(--hover-paint)` (colour, fill, edge, shadow, underline colour); a component with
+  its own `transition` starts it with `var(--hover-paint)` and adds what else it moves (`transform var(--hover)`). A
+  hover on a parent that changes a child puts the `transition` on the child. Two things cannot move, so they never
+  change: a gradient (`background-image`) and an underline that appears. A gradient that gives way to a flat fill
+  lives in a `::before` under the words that fades by `opacity` (`.chip` with `--chip-fill`, `.it-sgo`, `.px-back` in
+  `buttons.css`); a link keeps its underline always, clear (`text-decoration: underline transparent`), and the hover
+  gives it `currentColor`. Never animate width, height, margin or padding, and never change `font-weight` on hover.
+  `e2e/hover-transitions.spec.ts` moves a real mouse over every element a `:hover` rule paints, on the public pages,
+  the buyer's and the panel's, and fails on what changes outside its `transition`.
 - **Pictures** wait until they are near the screen (`Slot`); the one that opens a page is `first`.
 - **Font:** Plus Jakarta Sans through `next/font/google`, downloaded at build time and served from
   this site; `--font-sans` names its CSS variable first.
@@ -799,6 +810,14 @@ Server actions and route handlers are public endpoints, whoever the page was mea
 | Architecture | `tests/architecture.test.ts` | ESLint API + file system                                                                                                                                                                                                                                                                                                         | `pnpm test:unit` |
 | End to end   | `e2e/*.spec.ts`              | the production build booted on an empty `lojinha_e2e` database, at 375 and 1440 px; `order.spec.ts` and then `checkout.spec.ts` run last and alone, because they write orders and stock. A real iPhone (WebKit) and a real Android, with touch, run `focus.spec.ts` and then `phone.spec.ts`, the way from the search to the Pix | `pnpm e2e`       |
 | Image        | `scripts/docker-smoke.sh`    | the Docker image                                                                                                                                                                                                                                                                                                                 | CI job `docker`  |
+
+**What the CI runs.** The CI (`.github/workflows/ci.yml`) runs on the owner's PC, so it runs only what a PR can
+affect. Its `scope` job reads the PR's files and `scripts/ci-scope.mjs` says which jobs follow: docs, the
+prototype's boards and itodev's own checks need none; a `*.test.ts` or `src/test/` needs `test`; `e2e/` needs
+`e2e`; the app needs `test` and `e2e`; the image's files (Dockerfile, dependencies, `next.config.ts`, `env.ts`,
+the CI itself) need `docker` too. A file no rule knows gets `test` and `e2e`. Formatting and the audit (`format`)
+and lint and typecheck (`pr-checks`) run on every PR. A broken image that slipped through is still caught by the
+rc's deploy to itodev, before production.
 
 Integration tests that store images use the local storage container; CI runs the same RustFS image as a
 service. Catalog test rows come from the helpers in `src/test/catalog.ts`; tests outside

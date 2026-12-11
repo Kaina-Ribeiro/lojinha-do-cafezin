@@ -18,7 +18,7 @@
   padding: 11px 20px;
   text-decoration: none;
   color: var(--ink);
-  transition: background-color 0.15s ease;
+  transition: var(--hover-paint);
 }
 .trow + .trow {
   border-top: 1px solid var(--line-soft);
@@ -67,9 +67,8 @@
 }
 .row-go {
   transition:
-    color 0.15s ease,
-    transform 0.15s ease,
-    background-color 0.15s ease;
+    var(--hover-paint),
+    transform var(--hover);
 }
 @media (hover: hover) {
   .trow:hover .row-go {

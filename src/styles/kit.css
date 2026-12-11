@@ -1,5 +1,8 @@
 /* The Kit window and its approved animation (never change it), the leather frame (kwin) and the
    parchment categories (kparch, catb, ctab), copied from bundle.css in its order. */
+.catb .islot {
+  transition: box-shadow var(--hover);
+}
 @media (hover: hover) {
   .catb:hover .islot {
     box-shadow:
@@ -9,11 +12,6 @@
   .catb:hover .islot img {
     transform: scale(1.06);
   }
-}
-.ctab {
-  transition:
-    border-color 0.15s ease,
-    background-color 0.15s ease;
 }
 @media (hover: hover) {
   .ctab:hover {
@@ -366,8 +364,8 @@
 }
 .kit1 .k-prev .islot {
   transition:
-    transform 0.35s cubic-bezier(0.2, 0.7, 0.2, 1),
-    box-shadow 0.35s ease;
+    transform var(--hover),
+    box-shadow var(--hover);
 }
 @media (hover: hover) {
   .kit1 .k-prev:hover .islot {
@@ -520,8 +518,9 @@
 /* the others step back; their names stay readable */
 .kwin .kparch .catb .islot {
   transition:
-    opacity 0.2s ease,
-    filter 0.2s ease;
+    box-shadow var(--hover),
+    opacity var(--hover),
+    filter var(--hover);
 }
 .kwin .kparch.has-f .catb:not([aria-pressed='true'], [aria-current='true']) .islot {
   opacity: 0.5;
@@ -636,6 +635,7 @@
 }
 .catb strong {
   font-size: 15px;
+  transition: color var(--hover);
 }
 .k-rv-tl {
   left: 9px;

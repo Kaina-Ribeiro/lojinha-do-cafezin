@@ -32,7 +32,7 @@ describe('design tokens', () => {
     for (const token of json.color.tokens) {
       expect(root.get(token.name), token.name).toBe(token.value.light)
     }
-    for (const group of [json.spacing, json.radius, json.size]) {
+    for (const group of [json.spacing, json.radius, json.size, json.motion]) {
       for (const token of group.tokens) expect(root.get(token.name), token.name).toBe(token.value)
     }
     for (const token of json.shadow.tokens) {

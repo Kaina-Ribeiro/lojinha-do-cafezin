@@ -201,13 +201,14 @@ html:has(.pn-dlg[open]) {
   margin: -14px 0 2px;
   font-weight: 700;
   color: var(--ink-2);
-  text-decoration: none;
+  /* the line is always there, clear until the hover gives it colour: a line cannot fade in */
+  text-decoration: underline transparent;
+  text-underline-offset: 4px;
 }
 @media (hover: hover) {
   .pn-back:hover {
     color: var(--ink);
-    text-decoration: underline;
-    text-underline-offset: 4px;
+    text-decoration-color: currentColor;
   }
 }
 .pn-tabs {
@@ -299,8 +300,8 @@ html:has(.pn-dlg[open]) {
     inset 0 1px 0 var(--relief-hi),
     var(--shadow-relief);
   transition:
-    transform 0.15s ease,
-    border-color 0.15s ease;
+    var(--hover-paint),
+    transform 0.15s ease;
 }
 @media (hover: hover) {
   .pn-btn2:hover {
@@ -348,9 +349,8 @@ html:has(.pn-dlg[open]) {
     inset 0 1px 0 rgba(255, 226, 160, 0.28),
     0 5px 14px rgba(60, 26, 6, 0.26);
   transition:
-    transform 0.15s ease,
-    box-shadow 0.15s ease,
-    color 0.15s ease;
+    var(--hover-paint),
+    transform 0.15s ease;
 }
 .pn-lbtn.is-lg {
   min-height: 48px;
@@ -444,18 +444,19 @@ html:has(.pn-dlg[open]) {
   font: inherit;
   font-weight: 800;
   cursor: pointer;
+  /* the line is always there, clear until the hover gives it colour: a line cannot fade in */
+  text-decoration: underline transparent;
+  text-underline-offset: 4px;
 }
 a.pn-txt {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   min-width: 44px;
-  text-decoration: none;
 }
 @media (hover: hover) {
   .pn-txt:hover {
-    text-decoration: underline;
-    text-underline-offset: 4px;
+    text-decoration-color: currentColor;
   }
 }
 .pn-txt.is-soft {

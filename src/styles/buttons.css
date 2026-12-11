@@ -66,6 +66,38 @@
     inset 0 1px 0 var(--relief-hi),
     var(--shadow-relief);
 }
+/* Two of them trade the parchment for a flat sheet under the mouse ("Ver itens da ...", "Voltar ao item"). A gradient
+   cannot fade, so at rest the parchment and its light on top are a layer inside the edge, under the words: under the
+   mouse it fades while the button's own sheet and light come in. Rest and hover look as before (11/12/2026). */
+:is(.it-sgo, .px-back) {
+  position: relative;
+  isolation: isolate;
+  background: none;
+  box-shadow:
+    inset 0 1px 0 transparent,
+    var(--shadow-relief);
+}
+:is(.it-sgo, .px-back)::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: linear-gradient(180deg, var(--relief-1), var(--relief-2));
+  box-shadow: inset 0 1px 0 var(--relief-hi);
+  pointer-events: none;
+  transition: opacity var(--hover);
+}
+@media (hover: hover) {
+  :is(.it-sgo, .px-back):hover {
+    box-shadow:
+      inset 0 1px 0 var(--relief-hi),
+      var(--shadow-relief);
+  }
+  :is(.it-sgo, .px-back):hover::before {
+    opacity: 0;
+  }
+}
 .btn-theme {
   width: 40px;
   height: 40px;
@@ -82,6 +114,7 @@
 }
 .chip {
   display: inline-block;
+  isolation: isolate;
   padding: 7px 14px;
   border-radius: 999px;
   background: var(--night-glass);
@@ -90,6 +123,20 @@
   font-size: 14px;
   font-weight: 600;
   text-decoration: none;
+}
+/* A chip painted with a gradient (finish "Relevo") keeps it in this layer, under the words: under the mouse the layer
+   fades away while the flat fill of the hover comes in. A gradient itself cannot move (11/12/2026). */
+.chip::before {
+  content: '';
+  position: absolute;
+  inset: -1px;
+  z-index: -1;
+  /* a clear edge as wide as the chip's: the fill is laid on the inside and repeats under the edge, as before */
+  border: 1px solid transparent;
+  border-radius: inherit;
+  background: var(--chip-fill, none);
+  pointer-events: none;
+  transition: opacity var(--hover);
 }
 .sec-title {
   margin: 0;
@@ -106,9 +153,8 @@
 .btn {
   text-wrap: balance;
   transition:
-    background-color 0.15s ease,
-    transform 0.12s ease,
-    box-shadow 0.2s ease;
+    var(--hover-paint),
+    transform 0.12s ease;
   cursor: pointer;
 }
 .btn:active {
@@ -132,27 +178,31 @@
   }
 }
 .lnk {
-  text-decoration: none;
   font-weight: 700;
+}
+/* The underline is always there, clear: a line cannot fade in, its colour can (11/12/2026). */
+.lnk {
+  text-decoration: underline transparent;
 }
 @media (hover: hover) {
   .lnk:hover {
-    text-decoration: underline;
+    text-decoration-color: currentColor;
   }
 }
 .chip {
-  transition:
-    background-color 0.15s ease,
-    border-color 0.15s ease;
+  transition: var(--hover-paint);
 }
 @media (hover: hover) {
   .chip:hover {
-    background: rgba(255, 255, 255, 0.18) !important;
+    background-color: rgba(255, 255, 255, 0.18) !important;
     border-color: rgba(255, 255, 255, 0.4) !important;
+  }
+  .chip:hover::before {
+    opacity: 0;
   }
 }
 .faq-q {
-  transition: background-color 0.15s ease;
+  transition: var(--hover-paint);
 }
 @media (hover: hover) {
   .faq-q:hover {

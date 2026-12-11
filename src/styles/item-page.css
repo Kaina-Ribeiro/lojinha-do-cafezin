@@ -332,7 +332,9 @@
   font-size: 14px;
   font-weight: 600;
   color: var(--ink-2);
-  text-decoration: none;
+  /* the line is always there, clear until the hover gives it colour: a line cannot fade in */
+  text-decoration: underline transparent;
+  text-underline-offset: 3px;
 }
 /* 44px to the finger, on a line of 21 */
 .it-rline::after {
@@ -342,8 +344,7 @@
 }
 @media (hover: hover) {
   .it-rline:hover {
-    text-decoration: underline;
-    text-underline-offset: 3px;
+    text-decoration-color: currentColor;
   }
 }
 .it-qrow {
@@ -392,9 +393,7 @@
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  transition:
-    background-color 0.15s ease,
-    color 0.15s ease;
+  transition: var(--hover-paint);
 }
 @media (hover: hover) {
   .it-qty button:hover:not(:disabled) {

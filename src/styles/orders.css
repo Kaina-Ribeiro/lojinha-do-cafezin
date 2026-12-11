@@ -492,7 +492,7 @@
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  transition: background-color 0.15s ease;
+  transition: var(--hover-paint);
 }
 @media (hover: hover) {
   .pd-send:hover {
@@ -724,7 +724,7 @@
   box-sizing: border-box;
   text-decoration: none;
   color: var(--ink);
-  transition: background-color 0.15s ease;
+  transition: var(--hover-paint);
 }
 @media (hover: hover) {
   .mc-row:hover {
@@ -732,7 +732,7 @@
   }
 }
 .mc-go svg {
-  transition: transform 0.15s ease;
+  transition: transform var(--hover);
 }
 @media (hover: hover) {
   .mc-row:hover .mc-go svg {
@@ -766,6 +766,7 @@
   line-height: 1.25;
   letter-spacing: -0.01em;
   color: var(--ink);
+  transition: color var(--hover);
 }
 @media (hover: hover) {
   .mc-row:hover .mc-name {
@@ -792,6 +793,7 @@
 .mc-go {
   display: inline-flex;
   color: var(--ink-3);
+  transition: color var(--hover);
 }
 @media (hover: hover) {
   .mc-row:hover .mc-go {
@@ -1223,7 +1225,7 @@
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  transition: background-color 0.15s ease;
+  transition: var(--hover-paint);
 }
 @media (hover: hover) {
   .pd-draft button:hover {

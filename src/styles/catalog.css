@@ -130,9 +130,7 @@
   font-size: 14px;
   font-weight: 600;
   cursor: pointer;
-  transition:
-    border-color 0.15s ease,
-    background-color 0.15s ease;
+  transition: var(--hover-paint);
 }
 @media (hover: hover) {
   .ct-chip:hover {
@@ -264,9 +262,7 @@
   font-weight: 700;
   cursor: pointer;
   white-space: nowrap;
-  transition:
-    border-color 0.15s ease,
-    background-color 0.15s ease;
+  transition: var(--hover-paint);
 }
 .ct-qb i {
   width: 10px;

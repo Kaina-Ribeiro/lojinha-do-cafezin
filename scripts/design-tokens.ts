@@ -13,6 +13,8 @@ export type DesignTokens = {
   spacing: { tokens: { name: string; value: string }[] }
   radius: { tokens: { name: string; value: string }[] }
   size: { tokens: { name: string; value: string }[] }
+  /** The time of every hover (`--hover`), so nothing a hover changes jumps. */
+  motion: { tokens: { name: string; value: string }[] }
   shadow: { tokens: { name: string; value: string | ThemedValue }[] }
 }
 
@@ -40,7 +42,7 @@ export function buildTokensCss(tokens: DesignTokens): string {
     light.push([name, value.light])
     if (value.dark) dark.push([name, value.dark])
   }
-  for (const group of [tokens.spacing, tokens.radius, tokens.size]) {
+  for (const group of [tokens.spacing, tokens.radius, tokens.size, tokens.motion]) {
     for (const { name, value } of group.tokens) light.push([name, value])
   }
   for (const { name, value } of tokens.shadow.tokens) {

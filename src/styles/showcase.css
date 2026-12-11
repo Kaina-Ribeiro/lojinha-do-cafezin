@@ -64,10 +64,7 @@
   font-size: 14px;
   font-weight: 700;
   cursor: pointer;
-  transition:
-    border-color 0.15s ease,
-    background-color 0.15s ease,
-    color 0.15s ease;
+  transition: var(--hover-paint);
 }
 .vchip.all {
   padding: 0 18px;
@@ -122,8 +119,8 @@
   text-decoration: none;
   color: inherit;
   transition:
-    transform 0.2s ease,
-    box-shadow 0.2s ease;
+    var(--hover-paint),
+    transform var(--hover);
 }
 @media (hover: hover) {
   .icard:hover {
@@ -159,9 +156,9 @@
   visibility: hidden;
   transform: translateY(6px);
   transition:
-    opacity 0.16s ease,
-    transform 0.16s ease,
-    visibility 0.16s;
+    opacity var(--hover),
+    transform var(--hover),
+    visibility var(--hover);
   pointer-events: none;
 }
 .icard:focus-visible .itip {
@@ -562,8 +559,8 @@
     inset 0 1px 0 var(--relief-hi),
     var(--shadow-relief);
   transition:
-    transform 0.15s ease,
-    border-color 0.15s ease;
+    var(--hover-paint),
+    transform 0.15s ease;
 }
 @media (hover: hover) {
   .vmore:hover {
