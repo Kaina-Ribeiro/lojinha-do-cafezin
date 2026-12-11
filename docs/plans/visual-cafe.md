@@ -1,0 +1,45 @@
+# Plan: the café look and the OLED theme
+
+Approved by Gabriel on 11/12/2026, over a whole proposal session: warm café tones in place of the dark blue in the
+store and in the panel, a third theme "OLED" (pure black), and a theme menu with 3 options.
+
+- Reference ("gabarito"): the public canvas https://claude.ai/artifact/6qw7f3kYXMuvZHPknqvVBg, tabs
+  "Desktop · todas as telas, 3 temas" and "Mobile · todas as telas, 3 temas" (16 screens: 6 of the store, 10 of the
+  panel, each in claro, escuro and OLED), plus the pages "Tema · menu com 3 opções" and "Tema OLED · exemplo".
+- The approved layers were prototype overrides (`!important`) injected into screenshots of an older build. Here they
+  become tokens (`prototipo/design-system/tokens.json` → `pnpm tokens`) and component CSS.
+
+## Decided (do not revisit)
+
+- Café replaces the dark blue in the store AND in the panel. The panel also gets the "dir3" structure: the side menu
+  with icons from 1024 px, the store's pages inside it, a solid phone header, one kind of field, plain cards.
+- OLED = `data-theme="dark"` + `data-tone="oled"`. Page, header, the home's sky and the hill are #000
+  (`--sky-1..4`, `--sky-hill`); only the sunset band (`--sky-5..7`) and the orange glow under the header stay lit.
+  Cards #0e0a07; secondary buttons keep a warm fill, never the page's colour.
+- The theme button opens a menu (Claro, Escuro, OLED); its icon is the current theme's (sun, moon outline, filled
+  moon). Esc closes, arrows move, focus goes back to the button. Same button in the site header and `PanelHeader`.
+  The choice persists like today's theme.
+- Kept: the logo's circle (#1c1a48, brand), the game's quality colours (Raro, Excelente…), Discord's blue on the
+  Discord button and avatar.
+
+## Phases
+
+| #   | Phase                                                                                                        | Status                |
+| --- | ------------------------------------------------------------------------------------------------------------ | --------------------- |
+| 1   | Tokens café + OLED (generator writes the OLED block), fixed colours outside the tokens                       | in progress (this PR) |
+| 2   | Theme menu with 3 options (domain, boot script, `ThemeMenu`, focus and width e2e)                            | pending               |
+| 3   | Site screens: compare the 6 store screens with the canvas in the 3 themes, fix the differences               | pending               |
+| 4   | Panel structure "dir3": side menu at ≥1024 px, Loja pages inside it, phone tabs, `--d-*` palette, panel OLED | pending               |
+| 5   | Panel screens: compare the 10 panel screens with the canvas in the 3 themes, fix the differences             | pending               |
+
+Each phase is its own PR into `release/v0.1`. Done when: `pnpm check` and the e2e of the touched screens are green,
+`hover.test.ts` and `light-scroll.test.ts` stay green, and the screenshots at 375, 768, 1024 and 1440 px in the
+3 themes were compared side by side with the canvas, differences listed in the PR.
+
+## Notes per phase
+
+### Phase 1
+
+- Every value comes from `final-loja.css` (site) of the proposal; the dir3 panel palette (`--d-*`) waits for phase 4.
+- Fixed colours found by scanning `src/styles/*.css` for blue-violet hex and rgba (home search and chat, focus rings on
+  the night, the account dot, dropdowns, dialogs' backdrop, shadows tinted navy, the login card in dark).

@@ -486,7 +486,7 @@ a.pn-txt {
   background: var(--sky-2);
   color: var(--night-text);
   font-weight: 700;
-  box-shadow: 0 18px 40px rgba(5, 4, 20, 0.4);
+  box-shadow: 0 18px 40px rgba(12, 7, 4, 0.4);
   opacity: 0;
   visibility: hidden;
   transition:
@@ -543,7 +543,7 @@ a.pn-txt {
   border: 1px solid var(--line);
   background: var(--surface-card);
   color: var(--ink);
-  box-shadow: 0 30px 80px rgba(5, 4, 20, 0.4);
+  box-shadow: 0 30px 80px rgba(12, 7, 4, 0.4);
 }
 /* the keyboard is open: in the middle of what is left of the screen, and the field is in sight */
 .is-typing .pn-dlg {
@@ -554,7 +554,7 @@ a.pn-txt {
   overflow-y: auto;
 }
 .pn-dlg::backdrop {
-  background: rgba(10, 11, 38, 0.62);
+  background: rgba(20, 11, 6, 0.62);
 }
 .pn-dlg h2 {
   margin: 0 0 10px;

@@ -73,7 +73,7 @@
   box-shadow: 0 0 0 4px var(--violet-tint);
 }
 [data-theme='dark'] .fl-steps li.is-now .fl-sn {
-  color: #1b1b4d;
+  color: #2a1a10;
 }
 .fl-steps-m {
   display: none;
@@ -219,10 +219,10 @@
 [data-theme='dark'] .en-glass {
   background: #ffffff;
   --surface-card: #ffffff;
-  --ink: #17163a;
-  --ink-2: #4d4a6b;
-  --ink-3: #605c7d;
-  --line-soft: #eeebf5;
+  --ink: #2a1a10;
+  --ink-2: #5c4636;
+  --ink-3: #776150;
+  --line-soft: #f1ebe2;
   --quality-common-text: #6b6356;
   --quality-rare-text: #2457c5;
   --quality-excellent-text: #7a2fc0;
@@ -258,11 +258,11 @@
   gap: 6px;
   padding: 12px 12px 11px;
   border-radius: var(--radius-md);
-  background: rgba(10, 11, 38, 0.66);
+  background: rgba(20, 11, 6, 0.66);
   border: 1px solid rgba(255, 255, 255, 0.16);
   font-size: 13.5px;
   line-height: 1.3;
-  color: #dedaf4;
+  color: #f3e6d6;
 }
 .en-trust li svg {
   color: #ffd08a;

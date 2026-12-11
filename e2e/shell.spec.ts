@@ -101,7 +101,7 @@ test('the theme button switches with the keyboard and the choice survives a relo
   await expect(html).toHaveAttribute('data-theme', 'dark')
   await expect(page.getByRole('button', { name: 'Mudar para o modo claro' })).toBeVisible()
   const background = await page.evaluate(() => getComputedStyle(document.body).backgroundColor)
-  expect(background).toBe('rgb(14, 15, 44)') // surface-page, dark
+  expect(background).toBe('rgb(20, 14, 10)') // surface-page, dark café
 
   await page.getByRole('button', { name: 'Mudar para o modo claro' }).press('Space')
   await expect(html).toHaveAttribute('data-theme', 'light')

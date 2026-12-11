@@ -64,8 +64,8 @@
     var(--silver-3) 100%
   );
   box-shadow:
-    0 0 0 1px rgba(143, 139, 170, 0.35),
-    0 8px 22px rgba(28, 26, 72, 0.16);
+    0 0 0 1px rgba(160, 138, 116, 0.35),
+    0 8px 22px rgba(36, 22, 15, 0.16);
 }
 .islot.mb {
   background: linear-gradient(

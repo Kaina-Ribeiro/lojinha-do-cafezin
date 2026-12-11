@@ -55,7 +55,7 @@
   color: var(--ink-inverse);
 }
 [data-theme='dark'] .lg-tabs a[aria-current='page'] {
-  color: #1b1b4d;
+  color: #2a1a10;
 }
 .lg-tabs a:focus-visible,
 .lg-toc a:focus-visible,

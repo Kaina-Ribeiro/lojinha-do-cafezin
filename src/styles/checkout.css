@@ -236,7 +236,7 @@
   color: var(--ink-inverse);
 }
 [data-theme='dark'] .co-check:has(input:checked) .co-box {
-  color: #1b1b4d;
+  color: #2a1a10;
 }
 .co-check:has(input:focus-visible) {
   outline: 3px solid var(--focus);
@@ -374,7 +374,7 @@
   animation-timing-function: var(--ease-12);
 }
 .pd-chip.is-live i::before {
-  background: rgb(91, 68, 156);
+  background: #9a4a12;
   opacity: 0.45;
   animation-duration: 1.8s;
 }

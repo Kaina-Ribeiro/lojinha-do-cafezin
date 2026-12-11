@@ -193,7 +193,7 @@
     background: var(--violet-deep);
   }
   [data-theme='dark'] .pd-btn:hover {
-    background: #dcd3ff;
+    background: #fbe3c4;
   }
 }
 .pd-btn svg {
@@ -234,7 +234,7 @@
   cursor: default;
 }
 [data-theme='dark'] .pd-btn:disabled {
-  color: #9c99c6;
+  color: #b9a48e;
 }
 /* the chat */
 .pd-grid {
@@ -437,7 +437,7 @@
   color: var(--ink);
 }
 [data-theme='dark'] .is-them .pd-bub {
-  background: #2b2470;
+  background: #3a2618;
 }
 .is-me .pd-bub {
   border-radius: 16px 4px 16px 16px;
@@ -505,7 +505,7 @@
   cursor: default;
 }
 [data-theme='dark'] .pd-send:disabled {
-  color: #9c99c6;
+  color: #b9a48e;
 }
 /* beside the chat */
 .pd-side {
@@ -893,7 +893,7 @@
   color: var(--violet);
   border: 6px solid var(--surface-card);
   box-shadow:
-    0 14px 30px rgba(28, 26, 72, 0.22),
+    0 14px 30px rgba(36, 22, 15, 0.22),
     inset 0 0 0 2px var(--violet-tint);
 }
 .mc-emsg {

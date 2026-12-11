@@ -442,7 +442,7 @@
 }
 .pn-rank .ms .pos {
   background: linear-gradient(160deg, var(--silver-1), var(--silver-2));
-  color: #232046;
+  color: #2a1a10;
 }
 .pn-rank .mb .pos {
   background: linear-gradient(160deg, var(--copper-1), var(--copper-2));
@@ -578,7 +578,7 @@
 }
 .pn-team select option {
   background: #fff;
-  color: #17163a;
+  color: #2a1a10;
 }
 .pn-team .pn-txt.pn-txt {
   color: var(--parch-ink-2);
