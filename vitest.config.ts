@@ -36,7 +36,11 @@ export default defineConfig({
           globalSetup: ['src/test/integration-setup.ts'],
           // Files share one database: run them one after another.
           fileParallelism: false,
-          testTimeout: 15_000,
+          // The CI shares the owner's PC with the e2e, the Docker build and his own work: on 11/12 four
+          // setup hooks (bucket, emptying tables) passed the default 10 s with the PC at 92% of its memory,
+          // in a run 2.5x slower than usual. Room for a busy machine, not for a slow test.
+          testTimeout: 30_000,
+          hookTimeout: 30_000,
         },
       },
     ],
