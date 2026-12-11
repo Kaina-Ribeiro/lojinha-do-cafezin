@@ -1,5 +1,10 @@
-# CI for pull requests: tests (unit and integration), e2e in two halves, and the production Docker image.
-# Lint and typecheck run in the release-kit workflow `pr-checks` (.github/workflows/pr-checks.yml).
+# CI for pull requests, on the owner's PC (vars.RUNS_ON): it runs only what the PR can affect.
+# - `scope` reads the PR's files and says which jobs follow (scripts/ci-scope.mjs, tests/ci-scope.test.ts):
+#   docs only → none; logic tests only → `test`; e2e/ only → `e2e`; the app → `test` and `e2e`; the image's
+#   files (Dockerfile, dependencies, next.config.ts…) → `docker` too. A skipped job counts as passed.
+# - `format` (formatting and the audit) runs on every PR; lint and typecheck run in the release-kit workflow
+#   `pr-checks` (.github/workflows/pr-checks.yml).
+# - The e2e is one job: one build, one database, one storage (two halves on the same PC doubled them for nothing).
 # Not a required check yet: making it required changes a ruleset (owner's decision).
 # Machine: vars.RUNS_ON, a runner label: release-kit for the runner on the owner's PC
 # (release-kit, runner/); unset = ubuntu-latest. The kit's workflows read the same variable.
@@ -16,7 +21,43 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  scope:
+    runs-on: ${{ vars.RUNS_ON || 'ubuntu-latest' }}
+    timeout-minutes: 5
+    outputs:
+      test: ${{ steps.scope.outputs.test }}
+      e2e: ${{ steps.scope.outputs.e2e }}
+      docker: ${{ steps.scope.outputs.docker }}
+    steps:
+      # The merge commit of the PR and its first parent, the base: their diff is what the PR changes.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 2
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .node-version
+      - name: Which jobs this PR needs
+        id: scope
+        run: git diff --no-renames --name-only HEAD^1 HEAD | node scripts/ci-scope.mjs >> "$GITHUB_OUTPUT"
+
+  format:
+    runs-on: ${{ vars.RUNS_ON || 'ubuntu-latest' }}
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Audit production dependencies
+        run: pnpm audit --prod --audit-level=high
+      - run: pnpm format:check
+
   test:
+    needs: scope
+    if: needs.scope.outputs.test == 'true'
     runs-on: ${{ vars.RUNS_ON || 'ubuntu-latest' }}
     timeout-minutes: 10
     services:
@@ -55,22 +96,16 @@ jobs:
           node-version-file: .node-version
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - name: Audit production dependencies
-        run: pnpm audit --prod --audit-level=high
-      - run: pnpm format:check
       - name: Unit and integration tests
         run: pnpm test
 
-  # The end-to-end tests in two halves of about the same time (`projects()` in playwright.config.ts), each in a
-  # machine of its own: database, storage, build, servers and the counters of the login limit.
+  # Every e2e project in one job (playwright.config.ts): the public pages in parallel, then the orders, the
+  # purchases, the phones and the panel one after the other.
   e2e:
-    name: e2e (${{ matrix.half }} of 2)
+    needs: scope
+    if: needs.scope.outputs.e2e == 'true'
     runs-on: ${{ vars.RUNS_ON || 'ubuntu-latest' }}
-    timeout-minutes: 20
-    strategy:
-      fail-fast: false
-      matrix:
-        half: [1, 2]
+    timeout-minutes: 30
     services:
       postgres:
         image: postgres:17-alpine
@@ -110,10 +145,10 @@ jobs:
       - run: pnpm exec playwright install --with-deps chromium webkit
       - name: End-to-end (build, boot on an empty database, 375 and 1440 px, iPhone and Android)
         run: pnpm e2e
-        env:
-          E2E_HALF: ${{ matrix.half }}
 
   docker:
+    needs: scope
+    if: needs.scope.outputs.docker == 'true'
     runs-on: ${{ vars.RUNS_ON || 'ubuntu-latest' }}
     timeout-minutes: 15
     services:

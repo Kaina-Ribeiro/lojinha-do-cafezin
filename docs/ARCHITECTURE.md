@@ -800,6 +800,14 @@ Server actions and route handlers are public endpoints, whoever the page was mea
 | End to end   | `e2e/*.spec.ts`              | the production build booted on an empty `lojinha_e2e` database, at 375 and 1440 px; `order.spec.ts` and then `checkout.spec.ts` run last and alone, because they write orders and stock. A real iPhone (WebKit) and a real Android, with touch, run `focus.spec.ts` and then `phone.spec.ts`, the way from the search to the Pix | `pnpm e2e`       |
 | Image        | `scripts/docker-smoke.sh`    | the Docker image                                                                                                                                                                                                                                                                                                                 | CI job `docker`  |
 
+**What the CI runs.** The CI (`.github/workflows/ci.yml`) runs on the owner's PC, so it runs only what a PR can
+affect. Its `scope` job reads the PR's files and `scripts/ci-scope.mjs` says which jobs follow: docs, the
+prototype's boards and itodev's own checks need none; a `*.test.ts` or `src/test/` needs `test`; `e2e/` needs
+`e2e`; the app needs `test` and `e2e`; the image's files (Dockerfile, dependencies, `next.config.ts`, `env.ts`,
+the CI itself) need `docker` too. A file no rule knows gets `test` and `e2e`. Formatting and the audit (`format`)
+and lint and typecheck (`pr-checks`) run on every PR. A broken image that slipped through is still caught by the
+rc's deploy to itodev, before production.
+
 Integration tests that store images use the local storage container; CI runs the same RustFS image as a
 service. Catalog test rows come from the helpers in `src/test/catalog.ts`; tests outside
 `features/media` that store images create their bucket with `ensureTestBucket()` from
