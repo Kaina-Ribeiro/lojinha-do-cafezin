@@ -23,9 +23,9 @@
   margin-top: 22px;
   padding: 5px;
   border-radius: 999px;
-  background: var(--surface-card);
-  border: 1px solid var(--line);
-  box-shadow: var(--shadow-strip);
+  /* a track pressed into the page, so the three tabs read as one control (finish "Relevo", 10/12/2026) */
+  background: var(--relief-track);
+  box-shadow: var(--shadow-track);
 }
 .lg-tabs a {
   height: 40px;
@@ -381,6 +381,16 @@ div.lg-sec > :first-child {
   }
   .lg-note {
     margin-top: 16px;
+  }
+  /* below 360 px "Privacidade" no longer fits a third: it takes its own width, the other two share the rest */
+  @media (max-width: 359px) {
+    .lg-tabs {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+    }
+    .lg-tabs a {
+      padding-inline: 8px;
+      font-size: 13px;
+    }
   }
   .lg-doc {
     padding: 2px 18px 20px;

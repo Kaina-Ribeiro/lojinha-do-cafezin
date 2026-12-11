@@ -75,7 +75,6 @@
 @media (max-width: 699px) {
   .pn-paper {
     padding: 0 18px;
-    margin-inline: -8px;
   }
   .pn-save {
     bottom: calc(64px + env(safe-area-inset-bottom));

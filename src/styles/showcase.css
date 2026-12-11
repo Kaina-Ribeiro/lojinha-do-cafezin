@@ -53,8 +53,12 @@
   height: 42px;
   padding: 0 16px 0 6px;
   border-radius: 999px;
-  border: 1px solid var(--line-control);
-  background: var(--surface-card);
+  /* a chip in relief: a fill of its own and a step below it, never the page's white (finish "Relevo") */
+  border: 1px solid var(--chip-relief-edge);
+  background: linear-gradient(180deg, var(--chip-relief-1), var(--chip-relief-2));
+  box-shadow:
+    inset 0 1px 0 var(--relief-hi),
+    var(--shadow-relief-sm);
   color: var(--ink);
   font-family: inherit;
   font-size: 14px;
@@ -83,6 +87,7 @@
 .vchip[aria-pressed='true'] {
   background: var(--ink);
   border-color: var(--ink);
+  box-shadow: none;
   color: var(--ink-inverse);
 }
 .vchip:focus-visible,
@@ -259,6 +264,8 @@
    fit beside it stay. The others go to a second line, out of sight, so a number is never cut in half. */
 .vr .vr-badges {
   position: absolute;
+  /* the badges lie on the picture, never under it */
+  z-index: 1;
   inset: 12px 12px auto;
   display: flex;
   align-items: flex-start;
@@ -271,10 +278,13 @@
   align-items: center;
   gap: 6px;
   height: 24px;
-  padding: 0 9px;
+  padding: 0 var(--pad-chip);
   border-radius: 999px;
-  background: var(--item-label);
-  box-shadow: 0 0 0 1px rgba(122, 74, 20, 0.18);
+  /* a small sheet laid on the parchment (finish "Relevo") */
+  background: linear-gradient(180deg, var(--parch-chip-1), var(--parch-chip-2));
+  box-shadow:
+    inset 0 0 0 1px rgba(122, 74, 20, 0.32),
+    var(--shadow-relief-sm);
   font-size: 12px;
   font-weight: 800;
   color: var(--parch-ink);
@@ -286,33 +296,64 @@
   transform: rotate(45deg);
   background: var(--qr);
 }
+/* One line: the longest pack ("×100 pedras de fortalecimento") does not fit a phone's tile where letters are drawn on
+   whole pixels (Linux), and a second line hidden by the height read as "×100 pedras de". The "…" says there is more. */
 .vr .vr-tag {
   min-width: 0;
   overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
   text-align: center;
   height: 24px;
-  padding: 0 9px;
+  padding: 0 var(--pad-chip);
   border-radius: 7px;
   font-size: 12px;
   font-weight: 800;
   line-height: 24px;
   color: var(--item-tag);
   background: linear-gradient(180deg, var(--item-tag-1), var(--item-tag-2));
-  box-shadow: inset 0 0 0 1px rgba(242, 196, 90, 0.55);
+  box-shadow:
+    inset 0 0 0 1px rgba(242, 196, 90, 0.75),
+    inset 0 1px 0 rgba(255, 226, 160, 0.4),
+    0 2px 5px rgba(0, 0, 0, 0.35);
 }
 /* In a narrow tile the two badges have the size of the phone's, or they meet. */
 .vr .vr-tile {
   container-type: inline-size;
 }
-@container (max-width: 212px) {
+@container (max-width: 248px) {
+  /* with 12 px inside each badge the two no longer fit side by side: the tag goes down to the tile's corner, as on the
+     phone. The widest pair, "Excelente" and "Por unidade", takes 223 px of the tile on Windows and 238 on Linux, which
+     draws each letter on whole pixels (the CI, 11/12/2026: they met at 820 px); 10 more for the phones not measured. */
   .vr .vr-badges {
-    inset: 6px 6px auto;
+    inset: 6px;
+    flex-direction: column;
+    align-items: flex-start;
     gap: 4px;
+  }
+  .vr .vr-tag {
+    align-self: flex-end;
+    max-width: 100%;
+  }
+  /* and the picture moves up between them, at the phone's size: 32 px from the tile's top whatever the tile's own
+     padding is (16, or 32 on the phone; a margin added to it put the picture over the tag, 10/12/2026) */
+  .vr .vr-tile .islot {
+    position: absolute;
+    top: 32px;
+    left: 0;
+    right: 0;
+    margin: 0 auto;
+    width: 84px;
+    height: 84px;
+    border-radius: 19px;
+  }
+  .vr .vr-tile .islot .in {
+    border-radius: 16px;
   }
   .vr .vr-q,
   .vr .vr-tag {
     height: 22px;
-    padding: 0 6px;
+    padding: 0 var(--pad-chip);
     font-size: 11px;
     letter-spacing: -0.01em;
   }
@@ -348,6 +389,14 @@
   color: var(--qd);
   min-height: 2.6em;
   text-wrap: balance;
+}
+/* Below 360 px a word longer than the card ("Embelezamento") breaks with a hyphen instead of reaching its
+   side. Not wider: there the hyphen would also cut short words that fit ("Riso-nha"). */
+@media (max-width: 359px) {
+  .vr .of-name {
+    -webkit-hyphens: auto;
+    hyphens: auto;
+  }
 }
 .vr .of-seller {
   display: flex;
@@ -421,6 +470,14 @@
     gap: 3px;
   }
 }
+/* A 320 px phone leaves the card 117 px for the delivery: "Correio do jogo" at 12 px came 5 px from the card's edge
+   on Linux, which draws each letter on whole pixels (the CI, 11/12/2026). One size smaller keeps 8 px or more. */
+@container (max-width: 124px) {
+  .vr .of-del {
+    gap: 4px;
+    font-size: 11px;
+  }
+}
 .vgrid .vr {
   min-height: 100%;
 }
@@ -491,27 +548,30 @@
 .vit:not([data-f='all']) .vmorebar {
   display: none;
 }
+/* the secondary button of the store: parchment in relief, never the page's white (finish "Relevo", 10/12/2026) */
 .vmore {
   height: 50px;
   padding: 0 28px;
   border-radius: 999px;
-  border: 1px solid var(--item-more-border);
-  background: var(--surface-card);
+  border: 1.5px solid var(--relief-edge);
+  background: linear-gradient(180deg, var(--relief-1), var(--relief-2));
   font: 800 16px var(--font-sans);
-  color: var(--item-more-ink);
+  color: var(--relief-ink);
   cursor: pointer;
-  box-shadow: var(--shadow-more);
+  box-shadow:
+    inset 0 1px 0 var(--relief-hi),
+    var(--shadow-relief);
   transition:
-    border-color 0.15s ease,
-    box-shadow 0.15s ease;
+    transform 0.15s ease,
+    border-color 0.15s ease;
 }
 @media (hover: hover) {
   .vmore:hover {
-    border-color: var(--item-border-hover);
-    box-shadow:
-      0 0 0 3px rgba(232, 174, 68, 0.26),
-      0 8px 20px rgba(74, 44, 16, 0.1);
+    border-color: var(--relief-edge-hover);
   }
+}
+.vmore:active {
+  transform: translateY(1px);
 }
 .vmore:focus-visible {
   outline: 3px solid var(--orange-ink);

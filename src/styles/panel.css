@@ -218,8 +218,9 @@ html:has(.pn-dlg[open]) {
   margin: 22px 0 20px;
   padding: 5px;
   border-radius: 999px;
-  background: var(--surface-card);
-  box-shadow: var(--pn-soft);
+  /* a track pressed into the page, so the tabs read as one control (finish "Relevo") */
+  background: var(--relief-track);
+  box-shadow: var(--shadow-track);
 }
 .pn-tab {
   display: inline-flex;
@@ -275,8 +276,8 @@ html:has(.pn-dlg[open]) {
   color: var(--move-down);
   font-weight: 700;
 }
-/* the two supporting buttons: a tinted pill, never the fill of the surface under it, and the leather tag that
-   carries the item's quantity in the game */
+/* the two supporting buttons: parchment in relief, and the leather tag that carries the item's quantity in the game.
+   The parchment has a fill of its own, never the page's (finish "Relevo", owner's choice of 10/12/2026). */
 .pn-btn2 {
   flex: none;
   display: inline-flex;
@@ -286,31 +287,28 @@ html:has(.pn-dlg[open]) {
   min-height: 48px;
   padding: 0 20px;
   border-radius: 999px;
-  border: 1.5px solid var(--line-strong);
-  background: color-mix(in srgb, var(--violet) 8%, var(--surface-card));
-  color: var(--ink);
+  border: 1.5px solid var(--relief-edge);
+  background: linear-gradient(180deg, var(--relief-1), var(--relief-2));
+  color: var(--relief-ink);
   font: inherit;
   font-weight: 700;
   text-decoration: none;
   cursor: pointer;
   white-space: nowrap;
+  box-shadow:
+    inset 0 1px 0 var(--relief-hi),
+    var(--shadow-relief);
+  transition:
+    transform 0.15s ease,
+    border-color 0.15s ease;
 }
 @media (hover: hover) {
   .pn-btn2:hover {
-    background: color-mix(in srgb, var(--violet) 15%, var(--surface-card));
-    border-color: var(--ink-2);
+    border-color: var(--relief-edge-hover);
   }
 }
 .pn-btn2:active {
   transform: translateY(1px);
-}
-/* next to the page's title it sits on the page itself: white, with an edge and a short shadow */
-.pn-top .pn-btn2 {
-  border-color: var(--line-field);
-  background: var(--surface-card);
-  box-shadow:
-    0 1px 0 rgba(28, 26, 72, 0.16),
-    0 2px 6px rgba(28, 26, 72, 0.08);
 }
 .pn-btn2.is-bad {
   color: var(--move-down);
@@ -359,8 +357,10 @@ html:has(.pn-dlg[open]) {
   padding: 0 24px;
   font-size: 16px;
 }
+/* the icon and its word sit in the optical centre: as much room on the left as on the right */
 .pn-lbtn.is-lg:has(svg) {
-  padding-left: 18px;
+  gap: 7px;
+  padding-inline: 22px;
 }
 @media (hover: hover) {
   .pn-lbtn:hover {
@@ -683,7 +683,7 @@ a.pn-txt {
     font-size: 12px;
   }
   .pn-main {
-    padding: 18px 16px calc(120px + env(safe-area-inset-bottom));
+    padding: 18px var(--gutter-phone) calc(120px + env(safe-area-inset-bottom));
   }
   .pn-h1 {
     font-size: 32px;

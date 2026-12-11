@@ -532,8 +532,14 @@
 }
 /* a long nick never pushes its label out */
 .px-nick {
-  min-width: 0;
+  flex: none;
+  max-width: 65%;
   overflow-wrap: anywhere;
+}
+/* the label gives way first: at 320 px "Teste_Espaco" lost its last letter to a second line */
+.fl-rows > div:has(> .px-nick) > dt {
+  flex: 1 1 0;
+  min-width: 0;
 }
 /* the icon of a line keeps its size when the text wraps */
 .co-note svg,

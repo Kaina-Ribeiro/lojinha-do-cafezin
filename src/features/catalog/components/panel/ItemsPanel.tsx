@@ -199,7 +199,7 @@ export function ItemsPanel({ items: saved }: { items: PanelItem[] }) {
             Novo kit
           </Link>
           <Link className="pn-lbtn is-lg" href="/painel/itens/novo">
-            <PanelIcon name="plus" size={18} width={2.4} />
+            <PanelIcon name="plus" size={16} width={3.2} />
             Novo item
           </Link>
         </div>

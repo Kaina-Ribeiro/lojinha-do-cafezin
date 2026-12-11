@@ -48,6 +48,8 @@
   font-weight: 700;
   text-decoration: none;
 }
+/* the secondary button: parchment in relief, with a fill of its own, never the card's or the page's
+   (finish "Relevo", owner's choice of 10/12/2026) */
 .btn-line {
   display: inline-flex;
   align-items: center;
@@ -55,13 +57,14 @@
   height: 46px;
   padding: 0 18px 0 14px;
   border-radius: 999px;
-  /* a body of its own: never the fill of the card it sits on */
-  background: var(--violet-tint);
-  border: 1.5px solid color-mix(in srgb, var(--violet) 30%, transparent);
-  color: var(--violet-deep);
-  box-shadow: 0 1px 2px rgba(43, 36, 112, 0.1);
+  background: linear-gradient(180deg, var(--relief-1), var(--relief-2));
+  border: 1.5px solid var(--relief-edge);
+  color: var(--relief-ink);
   font-weight: 700;
   text-decoration: none;
+  box-shadow:
+    inset 0 1px 0 var(--relief-hi),
+    var(--shadow-relief);
 }
 .btn-theme {
   width: 40px;
@@ -113,8 +116,7 @@
 }
 @media (hover: hover) {
   .btn-line:hover {
-    border-color: var(--violet);
-    background: color-mix(in srgb, var(--violet) 14%, var(--surface-card));
+    border-color: var(--relief-edge-hover);
   }
 }
 .btn-cta:active {

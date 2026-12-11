@@ -595,6 +595,19 @@ an order says which version was accepted, and the words of an older version are 
   colours. `src/lib/ui/SkyShot.tsx` draws the dotted shot of the mark for an empty sky.
 - **Contrast:** text has 4.5:1 and the border of what people fill in (`--line-field`) 3:1, in both themes,
   on the peach top of the page too. `--line*` are for separating, never for a field.
+- **Spacing minimums (owner's decision, 10/12/2026, above the prototype):** text keeps `--pad-chip` (12 px) from the
+  sides of a badge, tag, tab or chip; `--pad-card` (16 px) from a card's side on the phone, `--pad-tile` (12 px) in a
+  small tile of 3 columns; and the panel's boxes keep `--gutter-phone` (16 px) from the screen. The values are tokens of
+  `tokens.json` ("spacing"), so changing one number changes every place. `e2e/widths.spec.ts` measures them, and
+  `docs/audits/2026-12-10-espacamento-e-bugs.md` has the measured before and after.
+- **Finish "Relevo" (owner's choice, 10/12/2026, above the prototype):** a secondary button (`.btn-line`, `.vmore`,
+  `.pn-btn2`) never has the fill of what is behind it: it is parchment in relief (`--relief-1`/`--relief-2`, edge
+  `--relief-edge`, `--shadow-relief`), a gold glass in the dark theme, and a lighter sheet on a letter's parchment
+  (`.pn-letter` sets the values). Chips and filters have a fill of their own (`--chip-relief-*`), the quality badge is a
+  small sheet on the parchment (`--parch-chip-*`), tabs sit in a sunk track (`--relief-track`, `--shadow-track`), and the
+  item card has a warm edge and a step below it (`--item-border`, `--shadow-item`). Google's button stays white (its
+  brand rules). Hover changes only the edge. The prototype carries the same finish:
+  `prototipo/design-system/acabamento-relevo.css`, pasted at the end of every board.
 - **Light pages:** a page that is still, or only scrolls, barely uses the graphics card. `light-scroll.test.ts` reads the
   CSS and guards it. Nothing that scrolls has `backdrop-filter`. An endless animation moves only `transform`, `opacity`
   or `offset-distance`; a dot pulses by a disc that grows behind it, not by a shadow. What moves slowly moves in steps
@@ -795,6 +808,13 @@ service. Catalog test rows come from the helpers in `src/test/catalog.ts`; tests
 Two worktrees can run `pnpm test` at the same time on the same containers: the name of every test
 database and bucket ends with `checkoutId` (`src/test/database.ts`), made from the folder of the
 checkout. `pnpm e2e` cannot: its database (`lojinha_e2e`) and its ports (3100 and 3101) are fixed.
+
+**Text is wider in the CI.** The e2e runs on Linux, whose Chromium draws each letter on whole pixels: small text
+comes out 8–13% wider than on Windows (12 px, weight 800: "Excelente Por unidade Correio do jogo" is 224 px on
+Windows and 253 on Linux). A badge, card or button that fits on Windows with less room than that fails
+`e2e/widths.spec.ts` there (11/12/2026: the badges at 820 px, the delivery line and the photo button at 320 px).
+Before pushing a change that is tight, measure it in Linux: the image `mcr.microsoft.com/playwright` (already on the
+owner's PC) runs the spec against a local production build through `host.docker.internal`.
 
 Tests empty tables with `emptyTables()` (`src/test/empty-tables.ts`, behind `resetCatalog()` and `resetAuth()`),
 never with `TRUNCATE`: it makes a new file per table and index each time, and the next `DROP DATABASE` on the

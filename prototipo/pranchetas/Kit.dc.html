@@ -685,6 +685,127 @@ body:has(.pg[data-theme="dark"]){background:#05061A}
 @container pg (max-width: 599px) and (min-width: 390px){.kt-fit{--ks:.535}}
 @container pg (max-width: 599px) and (min-width: 420px){.kt-fit{--ks:.6}}
 
+/* acabamento-relevo:start (cópia de design-system/acabamento-relevo.css; não edite aqui) */
+/* Acabamento "Relevo": a escolha do Gabriel de 10/12/2026, acima do protótipo aprovado.
+   O botão secundário é pergaminho em relevo (vidro dourado no tema escuro) e nunca tem a cor do fundo; os chips têm
+   preenchimento próprio; os selos de qualidade são uma folhinha sobre o pergaminho; as abas ficam num trilho afundado.
+   Os tokens são os de tokens.json. O site (src/styles) é a referência; este bloco leva o mesmo acabamento às pranchetas,
+   onde é colado no fim do <style> entre as marcas "acabamento-relevo" (ver o README do protótipo). */
+:root,
+.pg {
+  --relief-1: #fff3d6;
+  --relief-2: #eccb8e;
+  --relief-edge: #b98340;
+  --relief-edge-hover: #8f5f24;
+  --relief-ink: #3a1f0c;
+  --relief-hi: rgba(255, 255, 255, 0.9);
+  --relief-track: rgba(23, 22, 58, 0.06);
+  --chip-relief-1: #fffdf8;
+  --chip-relief-2: #f6ecd8;
+  --chip-relief-edge: #e6d3ad;
+  --relief-card-edge: #e4cfa4;
+  --shadow-relief: 0 3px 8px rgba(90, 46, 18, 0.2);
+  --shadow-relief-sm: 0 1px 2px rgba(58, 31, 12, 0.16);
+  --shadow-track: inset 0 2px 4px rgba(23, 22, 58, 0.12);
+  --shadow-relief-card: 0 2px 0 rgba(122, 74, 20, 0.1), 0 10px 22px rgba(58, 31, 12, 0.12);
+}
+[data-theme='dark'],
+.pg[data-theme='dark'] {
+  --relief-1: rgba(255, 231, 168, 0.16);
+  --relief-2: rgba(255, 231, 168, 0.06);
+  --relief-edge: rgba(242, 196, 90, 0.6);
+  --relief-edge-hover: rgba(255, 214, 120, 0.9);
+  --relief-ink: #ffe7a8;
+  --relief-hi: rgba(255, 240, 200, 0.16);
+  --relief-track: rgba(0, 0, 0, 0.28);
+  --chip-relief-1: rgba(255, 255, 255, 0.11);
+  --chip-relief-2: rgba(255, 255, 255, 0.04);
+  --chip-relief-edge: rgba(255, 255, 255, 0.18);
+  --relief-card-edge: rgba(255, 255, 255, 0.1);
+  --shadow-relief: 0 3px 8px rgba(0, 0, 0, 0.45);
+  --shadow-relief-sm: 0 1px 2px rgba(0, 0, 0, 0.4);
+  --shadow-track: inset 0 2px 5px rgba(0, 0, 0, 0.4);
+}
+/* the secondary button */
+.btn-line,
+.vmore,
+.btn-line:hover,
+.vmore:hover {
+  background: linear-gradient(180deg, var(--relief-1), var(--relief-2));
+  border: 1.5px solid var(--relief-edge);
+  color: var(--relief-ink);
+  box-shadow:
+    inset 0 1px 0 var(--relief-hi),
+    var(--shadow-relief);
+}
+.btn-line:hover,
+.vmore:hover {
+  border-color: var(--relief-edge-hover);
+}
+/* Google's own button stays white with a grey edge (its brand rules) */
+.en-gg,
+.en-gg:hover {
+  background: #fff;
+  border-color: #d9d2f0;
+  color: #17163a;
+  box-shadow: var(--shadow-relief-sm);
+}
+/* chips and filters */
+.vchip,
+.ct-chip,
+.ct-qb {
+  border-color: var(--chip-relief-edge);
+  background: linear-gradient(180deg, var(--chip-relief-1), var(--chip-relief-2));
+  box-shadow:
+    inset 0 1px 0 var(--relief-hi),
+    var(--shadow-relief-sm);
+}
+.vchip[aria-pressed='true'],
+.ct-qb[aria-pressed='true'],
+.ct-qb[aria-current='true'] {
+  box-shadow: none;
+}
+/* the chips over the night: glass in relief */
+.chip {
+  padding: 8px 16px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.2), rgba(255, 255, 255, 0.06));
+  border-color: rgba(255, 255, 255, 0.24);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.2),
+    0 2px 6px rgba(0, 0, 0, 0.28);
+}
+/* the item card and its two badges */
+.vr {
+  border-color: var(--relief-card-edge);
+  box-shadow: var(--shadow-relief-card);
+}
+.vr .vr-q,
+.vr .vr-tag,
+.pg .vr .vr-q,
+.pg .vr .vr-tag,
+.ct-grid .vr .vr-q,
+.ct-grid .vr .vr-tag {
+  padding-inline: 12px;
+}
+.vr .vr-q {
+  background: linear-gradient(180deg, #fffaf0, #f3e2c2);
+  box-shadow:
+    inset 0 0 0 1px rgba(122, 74, 20, 0.32),
+    var(--shadow-relief-sm);
+}
+.vr .vr-tag {
+  box-shadow:
+    inset 0 0 0 1px rgba(242, 196, 90, 0.75),
+    inset 0 1px 0 rgba(255, 226, 160, 0.4),
+    0 2px 5px rgba(0, 0, 0, 0.35);
+}
+/* tabs in a track pressed into the page */
+.lg-tabs {
+  background: var(--relief-track);
+  border-color: transparent;
+  box-shadow: var(--shadow-track);
+}
+/* acabamento-relevo:end */
 </style>
 </helmet>
 <div class="pg kt" data-theme="{{ theme }}">

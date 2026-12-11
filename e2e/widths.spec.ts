@@ -38,8 +38,10 @@ for (const path of ['/', '/itens'])
 for (const [path, grid] of [
   ['/', '#vitrine .vgrid'],
   ['/itens', '.ct-grid'],
+  // its row keeps a card 214 px wide on every phone: "Excelente" beside "Por unidade" left only "Por" on 10/12/2026
+  ['/item/cupons-pacote-com-1000', '.it-more'],
 ] as const)
-  test(`what a card of ${path} says stays inside it, and its badges don't meet`, async ({
+  test(`what a card of ${path} says stays inside it, and its badges meet neither each other nor the picture`, async ({
     page,
   }) => {
     await atEachWidth(page, path, async (width) => {
@@ -49,8 +51,8 @@ for (const [path, grid] of [
           const out = [...card.querySelectorAll('.vr-body *')]
             .map((part) => part.getBoundingClientRect())
             .some((box) => box.width > 0 && (box.left < side.left || box.right > side.right))
-          const [quality, tag] = ['.vr-q', '.vr-tag'].map((badge) =>
-            card.querySelector(badge)?.getBoundingClientRect(),
+          const [quality, tag, picture] = ['.vr-q', '.vr-tag', '.vr-tile .islot'].map((part) =>
+            card.querySelector(part)?.getBoundingClientRect(),
           )
           const met =
             quality &&
@@ -58,10 +60,23 @@ for (const [path, grid] of [
             quality.right > tag.left &&
             quality.bottom > tag.top &&
             tag.bottom > quality.top
+          // The picture sits between the badges: on 10/12/2026 it slid under the tag and cut "×1.000" to ".000".
+          const covered =
+            picture &&
+            [quality, tag].some(
+              (badge) =>
+                badge &&
+                badge.left < picture.right &&
+                picture.left < badge.right &&
+                badge.top < picture.bottom &&
+                picture.top < badge.bottom,
+            )
+          // A tag keeps one line and ends in "…" when its words do not fit: none of the shop's may.
           const cut = [...card.querySelectorAll('.vr-tag')].some(
-            (badge) => badge.scrollHeight > badge.clientHeight,
+            (badge) =>
+              badge.scrollHeight > badge.clientHeight || badge.scrollWidth > badge.clientWidth,
           )
-          return out || met || cut ? [card.textContent.slice(0, 40)] : []
+          return out || met || covered || cut ? [card.textContent.slice(0, 40)] : []
         }),
       )
       expect(broken, `${width} px`).toEqual([])
@@ -137,6 +152,63 @@ for (const path of [
       expect(covered, `${width} px`).toEqual([])
     })
   })
+
+// "As letras encostam nas bordas" (Gabriel, 10/12/2026). From 375 px on, words keep the minimums of
+// that day (tokens `pad-chip`, `pad-tile`, `pad-card`) from the edge one sees: the chosen tab's own pill,
+// the bar or bag around the tabs, a fact tile, a badge, a card. At 320 px, 8 px. Only text counts, not an
+// icon beside it.
+for (const [path, boxes, own, around, least] of [
+  ['/termos', '.lg-tabs a', "[aria-current='page']", '.lg-tabs', 12],
+  ['/', '.hm-facts > span', '*', '', 12],
+  ['/', '.vr .vr-q, .vr .vr-tag', '*', '', 12],
+  ['/', '.vgrid .vr .vr-body', ':not(*)', '.vr', 16],
+  ['/itens', '.vr .vr-q, .vr .vr-tag', '*', '', 12],
+  ['/itens', '.ct-grid .vr .vr-body', ':not(*)', '.vr', 16],
+  ['/painel/itens', '.pn-btabs button', "[aria-pressed='true']", '.pn-bag', 12],
+] as const)
+  test(`the words of ${boxes} on ${path} keep away from the edges one sees`, async ({ page }) => {
+    if (path.startsWith('/painel')) await openPanel(page)
+    await atEachWidth(page, path, async (width) => {
+      await page.evaluate(() => document.fonts.ready)
+      const tight = await page.locator(`${boxes}:visible`).evaluateAll(
+        (all, [own, around, least]) =>
+          all.flatMap((box) => {
+            const words: DOMRect[] = []
+            const walker = document.createTreeWalker(box, NodeFilter.SHOW_TEXT)
+            for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+              const range = document.createRange()
+              range.selectNodeContents(node)
+              words.push(...[...range.getClientRects()].filter((word) => word.width > 1))
+            }
+            const left = Math.min(...words.map((word) => word.left))
+            const right = Math.max(...words.map((word) => word.right))
+            const edges = [
+              box.matches(own) ? box : null,
+              around ? box.closest(around) : null,
+            ].flatMap((edge) => (edge ? [edge.getBoundingClientRect()] : []))
+            const gap = Math.min(
+              ...edges.map((edge) => Math.min(left - edge.left, edge.right - right)),
+            )
+            return gap < least ? [`${box.textContent}: ${Math.round(gap)} px`] : []
+          }),
+        [own, around, width < 375 ? 8 : least] as const,
+      )
+      expect(tight, `${width} px`).toEqual([])
+    })
+  })
+
+// On the phone the panel's cards keep 16 px from the screen (token `gutter-phone`), like its text.
+test('the boxes of the panel keep 16 px from the sides of a phone', async ({ page }) => {
+  await openPanel(page)
+  await atEachWidth(page, '/painel/itens', async (width) => {
+    if (width >= 700) return
+    const bag = await page.locator('.pn-bag').evaluate((box) => {
+      const side = box.getBoundingClientRect()
+      return Math.round(Math.min(side.left, innerWidth - side.right))
+    })
+    expect(bag, `${width} px`).toBeGreaterThanOrEqual(16)
+  })
+})
 
 test('the whole chip under the home search answers the click', async ({ page }) => {
   await atEachWidth(page, '/', async (width) => {
