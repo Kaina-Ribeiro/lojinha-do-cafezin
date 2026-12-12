@@ -156,4 +156,5 @@ once; `pnpm e2e` may not. The CI runs only the jobs a PR's files need (release-k
 dependencies, `next.config.ts` → `docker` too. A new kind of file gets its rule there, with an example in the
 same file (every CI run checks them). The e2e is one job.
 The repository is private, so every job runs on the owner's PC (`vars.RUNS_ON` = `release-kit`, a free self-hosted
-runner). PC off → jobs wait in the queue. Start/stop: release-kit `runner/ligar.ps1` / `desligar.ps1`.
+runner). PC off → jobs wait in the queue. Start/stop: release-kit `runner/ligar.ps1` / `desligar.ps1`. The heavy jobs of
+every repository take turns there (release-kit `runner/limits.conf`); a new heavy job is added to that list.
