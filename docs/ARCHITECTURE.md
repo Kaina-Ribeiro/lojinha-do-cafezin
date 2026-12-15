@@ -833,7 +833,7 @@ Server actions and route handlers are public endpoints, whoever the page was mea
 | End to end   | `e2e/*.spec.ts`              | the production build booted on an empty `lojinha_e2e` database, at 375 and 1440 px; `order.spec.ts` and then `checkout.spec.ts` run last and alone, because they write orders and stock, at 375 px only (their rules are the server's; on a desktop only the order tests tagged `@desktop` repeat, and `widths.spec.ts` measures the buyer's pages at every width). Before each test they put the demo back with `reseed()` (`e2e/seed-database.ts`), a seed kept open per worker: 0.2 s instead of 1.5 s of `pnpm seed`. A real Android, with touch, runs `focus.spec.ts` and then `phone.spec.ts`, the way from the search to the Pix (the iPhone, WebKit, only in `pnpm e2e:itodev`: in the CI it tripled the panel's time) | `pnpm e2e`       |
 | Image        | `scripts/docker-smoke.sh`    | the Docker image                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               | CI job `docker`  |
 
-**What the CI runs.** The CI (`.github/workflows/ci.yml`) runs on the owner's PC, so it runs only what a PR can
+**What the CI runs.** The CI (`.github/workflows/ci.yml`) runs on GitHub's machines (free: the repository is public), so it runs only what a PR can
 affect. Its `scope` job (the release-kit's `ci-scope.yml`) reads the PR's files, and the rules in
 `.github/ci-scope.json` say which jobs follow; each rule has an example there, checked on every run: docs, the
 prototype's boards and itodev's own checks need none; a `*.test.ts` or `src/test/` needs `test`; `e2e/` needs
@@ -856,7 +856,7 @@ comes out 8–13% wider than on Windows (12 px, weight 800: "Excelente Por unida
 Windows and 253 on Linux). A badge, card or button that fits on Windows with less room than that fails
 `e2e/widths.spec.ts` there (11/12/2026: the badges at 820 px, the delivery line and the photo button at 320 px).
 Before pushing a change that is tight, measure it in Linux: the image `mcr.microsoft.com/playwright` (already on the
-owner's PC) runs the spec against a local production build through `host.docker.internal`.
+owner's PC, or any machine with Docker) runs the spec against a local production build through `host.docker.internal`.
 
 Tests empty tables with `emptyTables()` (`src/test/empty-tables.ts`, behind `resetCatalog()` and `resetAuth()`),
 never with `TRUNCATE`: it makes a new file per table and index each time, and the next `DROP DATABASE` on the

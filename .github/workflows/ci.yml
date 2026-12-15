@@ -1,4 +1,4 @@
-# CI for pull requests, on the owner's PC (vars.RUNS_ON): it runs only what the PR can affect.
+# CI for pull requests, on GitHub's machines (ubuntu-latest): it runs only what the PR can affect.
 # - `scope` (the release-kit's ci-scope.yml) reads the PR's files and says which jobs follow, from the rules and
 #   their examples in .github/ci-scope.json: docs only → none; logic tests only → `test`; e2e/ only → `e2e`; the
 #   app → `test` and `e2e`; the image's files (Dockerfile, dependencies, next.config.ts…) → `docker` too.
@@ -7,11 +7,9 @@
 #   `pr-checks` (.github/workflows/pr-checks.yml).
 # - The e2e is one job: one build, one database, one storage (two halves on the same PC doubled them for nothing).
 # Not a required check yet: making it required changes a ruleset (owner's decision).
-# Machine: vars.RUNS_ON, a runner label: release-kit for the runner on the owner's PC
-# (release-kit, runner/); unset = ubuntu-latest. The kit's workflows read the same variable.
-# `test`, `e2e` and `docker` are heavy: before their first step they wait for their turn with the other repositories'
-# jobs on that PC (release-kit, runner/limits.conf). The wait counts in the job's timeout, so the job gets an
-# hour and its long steps get the real limit.
+# Machine: vars.RUNS_ON, a runner label; unset (the case now, the repository is public) = ubuntu-latest. Setting
+# it to `release-kit` sends the jobs to the owner's PC runner (release-kit, runner/), only for a private repository.
+# The kit's workflows read the same variable.
 name: CI
 
 on:
