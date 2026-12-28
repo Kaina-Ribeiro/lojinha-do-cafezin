@@ -30,7 +30,7 @@ store and in the panel, a third theme "OLED" (pure black), and a theme menu with
 | --- | ------------------------------------------------------------------------------------------------------------ | ------------ |
 | 1   | Tokens café + OLED (generator writes the OLED block), fixed colours outside the tokens                       | done: PR #81 |
 | 2   | Theme menu with 3 options (domain, boot script, `ThemeMenu`, focus and width e2e)                            | done: PR #82 |
-| 3   | Site screens: compare the 6 store screens with the canvas in the 3 themes, fix the differences               | pending      |
+| 3   | Site screens: compare the 6 store screens with the canvas in the 3 themes, fix the differences               | done: PR #90 |
 | 4   | Panel structure "dir3": side menu at ≥1024 px, Loja pages inside it, phone tabs, `--d-*` palette, panel OLED | done: PR #86 |
 | 5   | Panel screens: compare the 10 panel screens with the canvas in the 3 themes, fix the differences             | pending      |
 
@@ -53,6 +53,33 @@ Each phase is its own PR into `release/v0.1`. Done when: `pnpm check` and the e2
 - Compared with the canvas page "Tema · menu com 3 opções" at 375 and 1440 in the 3 themes: the same, pixel for pixel
   but the anti-aliasing of the icons.
 
+### Phase 3
+
+- Compared with the canvas at 375 and 1440 in the 3 themes, logged in as the owner like the canvas: the home, `/itens`,
+  an item, the kit, "Finalizar compra" and "Termos de compra", 36 pairs. The same, pixel for pixel but the anti-aliasing
+  of the words: phases 1 and 2 had left nothing to fix there, and these 36 captures are the same before and after.
+- Different on purpose: in OLED the payment box of "Finalizar compra" is the card's colour with a divider on top, one
+  pixel taller; the canvas still had the night with its glow (no gradient in a card, decided after it, PR #83). On the
+  phone the canvas's photo of an item and of the kit has no buy bar: it is fixed at the bottom of the screen, so a
+  whole-page capture shows it wherever the screen was.
+- 768 and 1024 px are not in the canvas: the 6 screens were looked at whole in the 3 themes. Only the home had defects,
+  the same in the 3 themes, fixed here and guarded by `e2e/widths.spec.ts`:
+  - "Mais buscados" (768 to 880 px, and 431 to 520): "Pets" and "Kit Bakufu" fell alone to a second row. The label now
+    goes above its four chips where the search block has no room for the five in one row (`@container` on `.hm-find`).
+  - The trust strip (1000 to 1190 px, and 567 to 690): "Nunca pedimos senha" took two lines and its item four, with
+    the titles at three heights. A title is one line, the titles of a row are level, and the column that needs more
+    room takes it from the others.
+  - The footer (768 to 819 px): "Lojinha do Cafezin" broke after "do". The name keeps one line beside its mark.
+- The three fixes were measured too in the Chromium of the Playwright Linux image (the CI's wider words), on an iPad
+  (WebKit) and on an Android tablet.
+- Left as it is, a question for the owner: on the home from 768 to about 860 px (and 431 to 520) the placeholder of the
+  search ends in "…" ("Buscar cupons, péro…"), with 204 px beside "Buscar" for a sentence of 301 px. It only fits with
+  the button under the field, as on the phone, and that changes the drawing.
+- Seen and left: at 1024 px the note under the first place's price takes two lines ("por pacote, à vista no Pix"), and
+  so does the second step of the chat in "Por que comprar aqui". Both stay inside their boxes.
+- Before and after: `docs/capturas/visual-cafe-fase-3/`, each screen at 375 and 1440 px and the home at 768 and 1024 px;
+  `home-o-que-mudou-<theme>.png` has the three changes at full size, the defect marked on the before side.
+
 ### Phase 4
 
 - `--d-*` became `panel-palette.css` (`--pn-*`, under `.pn`); the structure and the two surfaces (card, paper) are in
@@ -70,8 +97,3 @@ Each phase is its own PR into `release/v0.1`. Done when: `pnpm check` and the e2
 - Clicking "Pessoas" in the menu sends the role of every person again, unchanged, and shows "… agora é Comprador"
   (`use-typed-early.ts` takes React's lists for lists changed by hand; since PR #48). Not a matter of looks: a fix of
   its own.
-
-### Left for phase 3 (seen at 768 and 1024, not in the canvas)
-
-- Home at 768: "Mais buscados" wraps "Pets" and "Kit Bakufu" to a second row.
-- Home at 1024: the trust strip's last item ("Nunca pedimos senha") wraps to four lines.

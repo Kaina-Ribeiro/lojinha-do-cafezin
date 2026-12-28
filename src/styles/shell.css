@@ -758,6 +758,11 @@ main:focus-visible {
   gap: 10px;
   font-size: 19px;
 }
+/* The store's name is one line beside its mark, and its column takes what that needs from the other three: on the
+   home at 768 px the column had 201 px for 218, and the name broke after "do" (28/12/2026). */
+.it-ft-brand strong {
+  white-space: nowrap;
+}
 .it-ft-txt {
   font-size: 15px;
   color: var(--night-text-2);
@@ -841,6 +846,13 @@ main:focus-visible {
   }
   [data-page='home'] .it-ft-brand {
     grid-column: 1 / -1;
+  }
+}
+/* Home from 768 to 899 px, four columns: 24 px between them, so the three columns of links keep the width they had
+   before the name took its one line ("Pix com aprovação na hora" stays in two). */
+@media (min-width: 768px) and (max-width: 899px) {
+  [data-page='home'] .it-ft-b {
+    column-gap: 24px;
   }
 }
 @media (max-width: 899px) {

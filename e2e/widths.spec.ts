@@ -364,6 +364,80 @@ test('the whole chip under the home search answers the click', async ({ page }) 
   })
 })
 
+// From 431 px on "Mais buscados" is one row of chips: where the label and the four do not fit side by side, the
+// label goes above them (28/12/2026: at 768 px "Pets" and "Kit Bakufu" fell alone to a second row). The phone keeps
+// the two rows of its artboard.
+test('the chips under the home search keep one row from 431 px on', async ({ page }) => {
+  await atEachWidth(page, '/', async (width) => {
+    if (width < 431) return
+    await page.evaluate(() => document.fonts.ready)
+    const rows = await page
+      .locator('.hm-chips .chip')
+      .evaluateAll(
+        (chips) => new Set(chips.map((chip) => Math.round(chip.getBoundingClientRect().top))).size,
+      )
+    expect(rows, `${width} px`).toBe(1)
+  })
+})
+
+// The trust strip under the hero: a title is one line, the titles of a row start at the same height and the words
+// keep 12 px from the side of their item (28/12/2026: at 1024 px "Nunca pedimos senha" took two lines and its item
+// four, with the other titles at three different heights). Up to 430 px it is the phone's, as drawn.
+test('the titles of the home trust strip keep one line, level with each other', async ({
+  page,
+}) => {
+  await atEachWidth(page, '/', async (width) => {
+    if (width < 431) return
+    await page.evaluate(() => document.fonts.ready)
+    const items = await page.locator('.hm-trust-i').evaluateAll((all) =>
+      all.map((item) => {
+        const side = item.getBoundingClientRect()
+        const title = item.querySelector('strong')!
+        const lines = (part: Element) => {
+          const range = document.createRange()
+          range.selectNodeContents(part)
+          return [...range.getClientRects()].filter((line) => line.width > 1)
+        }
+        const words = lines(item.querySelector('.hm-trust-t')!)
+        return {
+          text: title.textContent,
+          lines: new Set(lines(title).map((line) => Math.round(line.top))).size,
+          row: Math.round(side.top),
+          top: Math.round(title.getBoundingClientRect().top),
+          room: Math.round(side.right - Math.max(...words.map((word) => word.right))),
+        }
+      }),
+    )
+    const broken = items.filter(
+      (item) =>
+        item.lines > 1 ||
+        item.room < 12 ||
+        items.some((other) => other.row === item.row && other.top !== item.top),
+    )
+    expect(broken, `${width} px`).toEqual([])
+  })
+})
+
+// "Lojinha do Cafezin" beside its mark, in the footer: one line (28/12/2026: on the home at 768 px it broke after
+// "do", its column being 201 px wide).
+for (const path of ['/', '/itens'])
+  test(`the store's name in the footer of ${path} keeps one line`, async ({ page }) => {
+    await atEachWidth(page, path, async (width) => {
+      await page.evaluate(() => document.fonts.ready)
+      const name = await page.locator('.it-ft-brand strong').evaluate((strong) => {
+        const range = document.createRange()
+        range.selectNodeContents(strong)
+        const lines = [...range.getClientRects()].filter((line) => line.width > 1)
+        const column = strong.closest('.it-ft-brand')!.getBoundingClientRect()
+        return {
+          lines: new Set(lines.map((line) => Math.round(line.top))).size,
+          out: Math.max(...lines.map((line) => line.right)) > column.right + 1,
+        }
+      })
+      expect(name, `${width} px`).toEqual({ lines: 1, out: false })
+    })
+  })
+
 test('no star of the home lies behind a word', async ({ page }) => {
   await atEachWidth(page, '/', async (width) => {
     const touched = await page.evaluate(() => {
