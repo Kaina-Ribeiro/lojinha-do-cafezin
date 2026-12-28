@@ -32,7 +32,7 @@ store and in the panel, a third theme "OLED" (pure black), and a theme menu with
 | 2   | Theme menu with 3 options (domain, boot script, `ThemeMenu`, focus and width e2e)                            | done: PR #82 |
 | 3   | Site screens: compare the 6 store screens with the canvas in the 3 themes, fix the differences               | done: PR #91 |
 | 4   | Panel structure "dir3": side menu at ≥1024 px, Loja pages inside it, phone tabs, `--d-*` palette, panel OLED | done: PR #86 |
-| 5   | Panel screens: compare the 10 panel screens with the canvas in the 3 themes, fix the differences             | pending      |
+| 5   | Panel screens: compare the 10 panel screens with the canvas in the 3 themes, fix the differences             | done: PR #92 |
 
 Each phase is its own PR into `release/v0.1`. Done when: `pnpm check` and the e2e of the touched screens are green,
 `hover.test.ts` and `light-scroll.test.ts` stay green, and the screenshots at 375, 768, 1024 and 1440 px in the
@@ -72,9 +72,9 @@ Each phase is its own PR into `release/v0.1`. Done when: `pnpm check` and the e2
   - The footer (768 to 819 px): "Lojinha do Cafezin" broke after "do". The name keeps one line beside its mark.
 - The three fixes were measured too in the Chromium of the Playwright Linux image (the CI's wider words), on an iPad
   (WebKit) and on an Android tablet.
-- Left as it is, a question for the owner: on the home from 768 to about 860 px (and 431 to 520) the placeholder of the
-  search ends in "…" ("Buscar cupons, péro…"), with 204 px beside "Buscar" for a sentence of 301 px. It only fits with
-  the button under the field, as on the phone, and that changes the drawing.
+- Left as it is, decided by the owner on 28/12/2026: on the home from 768 to about 860 px (and 431 to 520) the
+  placeholder of the search ends in "…" ("Buscar cupons, péro…"), with 204 px beside "Buscar" for a sentence of 301 px.
+  It would only fit with the button under the field, as on the phone, and the drawing stays.
 - Seen and left: at 1024 px the note under the first place's price takes two lines ("por pacote, à vista no Pix"), and
   so does the second step of the chat in "Por que comprar aqui". Both stay inside their boxes.
 - Before and after: `docs/capturas/visual-cafe-fase-3/`, each screen at 375 and 1440 px and the home at 768 and 1024 px;
@@ -91,9 +91,37 @@ Each phase is its own PR into `release/v0.1`. Done when: `pnpm check` and the e2
   and have 16 px, not 40, down to the title; the team's cards have a plain line.
 - In OLED the bag of "Itens" is one colour of leather; the canvas still had its gradient (decided after it, PR #83).
 - At 1024 px, not in the canvas, the page is one column beside the menu (the canvas's layer broke there).
+- Left for phase 5 and fixed before it, by PR #88: clicking "Pessoas" in the menu sent the role of every person again,
+  unchanged, and showed "… agora é Comprador" (`use-typed-early.ts` took React's lists for lists changed by hand; since
+  PR #48). Seen again in phase 5: opening it from the menu sends nothing and says nothing (`e2e/panel.spec.ts`).
 
-### Left for phase 5
+### Phase 5
 
-- Clicking "Pessoas" in the menu sends the role of every person again, unchanged, and shows "… agora é Comprador"
-  (`use-typed-early.ts` takes React's lists for lists changed by hand; since PR #48). Not a matter of looks: a fix of
-  its own.
+- Compared with the canvas at 375 and 1440 in the 3 themes, logged in as the owner like the canvas: "Pedidos", an
+  order, "Itens", "Editar o item", "Novo item", "Novo kit", "Dados da loja", "Textos", "Mais vendidos" and "Pessoas",
+  60 pairs. 768 and 1024 px are not in the canvas: the 10 screens were looked at whole in the 3 themes. Four defects,
+  the same in the 3 themes, fixed here and guarded by `e2e/widths.spec.ts`:
+  - Beside the menu the page was stuck to it: from 1380 px on it had more room on its right than on its left (48 and
+    80 px at 1440, 48 and 560 at 1920). It stays in the middle of what is left of the window (64 and 64 at 1440, as in
+    the canvas).
+  - A name in the bag of "Itens" was cut in its middle with room to show it ("Pedra de Com… nível 5" at 768, 1024 and
+    1440 px; the canvas had it too). A name takes up to four lines; only a longer one is cut, in its start, and its "…"
+    is whole (Chrome hung half of it out of the name).
+  - On the phone the tabs of "Loja", scrolled to "Mais vendidos" or "Pessoas", cut the first label flat at the side of
+    the screen ("a loja"). The tabs that went by fade there, as the ones to come do on the right.
+  - Beside the page, "Sair" opened over the lower third of the theme button. It opens between the theme and the
+    account, in the room of "Ver a loja", one row of 44 px.
+- "Sair" waits for its answer (a second click sends nothing) and has its `:active` and its focus ring; the tabs of
+  "Loja" and a square of the bag have their `:active`.
+- Seen and left, nothing cut: on the phone a name of the bag takes three lines where the canvas had two (the square is
+  0.2 px short of them); at 768 and 1024 px the item of an order to send takes two lines; "Razão social" scrolls inside
+  its field at 375 and 1024 px (the whole value is in the footer's preview, under it); the sentence of "Prazo de
+  entrega" breaks one word before the canvas's (the numbers have 12 px of padding). The on-purpose differences of
+  phase 4 stay.
+- Each role by its real path (the login, where it lands, every click of the menu) on a desktop, an iPhone (WebKit) and
+  an Android: the owner opens the ten screens; the seller, "Pedidos" and "Itens", and "Loja" answers 404 to her; the
+  buyer lands on the home and the panel answers 404 to them.
+- The hover tool of the screens' guide and the three lists of light scrolling (blur, fixed background, endless) are
+  empty on the ten screens at 375 and 1440 px.
+- Before and after: `docs/capturas/visual-cafe-fase-5/`, each screen at 375 and 1440 px; `o-que-mudou-<theme>.png` has
+  the four changes at full size, the defect marked on the before side.

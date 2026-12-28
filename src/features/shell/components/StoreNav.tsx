@@ -16,6 +16,9 @@ export function StoreLinks() {
   ))
 }
 
+/** How far the row scrolls before the words of its first tab reach the edge of the screen: the tab's own padding. */
+const FIRST_TAB_PADDING = 12
+
 /** The tabs over the page. On a phone they scroll sideways: the one that is open is brought into sight. */
 export function StoreNav() {
   const path = usePathname()
@@ -26,6 +29,14 @@ export function StoreNav() {
     // Only the row moves, never the page.
     if (tab) box.scrollLeft = tab.offsetLeft - (box.clientWidth - tab.offsetWidth) / 2
   }, [path])
+  // A tab that went past the left edge fades there (`is-past`), as the ones still to come do on the right.
+  useEffect(() => {
+    const box = tabs.current!
+    const mark = () => box.classList.toggle('is-past', box.scrollLeft > FIRST_TAB_PADDING)
+    mark()
+    box.addEventListener('scroll', mark, { passive: true })
+    return () => box.removeEventListener('scroll', mark)
+  }, [])
   return (
     <nav ref={tabs} className="pn-side" aria-label="Loja">
       <StoreLinks />

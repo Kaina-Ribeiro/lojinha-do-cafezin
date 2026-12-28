@@ -3,6 +3,7 @@
 // the phone menu. The artboards draw no way out, so the chip opens a small menu with "Sair" and the
 // phone menu gets one more row [proposal].
 import { useCallback, useId, useRef, useState, type ReactNode } from 'react'
+import { useFormStatus } from 'react-dom'
 import type { AccountSummary } from '@/features/auth/domain/account'
 import { logOut } from '@/features/auth/server/actions'
 import { ACCOUNT_CHANGED } from '../domain/header'
@@ -17,10 +18,18 @@ async function logOutHere() {
 function LogOutButton() {
   return (
     <form action={logOutHere}>
-      <button type="submit" className="fl-out">
-        Sair
-      </button>
+      <OutButton />
     </form>
+  )
+}
+
+/** "Sair" waits for its answer: a second click sends nothing. */
+function OutButton() {
+  const { pending } = useFormStatus()
+  return (
+    <button type="submit" className="fl-out" disabled={pending} aria-busy={pending}>
+      Sair
+    </button>
   )
 }
 

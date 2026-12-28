@@ -373,6 +373,11 @@ main:focus-visible {
   border-radius: 10px;
   font-weight: 600;
 }
+/* sent, "Sair" waits for the answer */
+.fl-out:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}
 @media (hover: hover) {
   .fl-acc-drop .fl-out:hover {
     background: rgba(255, 255, 255, 0.08);

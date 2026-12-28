@@ -37,8 +37,8 @@ const openTab = (items: PanelItem[], tab: BagTab) => ({
 })
 
 /**
- * A name that does not fit its lines (three, four on a phone) loses its start, not its end (`nameEnds`). Only the browser knows which
- * ones fit, so this is measured on the screen.
+ * A name that does not fit its four lines is cut in its start, never in its end (`nameEnds`). Only the browser knows
+ * which ones fit, so this is measured on the screen.
  */
 function cutNames(grid: HTMLElement) {
   const names = [...grid.querySelectorAll<HTMLElement>('.pn-cell-n:has(.e)')]

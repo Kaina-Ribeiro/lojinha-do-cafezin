@@ -163,6 +163,152 @@ test('the menu of the panel is beside the page from 1024 px on, with the pages o
   })
 })
 
+// Beside the menu the page is in the middle of what is left of the window (28/12/2026: it was against the menu,
+// with 48 px on its left and 80 on its right at 1440 px, and 560 on a wide monitor).
+test('beside the menu, the page of the panel has the same room on its two sides', async ({
+  page,
+}) => {
+  await openPanel(page)
+  for (const path of ['/painel', '/painel/itens', '/painel/loja'])
+    await atEachWidth(page, path, async (width) => {
+      if (width < 1024) return
+      const sides = await page.locator('.pn-main').evaluate((main) => {
+        const box = main.getBoundingClientRect()
+        const style = getComputedStyle(main)
+        const menu = document.querySelector('.pn-hd')!.getBoundingClientRect()
+        return {
+          left: Math.round(box.left + parseFloat(style.paddingLeft) - menu.right),
+          right: Math.round(innerWidth - (box.right - parseFloat(style.paddingRight))),
+        }
+      })
+      expect(Math.abs(sides.left - sides.right), `${path} at ${width} px`).toBeLessThanOrEqual(1)
+      expect(sides.left, `${path} at ${width} px`).toBeGreaterThanOrEqual(32)
+    })
+})
+
+// The row of "Loja" scrolls on a phone. What is still to come fades on the right; what went by fades on the left
+// (28/12/2026: with "Pessoas" open the first tab was cut flat by the screen, "a loja").
+test('a tab of "Loja" that went past the left side of a phone fades there', async ({ page }) => {
+  await openPanel(page)
+  for (const width of [320, 390]) {
+    await page.setViewportSize({ width, height: 900 })
+    for (const [path, past] of [
+      ['/painel/loja/pessoas', true],
+      ['/painel/loja', false],
+    ] as const) {
+      await page.goto(path)
+      const tabs = page.locator('.pn-side')
+      await expect(tabs.locator('[aria-current]')).toBeInViewport({ ratio: 1 })
+      await expect
+        .poll(
+          () =>
+            tabs.evaluate((row) => {
+              const first = row.querySelector('a')!.getBoundingClientRect()
+              const fade = getComputedStyle(row).maskImage.replace(/\s/g, '')
+              return {
+                cut: first.left < 0,
+                fades: /^linear-gradient\(90deg,(transparent|rgba\(0,0,0,0\))/.test(fade),
+              }
+            }),
+          { message: `${path} at ${width} px` },
+        )
+        .toEqual({ cut: past, fades: past })
+    }
+  }
+})
+
+// A name in the bag has four lines, enough for the longest of the shop (28/12/2026: with three, "Pedra de
+// Composição Dragão Verde nível 5" was "Pedra de Com… nível 5", the same as the Suzaku one). One that still does not
+// fit loses the end of its start, with the three dots whole, and keeps its own end on the last line.
+test('a name in the bag of the panel is whole in four lines, and a longer one is cut in its start', async ({
+  page,
+}) => {
+  await openPanel(page)
+  await page.goto('/painel/itens')
+  await page.evaluate(() => document.fonts.ready)
+  const named = (name: string) => page.locator('.pn-cell-n').filter({ hasText: name })
+  const whole = named('Pedra de Composição Dragão Verde nível 5')
+  // The page answers its clicks, so nothing of it is drawn again over what follows.
+  for (const name of [/^Estoque baixo/, /^Todos/]) {
+    const tab = page.locator('.pn-btabs button').filter({ hasText: name })
+    await tab.click()
+    await expect(tab).toHaveAttribute('aria-pressed', 'true')
+  }
+  // On the page only: the start of another name grows until the whole has 79 letters.
+  await named('Pedra de Composição Suzaku nível 5').evaluate((name) => {
+    name.setAttribute('data-long', '')
+    name.querySelector('span')!.textContent =
+      'Pedra de Composição Grande Dragão Verde Ancestral das Montanhas Geladas'
+  })
+  const long = page.locator('.pn-cell-n[data-long]')
+  const seen = () =>
+    long.evaluate((name) => {
+      const [start, end] = [name.querySelector('span')!, name.querySelector<HTMLElement>('.e')!]
+      const cut = name.classList.contains('is-cut')
+      return {
+        cut,
+        rows: Math.round(
+          name.getBoundingClientRect().height / parseFloat(getComputedStyle(name).lineHeight),
+        ),
+        // Whole or cut in its start: never with its end out of sight.
+        endGone:
+          (!cut && name.scrollHeight > name.clientHeight + 2) ||
+          end.scrollWidth > end.clientWidth + 1,
+        // Chrome hangs the "…" of a centred line past the words' own room: no further than the room kept for it.
+        dotsOut:
+          start.scrollWidth - start.clientWidth > parseFloat(getComputedStyle(start).paddingRight),
+      }
+    })
+  const cutAt: number[] = []
+  for (const width of WIDTHS) {
+    // The names are measured again when the window changes.
+    await page.setViewportSize({ width, height: 900 })
+    await expect
+      .poll(seen, { message: `${width} px` })
+      .toMatchObject({ endGone: false, dotsOut: false })
+    const { cut, rows } = await seen()
+    expect(rows, `${width} px`).toBeLessThanOrEqual(4)
+    if (cut) cutAt.push(width)
+    expect(
+      await whole.evaluate(
+        (name) => name.classList.contains('is-cut') || name.scrollHeight > name.clientHeight + 2,
+      ),
+      `${width} px`,
+    ).toBe(false)
+  }
+  // In two columns of a wide phone the 79 letters fit; in the five of a desktop they never do.
+  expect(cutAt).toEqual(expect.arrayContaining([320, 768, 1920]))
+})
+
+// "Sair" opens between the theme and the account (28/12/2026: it lay over the lower third of the theme's button).
+test('beside the page, "Sair" covers neither the theme nor the account', async ({ page }) => {
+  await openPanel(page)
+  await page.goto('/painel/loja')
+  for (const [width, height] of [
+    [1024, 900],
+    [1440, 900],
+    [1440, 560],
+  ] as const) {
+    await page.setViewportSize({ width, height })
+    const account = page.locator('.pn-hd .fl-acc')
+    await account.click()
+    const out = page.getByRole('button', { name: 'Sair' })
+    await expect(out).toBeVisible()
+    const [menu, theme, chip] = await Promise.all(
+      [
+        page.locator('.pn-hd .fl-acc-drop'),
+        page.getByRole('button', { name: /^Tema:/ }),
+        account,
+      ].map((part) => part.boundingBox()),
+    )
+    const size = `${width} x ${height} px`
+    expect(menu!.y, size).toBeGreaterThanOrEqual(theme!.y + theme!.height + 4)
+    expect(menu!.y + menu!.height, size).toBeLessThanOrEqual(chip!.y - 4)
+    expect((await out.boundingBox())!.height, size).toBeGreaterThanOrEqual(44)
+    await page.keyboard.press('Escape')
+  }
+})
+
 for (const height of [900, 560])
   test(`the theme and the account open inside the screen of the panel, ${height} px high`, async ({
     page,
