@@ -354,6 +354,26 @@
   font-weight: 600;
   text-decoration: none;
 }
+/* Where the search block has no room for the label and the four chips in one row (the text beside the order on a
+   tablet, the narrow column under 568 px), the label goes above them and the chips keep one row: on 28/12/2026, at
+   768 px, "Pets" and "Kit Bakufu" fell alone to a second row. The room is the block's, not the screen's, so it is
+   asked of the block. Up to 430 px the phone keeps the two rows of its artboard; from 1000 px the block is 540 px. */
+@media (min-width: 431px) and (max-width: 999px) {
+  .hm-find {
+    container-type: inline-size;
+  }
+  @container (max-width: 527px) {
+    .hm-chips {
+      gap: 8px;
+    }
+    .hm-chips > span {
+      flex-basis: 100%;
+    }
+    .hm-chips .chip {
+      padding: 8px 12px;
+    }
+  }
+}
 .hm-traj {
   display: none;
   position: relative;
@@ -522,7 +542,7 @@
 }
 .rs-trust {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(min-content, 1fr));
   background: var(--surface-card);
   border: 1px solid var(--line);
   border-radius: 20px;
@@ -562,6 +582,22 @@
   font-size: 14px;
   color: var(--ink-3);
   text-wrap: balance;
+}
+/* A narrow strip (two columns from 567 px, four from 1000 px): a title keeps its one line, the column that needs
+   more room takes it from the others, and the items start at the top, so the titles of a row stay level when a text
+   takes two lines. On 28/12/2026, at 1024 px, "Nunca pedimos senha" took two lines and its item four. Up to 430 px
+   the strip is the phone's, with the icon above the text. */
+@media (min-width: 431px) {
+  .hm-trust-i {
+    align-items: flex-start;
+  }
+  /* where a title sat while its item was centred: (46 px of icon - 39 px of title and one line) / 2 */
+  .hm-trust-t {
+    padding-top: 3.5px;
+  }
+  .hm-trust-t strong {
+    white-space: nowrap;
+  }
 }
 
 /* --- ranking (#mais) --- */
@@ -1392,7 +1428,7 @@
     height: 150px;
   }
   .rs-trust {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: repeat(2, minmax(min-content, 1fr));
   }
   .rs-rkh {
     flex-wrap: wrap;
@@ -1465,6 +1501,11 @@
   }
   .hm-row > .row-go {
     width: 24px;
+  }
+  /* four items in 245 px each: less around them, more for their words */
+  .hm-trust-i {
+    gap: 12px;
+    padding: 18px 16px;
   }
 }
 /* A tablet has room for the text and the order side by side, and for the nine categories in one row. */
