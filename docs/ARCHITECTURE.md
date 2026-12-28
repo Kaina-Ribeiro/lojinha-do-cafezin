@@ -401,9 +401,12 @@ panel: the owner has more sections and more buttons.
   A section enters with its screen, so there is never a dead link. The same list draws the links of the header and the
   bar of the phone (`PanelHeader.tsx`), and `ToSend.tsx` is the number on "Pedidos" and on the site's "Painel".
   Up to 1023 px the header is a bar on top; from 1024 px on the same markup is a menu 248 px wide beside the page, with
-  the theme and the account at its foot, opening upwards. The pages of "Loja" (`StoreNav.tsx`) are inside that menu,
-  under "Loja"; below 1024 px they are tabs on top of the page. CSS shows one of the two.
-- **Widths:** beside the menu the page is 248 px narrower than the window. So what is one column on a tablet is one
+  the theme and the account at its foot, opening upwards: "Sair" in the room between the two, covering neither. The
+  pages of "Loja" (`StoreNav.tsx`) are inside that menu, under "Loja"; below 1024 px they are tabs on top of the page.
+  CSS shows one of the two. On a phone the tabs are a row that scrolls to the open one: what is still to come fades on
+  the right, and what went by fades on the left (`is-past`, put by `StoreNav` once the row has scrolled).
+- **Widths:** beside the menu the page is 248 px narrower than the window, and stays in the middle of what is left
+  (`.pn-main`, 1064 px of content at most). So what is one column on a tablet is one
   column again from 1024 to 1199 px: the styles write `(max-width: 899px), (min-width: 1024px) and (max-width: 1199px)`,
   and `useNarrow()` has the same query. A box that sticks to the top starts at `--pn-over` (the height of the header
   over the page, 0 beside the menu).
@@ -447,8 +450,10 @@ are in `components/panel/`, with their styles in `panel-items.css`.
 - **The forms** (`ItemForm.tsx`, `KitForm.tsx`) run the server's own rules (`checkItemForm`, `checkKitForm`) before
   sending. A sentence shows on "Salvar" and leaves when its field is right (`use-form-errors.ts`). The shop window
   draws the real card of the shop (`ItemCardFace`), between two others that are on sale (`getShelf`).
-- **The name in a square** keeps its end, which is often all that tells two items apart (`nameEnds`): "Cupons, pacote /
-  com 1.000".
+- **The name in a square** has four lines, enough for the longest of the shop, and keeps its end, which is often all
+  that tells two items apart (`nameEnds`): "Cupons, pacote / com 1.000". A longer one (`cutNames` measures it on the
+  screen and puts `is-cut`) gives three lines to its start, "…" on the third, and the last to its end. The name has
+  half an em of room on its right, outside the column: Chrome centres a line before it adds the "…".
 
 - **Whose items:** a seller reads and writes the own ones, the owner everyone's (`canEditItem`), always inside
   `getCurrentGameServer()`. Someone else's item answers like one that does not exist. A new item is of the

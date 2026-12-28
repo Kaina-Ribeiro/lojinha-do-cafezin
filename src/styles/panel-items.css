@@ -231,6 +231,9 @@ input:placeholder-shown + .pn-bx {
     0 0 40px rgba(255, 236, 200, 0.5),
     0 14px 22px rgba(0, 0, 0, 0.45);
 }
+.pn-cell:active .pn-cell-slot {
+  transform: scale(0.97);
+}
 .pn-bag .pn-cell:focus-visible {
   outline: none;
 }
@@ -313,9 +316,14 @@ input:placeholder-shown + .pn-bx {
 .pn-cell-n {
   display: -webkit-box;
   -webkit-box-orient: vertical;
-  -webkit-line-clamp: 3;
+  -webkit-line-clamp: 4;
   overflow: hidden;
+  /* Chrome centres the last line and only then adds its "…", which hangs up to half its width past the name:
+     this room on the right, outside the column, keeps the three dots whole */
+  box-sizing: content-box;
   max-width: 100%;
+  padding-right: 0.5em;
+  margin-right: -0.5em;
   min-height: 2.6em;
   margin-top: 3px;
   font-size: 14px;
@@ -341,6 +349,15 @@ input:placeholder-shown + .pn-bx {
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
+}
+/* a name longer than its four lines: the end keeps its line and the start takes the three above it, "…" on the third */
+.pn-cell-n.is-cut > span:first-child {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  white-space: normal;
+  padding-right: 0.5em;
+  margin-right: -0.5em;
 }
 .pn-cell-n.is-cut i {
   display: none;

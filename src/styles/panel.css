@@ -154,6 +154,9 @@ html:has(.pn-dlg[open]) {
     background: rgba(255, 255, 255, 0.08);
   }
 }
+.pn-hd .fl-acc-drop :is(a, .fl-out):active {
+  background: rgba(255, 255, 255, 0.14);
+}
 
 /* The pages of "Loja" are in the menu beside the page; below 1024 px they are a menu of their own (panel-store.css). */
 .pn-sub {
@@ -268,8 +271,20 @@ html:has(.pn-dlg[open]) {
   .pn-hd .tm-drop {
     inset: auto auto 54px 0;
   }
+  /* "Sair" opens in the room of "Ver a loja", between the theme and the account, and covers neither of the two */
   .pn-hd .fl-acc-drop {
-    inset: auto 0 60px;
+    inset: auto 0 58px;
+    padding: 0;
+    border-radius: 12px;
+  }
+  .pn-hd .fl-acc-drop .fl-out {
+    min-height: 44px;
+    padding: 0 12px;
+    border-radius: 11px;
+  }
+  .pn-hd .fl-acc-drop .fl-out:focus-visible {
+    outline: 2px solid #f0b765;
+    outline-offset: -2px;
   }
   .pn-page {
     margin-left: var(--pn-side-w);
@@ -296,10 +311,10 @@ html:has(.pn-dlg[open]) {
   padding: 32px var(--pn-gutter) 96px;
   --pn-gutter: 20px;
 }
+/* beside the menu the page stays in the middle of what is left of the window, like the toast over it */
 @media (min-width: 1024px) {
   .pn-main {
     --pn-gutter: 32px;
-    margin: 0;
     padding-top: 40px;
   }
 }

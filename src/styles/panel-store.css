@@ -30,6 +30,9 @@
     color: var(--ink);
   }
 }
+.pn-side a:active {
+  color: var(--ink);
+}
 .pn-side a[aria-current] {
   background: var(--pn-tab-on);
   color: var(--ink);
@@ -667,6 +670,17 @@
     scrollbar-width: none;
     -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 48px), transparent);
     mask-image: linear-gradient(90deg, #000 calc(100% - 48px), transparent);
+  }
+  /* scrolled (StoreNav), the tabs that went by fade on the left too: a word is never cut flat by the screen */
+  .pn-side.is-past {
+    -webkit-mask-image: linear-gradient(
+      90deg,
+      transparent,
+      #000 32px,
+      #000 calc(100% - 48px),
+      transparent
+    );
+    mask-image: linear-gradient(90deg, transparent, #000 32px, #000 calc(100% - 48px), transparent);
   }
   .pn-side a {
     position: relative;
