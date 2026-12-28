@@ -30,7 +30,7 @@ store and in the panel, a third theme "OLED" (pure black), and a theme menu with
 | --- | ------------------------------------------------------------------------------------------------------------ | ------------ |
 | 1   | Tokens café + OLED (generator writes the OLED block), fixed colours outside the tokens                       | done: PR #81 |
 | 2   | Theme menu with 3 options (domain, boot script, `ThemeMenu`, focus and width e2e)                            | done: PR #82 |
-| 3   | Site screens: compare the 6 store screens with the canvas in the 3 themes, fix the differences               | done: PR #90 |
+| 3   | Site screens: compare the 6 store screens with the canvas in the 3 themes, fix the differences               | done: PR #91 |
 | 4   | Panel structure "dir3": side menu at ≥1024 px, Loja pages inside it, phone tabs, `--d-*` palette, panel OLED | done: PR #86 |
 | 5   | Panel screens: compare the 10 panel screens with the canvas in the 3 themes, fix the differences             | pending      |
 
