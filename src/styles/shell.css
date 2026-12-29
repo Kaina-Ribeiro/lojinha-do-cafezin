@@ -853,11 +853,28 @@ main:focus-visible {
     grid-column: 1 / -1;
   }
 }
-/* Home from 768 to 899 px, four columns: 24 px between them, so the three columns of links keep the width they had
-   before the name took its one line ("Pix com aprovação na hora" stays in two). */
-@media (min-width: 768px) and (max-width: 899px) {
+/* Home from 768 to 999 px: the store's name and sentence take a row of their own, and the three columns of links
+   share the width. In four columns the sentence had 217 px and took four lines, and "Nunca chamamos você no
+   privado primeiro" three (28/12/2026). */
+@media (min-width: 768px) and (max-width: 999px) {
   [data-page='home'] .it-ft-b {
-    column-gap: 24px;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 28px 24px;
+  }
+  [data-page='home'] .it-ft-brand {
+    grid-column: 1 / -1;
+  }
+  [data-page='home'] .it-ft-txt {
+    max-width: none;
+  }
+}
+/* Up to 899 px the legal links are one under the other, at the right: they start where the third column above
+   them starts, not 7 px before it. */
+@media (min-width: 768px) and (max-width: 899px) {
+  [data-page='home'] .it-ft-links {
+    flex: 0 0 calc((100% - 48px) / 3);
+    flex-direction: column;
+    flex-wrap: nowrap;
   }
 }
 @media (max-width: 899px) {

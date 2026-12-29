@@ -670,17 +670,31 @@ an order says which version was accepted, and the words of an older version are 
   `HomeCelular.dc.html` up to 430 px; parts drawn on only one artboard are hidden on the other.
   Item images are plain `<img>` tags (`@next/next/no-img-element` is off): they are
   already resized WebP files served by this site, so `next/image` would only resize them again.
+  Three things are the owner's, above the artboards (audit of 10/12/2026): the categories have a window of their own
+  under the kit's (`KitWindow.tsx`: `.hm-kwin`, then `.hm-cwin`, the catalog's `ct-cwin`; `#cats` is the categories'),
+  because inside the kit's frame they read as part of its offer; the steps of "Como funciona" share their rows
+  (`subgrid`), so the texts of a row start level, and are two by two up to 999 px; and the words of the hero's title
+  come in by `opacity` and `transform` only (`s-word`), whole 0.8 s after the page, never by `filter: blur`.
 - **Item, kit and catalog (task 1.6):** each page is one DOM for its two artboards, laid out by
   `item-page.css` (shared by the three), `kit-page.css` and `catalog.css` with the artboards'
   breakpoints at 1099, 899, 599 and 369 px. Between the artboards, the kit has three more: its pieces are one per
   line up to 1179 px beside the buy box and up to 767 px below it, and 359 px is for the narrowest phones. Its
-  scene takes the width of the frame (`--ks` in `kit-page.css`), so a new width needs no new step. Names and cards take their quality from `q-co`, `q-ra`,
+  scene takes the width of the frame (`--ks` in `kit-page.css`), so a new width needs no new step. In three columns a
+  piece has its picture above its name, which keeps two lines at most. Up to 599 px the four badges under an item's name
+  do not fit one row, so "Correio do jogo" (`.b-mail`) is a line of text under the other three, as on the shop's cards,
+  never a badge alone on a second row. Names and cards take their quality from `q-co`, `q-ra`,
   `q-ex` or `q-ep`. A component two features need never crosses features: plain pieces go to
   `src/lib/ui/`, and the page in `src/app/` passes the rest as nodes (the home's cards and kit
   scene come from `features/catalog/components`).
 - **Checkout and Pix (task 3.3):** `checkout.css` has both, with the artboards' class names (`co-`,
   `px-` and the shared `fl-`). The form checks itself with the same pure rules the server runs
   (`features/orders/domain/checkout.ts`). The Pix page has only what needs no charge yet.
+- **An order's status chip** (`.pd-chip`, on "Minhas compras" and on the order's page): `statusChip()`
+  (`features/orders/domain/order-page.ts`) gives each step of an order that goes well a tone of its own, and its test
+  keeps them apart: waiting for the Pix `is-wait` (orange tint), paid `is-live` (café tint), sent `is-sent` (filled café,
+  `--violet` under `--ink-inverse`), delivered `is-done` (green). Colours of the tokens only.
+- **Legal pages:** a line of text is `--lg-measure` wide (`legal.css`, 560 px: about 70 characters), never a width in
+  `ch`: the "0" of this type is 12 px wide, so `66ch` was the whole card and a line had up to 88 characters.
 - **Catalog filters:** the address is the only state. `parseFilters` reads it (an unknown value is
   ignored, never an error), `getCatalog` filters and orders in SQL, `catalogHref` writes every
   link. The controls are real links and a real form, so they work without JavaScript.

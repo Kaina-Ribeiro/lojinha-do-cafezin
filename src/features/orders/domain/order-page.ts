@@ -50,17 +50,22 @@ export function progressOf(
   ]
 }
 
-/** The text and the class of the status chip. `Item esgotado` and `Pedido cancelado` are proposals. */
+/**
+ * The text and the class of the status chip. `Item esgotado` and `Pedido cancelado` are proposals.
+ * Each step of an order that goes well has a tone of its own: "Pix aprovado" and "Enviado no correio do
+ * jogo" had the same one, and a list of purchases did not tell them apart (audit of 10/12/2026, finding 24).
+ */
 export function statusChip(status: OrderStatus): {
   text: string
-  tone: 'is-wait' | 'is-live' | 'is-done' | 'is-off' | ''
+  tone: 'is-wait' | 'is-live' | 'is-sent' | 'is-done' | 'is-off' | ''
 } {
   switch (status) {
     case 'awaiting_payment':
       return { text: 'Aguardando pagamento', tone: 'is-wait' }
     case 'paid':
+      return { text: stepTexts.paid, tone: 'is-live' }
     case 'shipped':
-      return { text: stepTexts[status], tone: 'is-live' }
+      return { text: stepTexts.shipped, tone: 'is-sent' }
     case 'delivered':
       return { text: stepTexts.delivered, tone: 'is-done' }
     case 'paid_out_of_stock':

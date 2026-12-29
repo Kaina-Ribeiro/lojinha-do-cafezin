@@ -160,9 +160,13 @@
   row-gap: 0;
   padding: 20px 18px 12px;
 }
+/* Three cards in a row: the picture above the name, which then has the card's whole width. With the name beside
+   the picture it had 106 px and took up to three lines (audit of 10/12/2026, finding 23). One card per line
+   (below) puts them side by side again. */
 .kt-piece .at-head {
+  flex-direction: column;
+  align-items: flex-start;
   gap: 12px;
-  padding-right: 22px;
 }
 .kt-pslot {
   width: 60px;
@@ -249,6 +253,8 @@
     grid-template-columns: minmax(0, 1fr);
   }
   .kt-piece .at-head {
+    flex-direction: row;
+    align-items: center;
     padding-right: 30px;
   }
 }

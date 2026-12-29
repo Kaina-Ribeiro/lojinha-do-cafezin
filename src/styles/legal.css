@@ -206,6 +206,10 @@
 .lg-sec {
   /* the text starts under the title, not under its number */
   --lg-indent: 46px;
+  /* The width of a line of text: about 68 characters of this type, never over 75. It was `66ch`, but the "0" of
+     this type is 12 px wide, so that was 797 px: the line took the whole card and had 81 to 88 characters
+     (audit of 10/12/2026, finding 30). In px, so the paragraph, the list and the notice end on the same line. */
+  --lg-measure: 560px;
   padding: 28px 0 30px;
 }
 .lg-sec + .lg-sec {
@@ -253,7 +257,7 @@
 }
 .lg-sec > p {
   margin: 10px 0 0 var(--lg-indent);
-  max-width: 66ch;
+  max-width: var(--lg-measure);
   font-size: 16.5px;
   line-height: 1.7;
   color: var(--ink-2);
@@ -290,7 +294,7 @@
 .lg-sec > ol {
   margin: 10px 0 0 var(--lg-indent);
   padding-left: 24px;
-  max-width: 66ch;
+  max-width: var(--lg-measure);
   font-size: 16.5px;
   line-height: 1.7;
   color: var(--ink-2);
@@ -316,7 +320,7 @@
 }
 .lg-sec > .it-aviso {
   margin: 14px 0 0 var(--lg-indent);
-  max-width: 66ch;
+  max-width: var(--lg-measure);
 }
 .lg-sec hr {
   margin: 20px 0 0 var(--lg-indent);

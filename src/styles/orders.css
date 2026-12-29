@@ -47,6 +47,11 @@
 .pd-chip.is-wait i {
   background: var(--stock-low-dot);
 }
+/* sent: the buyer's turn (look at the game's mail, confirm). Filled, so it is not the tint of "Pix aprovado". */
+.pd-chip.is-sent {
+  background: var(--violet);
+  color: var(--ink-inverse);
+}
 .pd-chip.is-off {
   background: var(--move-same-bg);
   color: var(--move-same);
@@ -704,7 +709,7 @@
 .mc-row:has(.is-off) .mc-slot {
   opacity: 0.62;
 }
-.mc-st .is-live i {
+.mc-st :is(.is-live, .is-sent) i {
   animation: none;
 }
 .mc-cols {

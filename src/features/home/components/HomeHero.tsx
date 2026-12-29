@@ -96,7 +96,7 @@ export function HomeHero({
                 {index > 0 ? ' ' : null}
                 <span
                   className="s-bw"
-                  style={{ animationDelay: `${(0.15 + index * 0.09).toFixed(2)}s` }}
+                  style={{ animationDelay: `${(0.05 + index * 0.04).toFixed(2)}s` }}
                 >
                   {word}
                 </span>

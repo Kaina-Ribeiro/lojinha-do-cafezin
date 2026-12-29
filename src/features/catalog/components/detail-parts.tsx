@@ -65,7 +65,7 @@ export function DetailHead({
           <LineIcon name="tag" size={16} />
           {category}
         </li>
-        <li>
+        <li className="b-mail">
           <MailIcon />
           Correio do jogo
         </li>

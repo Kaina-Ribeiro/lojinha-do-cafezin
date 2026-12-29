@@ -35,6 +35,25 @@ test('the home shows every section in order and fits the screen in the three the
   }
 })
 
+// The parchment of categories used to lie inside the kit's window, over its foot, and read as part of the kit's
+// offer (audit of 10/12/2026, finding 6).
+test('the categories have a window of their own, between the kit and the showcase', async ({
+  page,
+}) => {
+  await page.goto('/')
+  const kit = page.locator('.hm-kwin')
+  const categories = page.locator('#cats')
+  await expect(kit.getByRole('link', { name: 'Ver o kit' })).toBeVisible()
+  await expect(kit.getByRole('button')).toHaveCount(0)
+  await expect(categories.getByRole('button', { name: /Pérolas/ })).toBeVisible()
+  await expect(categories.getByRole('link')).toHaveCount(0)
+  const [kitBox, categoriesBox, showcaseBox] = await Promise.all(
+    [kit, categories, page.locator('#vitrine')].map((part) => part.boundingBox()),
+  )
+  expect(categoriesBox!.y).toBeGreaterThanOrEqual(kitBox!.y + kitBox!.height + 24)
+  expect(showcaseBox!.y).toBeGreaterThanOrEqual(categoriesBox!.y + categoriesBox!.height)
+})
+
 test('a category filters the showcase on the same page', async ({ page }) => {
   await page.goto('/')
   const showcase = page.locator('#vitrine')

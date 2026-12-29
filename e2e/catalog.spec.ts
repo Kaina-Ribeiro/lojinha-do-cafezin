@@ -60,7 +60,7 @@ test('the home leads to the item, kit and catalog pages', async ({ page }) => {
       'href',
       /^\/itens\?/,
     )
-  await page.locator('#cats').getByRole('link', { name: 'Ver o kit' }).click()
+  await page.locator('.hm-kwin').getByRole('link', { name: 'Ver o kit' }).click()
   await expect(heading(page)).toHaveText(KIT.name)
 })
 

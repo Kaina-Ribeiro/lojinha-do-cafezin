@@ -1,22 +1,16 @@
 'use client'
-// The parchment of categories inside the kit window (#cats). Each category is a toggle button
-// (aria-pressed) that filters the showcase below; the others fade while one is on (kit.css,
+// The parchment of categories, inside its own window (#cats, KitWindow.tsx). Each category is a toggle
+// button (aria-pressed) that filters the showcase below; the others fade while one is on (kit.css,
 // `.kparch.has-f`). On phones the row scrolls sideways with snap (home.css).
 import type { HomeCategory } from '@/features/catalog/server/home'
 import { ALL } from '../domain/showcase'
 import { useShowcaseFilter } from './ShowcaseFilter'
 
 /** The "Categorias" panel. */
-export function CategoryButtons({
-  categories,
-  withKit,
-}: {
-  categories: HomeCategory[]
-  withKit: boolean
-}) {
+export function CategoryButtons({ categories }: { categories: HomeCategory[] }) {
   const { filter, pickCategory } = useShowcaseFilter()
   return (
-    <div className={`kcat kparch${filter !== ALL ? ' has-f' : ''}${withKit ? '' : ' hm-nokit'}`}>
+    <div className={`kcat kparch${filter !== ALL ? ' has-f' : ''}`}>
       <div className="hm-cat-h">
         <strong>Categorias</strong>
         <span>Escolha o tipo de item e veja o estoque</span>
