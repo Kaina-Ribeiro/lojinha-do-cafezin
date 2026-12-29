@@ -838,15 +838,20 @@
   white-space: nowrap;
 }
 
-/* --- kit window with the categories (#cats) --- */
+/* --- the kit's window, and under it the window of the categories (#cats) --- */
 .hm-cats-sec {
   max-width: var(--container);
   margin: 0 auto;
   padding: 72px 20px 0;
 }
+/* Only the kit in its window: the wood fills the whole frame, as on the kit's page (kit-page.css). */
+.kwin.hm-kwin {
+  padding-bottom: 0;
+}
+/* 60 px above the scene and as much under the button; it was 540 with the parchment over its last 64. */
 .hm-kitb {
   position: relative;
-  height: 540px;
+  height: 484px;
   overflow: hidden;
   color: var(--white);
 }
@@ -940,15 +945,21 @@
   font-weight: 800;
   text-decoration: none;
 }
+/* The categories have a window of their own, the catalog's (`ct-cwin`, catalog.css): the parchment used to lie
+   inside the kit's window and read as part of its offer (audit of 10/12/2026, finding 6). It stands a section
+   away from the kit and nearer the showcase it filters (`.hm-vit` below). */
+.hm-kwin + .hm-cwin {
+  margin-top: 64px;
+}
+/* where "Categorias" of the menu lands */
+.hm-cwin {
+  scroll-margin-top: 24px;
+}
 .kcat {
   position: relative;
   z-index: 2;
-  margin: -64px 32px 0;
-  padding: 24px 30px 22px;
-  border-radius: 20px;
-}
-.kcat.hm-nokit {
-  margin-top: 32px;
+  padding: 20px 26px;
+  border-radius: 16px;
 }
 .hm-cat-h {
   display: flex;
@@ -977,6 +988,10 @@
   max-width: var(--container);
   margin: 0 auto;
   padding: 72px 20px 0;
+}
+/* Right under the categories that filter it: nearer them than the kit is. */
+.hm-cats-sec:has(.hm-cwin) + .hm-vit {
+  padding-top: 48px;
 }
 
 /* --- why buy here, how it works (#como) --- */
@@ -1235,11 +1250,44 @@
 .hm-step strong {
   font-size: 16px;
   line-height: 1.3;
+  /* a title of two lines (the first step, from 1000 to 1199 px) leaves no word alone */
+  text-wrap: balance;
 }
 .hm-step > span:last-child {
   font-size: 14px;
   color: var(--ink-2);
   text-wrap: pretty;
+}
+/* Side by side (from 431 px), the number, the title and the text of every step are rows of one grid: a title
+   that takes two lines pushes the texts of its whole row down together. Each step used to be its own column,
+   and at 768 px the titles had 3, 2, 1 and 2 lines, so the four texts started at four heights (28/12/2026). */
+@media (min-width: 431px) {
+  .hm-step {
+    display: grid;
+    grid-row: span 3;
+    grid-template-rows: subgrid;
+    align-content: start;
+    row-gap: 8px;
+  }
+}
+/* Up to 999 px four steps in a row have 150 to 210 px each, too little for "Entre com Discord ou Google": two
+   rows of two, each with its own line from the first step to the second. */
+@media (min-width: 431px) and (max-width: 999px) {
+  .rs-steps {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    row-gap: 24px;
+  }
+  .hm-steps-line {
+    display: none;
+  }
+  .hm-step:nth-child(even)::after {
+    content: '';
+    position: absolute;
+    left: 37px;
+    right: -19px;
+    top: 17px;
+    border-top: 2px dashed var(--line-strong);
+  }
 }
 
 /* --- FAQ (#perguntas) --- */
@@ -1462,7 +1510,7 @@
     width: auto;
     max-width: 580px;
     margin: 0 auto;
-    padding: 32px 0 104px;
+    padding: 32px 0 48px;
   }
   .hm-page .kwin .k-light {
     left: 50%;
@@ -1594,7 +1642,7 @@
     transform-origin: 50% 0;
   }
   .rs-kt {
-    padding: 24px 32px 104px;
+    padding: 24px 32px 40px;
   }
   .hm-top-art {
     /* as on the tablet: the badges above the picture */
@@ -1615,22 +1663,6 @@
   }
   .hm-chatcard {
     grid-template-columns: minmax(0, 1fr);
-  }
-  .rs-steps {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    row-gap: 24px;
-  }
-  /* two rows: each has its own line, from the first step to the second */
-  .hm-steps-line {
-    display: none;
-  }
-  .hm-step:nth-child(even)::after {
-    content: '';
-    position: absolute;
-    left: 37px;
-    right: -19px;
-    top: 17px;
-    border-top: 2px dashed var(--line-strong);
   }
 }
 @media (min-width: 431px) and (max-width: 651px) {
@@ -2022,9 +2054,11 @@
     max-width: 462px;
     padding: 56px 16px 0;
   }
-  .hm-page .kwin {
-    border-radius: 26px;
-    padding-bottom: 22px;
+  .hm-kwin + .hm-cwin {
+    margin-top: 40px;
+  }
+  .hm-cats-sec:has(.hm-cwin) + .hm-vit {
+    padding-top: 40px;
   }
   .hm-kitb {
     height: auto;
@@ -2091,12 +2125,7 @@
     align-self: stretch;
   }
   .hm-page .kcat {
-    margin: 0 16px;
     padding: 18px 0 16px;
-    border-radius: 16px;
-  }
-  .hm-page .kcat.hm-nokit {
-    margin-top: 22px;
   }
   .hm-cat-h {
     flex-direction: column;

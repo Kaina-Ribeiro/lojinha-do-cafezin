@@ -74,13 +74,19 @@ describe('statusChip', () => {
     ])
   })
 
-  it('tells what waits for the buyer, what is on its way, delivered and over', () => {
-    const live = orderStatuses.filter((status) => statusChip(status).tone === 'is-live')
-    expect(live).toEqual(['paid', 'shipped'])
-    expect(statusChip('delivered').tone).toBe('is-done')
+  it('tells what waits for the buyer, paid, on its way, delivered and over', () => {
     expect(statusChip('awaiting_payment').tone).toBe('is-wait')
+    expect(statusChip('paid').tone).toBe('is-live')
+    expect(statusChip('shipped').tone).toBe('is-sent')
+    expect(statusChip('delivered').tone).toBe('is-done')
     expect(statusChip('expired').tone).toBe('is-off')
     expect(statusChip('cancelled').tone).toBe('is-off')
+  })
+
+  it('gives each step of an order that goes well a tone of its own', () => {
+    const steps = ['awaiting_payment', 'paid', 'shipped', 'delivered'] as const
+    const tones = steps.map((status) => statusChip(status).tone)
+    expect(new Set(tones).size).toBe(steps.length)
   })
 })
 

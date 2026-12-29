@@ -584,6 +584,143 @@ for (const path of ['/', '/itens'])
     })
   })
 
+// "Como funciona": side by side, the texts of the steps of a row start at the same height, and from 768 px a
+// title has two lines at most (28/12/2026: at 768 px the four titles had 3, 2, 1 and 2 lines, so the four texts
+// started at four heights; at 1024 px the first one started lower than the other three).
+test('the steps of "Como funciona" are level with each other', async ({ page }) => {
+  await atEachWidth(page, '/', async (width) => {
+    if (width < 431) return
+    await page.evaluate(() => document.fonts.ready)
+    const steps = await page.locator('.hm-step').evaluateAll((all) =>
+      all.map((step) => {
+        const title = step.querySelector('strong')!
+        const range = document.createRange()
+        range.selectNodeContents(title)
+        const lines = [...range.getClientRects()].filter((line) => line.width > 1)
+        return {
+          title: title.textContent,
+          lines: new Set(lines.map((line) => Math.round(line.top))).size,
+          row: Math.round(step.getBoundingClientRect().top),
+          text: Math.round(
+            step.querySelector(':scope > span:last-child')!.getBoundingClientRect().top,
+          ),
+        }
+      }),
+    )
+    expect(steps.length, `${width} px`).toBe(4)
+    const uneven = steps.filter(
+      (step) =>
+        (width >= 768 && step.lines > 2) ||
+        steps.some((other) => other.row === step.row && other.text !== step.text),
+    )
+    expect(uneven, `${width} px`).toEqual([])
+  })
+})
+
+// The home's footer from 768 px on: a link has two lines at most and the store's sentence three (28/12/2026: at
+// 768 px, in four columns, the sentence took four lines and "Nunca chamamos você no privado primeiro" three).
+test('the footer of the home keeps its sentence and its links in few lines', async ({ page }) => {
+  await atEachWidth(page, '/', async (width) => {
+    if (width < 768) return
+    await page.evaluate(() => document.fonts.ready)
+    const long = await page
+      .locator('.it-ft-b')
+      .locator('.it-ft-txt, .it-ft-col .lnk')
+      .evaluateAll((parts) =>
+        parts
+          .map((part) => {
+            const range = document.createRange()
+            range.selectNodeContents(part)
+            const lines = [...range.getClientRects()].filter((line) => line.width > 1)
+            return {
+              text: part.textContent,
+              lines: new Set(lines.map((line) => Math.round(line.top))).size,
+              most: part.matches('.it-ft-txt') ? 3 : 2,
+            }
+          })
+          .filter((part) => part.lines > part.most),
+      )
+    expect(long, `${width} px`).toEqual([])
+  })
+})
+
+// The badges under an item's name: a phone has no room for the four in one row, and "Correio do jogo" was left
+// alone on the second line, like a badge that fell there (audit of 10/12/2026, finding 18). On a phone it is a
+// line of text under the badges; a badge, with its fill, is never alone on a row under the others.
+test('no badge of an item is left alone on a second row', async ({ page }) => {
+  await atEachWidth(page, '/item/pedra-de-composicao-dragao-verde-nivel-5', async (width) => {
+    await page.evaluate(() => document.fonts.ready)
+    const rows = await page.locator('.it-badges > li').evaluateAll((badges) => {
+      const rows = new Map<number, { text: string | null; filled: boolean }[]>()
+      for (const badge of badges) {
+        const top = Math.round(badge.getBoundingClientRect().top)
+        const { backgroundColor, backgroundImage } = getComputedStyle(badge)
+        const filled = backgroundImage !== 'none' || !/, 0\)$|^transparent$/.test(backgroundColor)
+        rows.set(top, [...(rows.get(top) ?? []), { text: badge.textContent, filled }])
+      }
+      return [...rows.values()]
+    })
+    expect(rows.flat().length, `${width} px`).toBe(4)
+    const alone = rows.slice(1).filter((row) => row.length === 1 && row[0]!.filled)
+    expect(alone, `${width} px`).toEqual([])
+  })
+})
+
+// The pieces of a kit: a name has two lines at most (audit of 10/12/2026, finding 23: in three columns, beside
+// its picture, a name had 106 px and took three lines).
+test('the name of a piece of the kit has two lines at most', async ({ page }) => {
+  await atEachWidth(page, '/kit/kit-bakufu-feminino-completo', async (width) => {
+    await page.evaluate(() => document.fonts.ready)
+    const names = await page.locator('.kt-piece .at-name').evaluateAll((all) =>
+      all.map((name) => {
+        const range = document.createRange()
+        range.selectNodeContents(name)
+        const lines = [...range.getClientRects()].filter((line) => line.width > 1)
+        return {
+          text: name.textContent,
+          lines: new Set(lines.map((line) => Math.round(line.top))).size,
+        }
+      }),
+    )
+    expect(names.length, `${width} px`).toBe(3)
+    expect(
+      names.filter((name) => name.lines > 2),
+      `${width} px`,
+    ).toEqual([])
+  })
+})
+
+// The legal text: a line has 75 characters at most, here 78 for the type of another system (audit of 10/12/2026,
+// finding 30: with `max-width: 66ch` the line took the whole card and had 81 to 88 characters at 1440 px).
+test('a line of the legal text is not longer than one reads well', async ({ page }) => {
+  await atEachWidth(page, '/termos', async (width) => {
+    await page.evaluate(() => document.fonts.ready)
+    const longest = await page.locator('.lg-sec > p').evaluateAll((paragraphs) => {
+      let longest = 0
+      for (const paragraph of paragraphs) {
+        const lines = new Map<number, number>()
+        const texts = document.createTreeWalker(paragraph, NodeFilter.SHOW_TEXT)
+        while (texts.nextNode()) {
+          const text = texts.currentNode as Text
+          for (let at = 0; at < text.length; at++) {
+            const range = document.createRange()
+            range.setStart(text, at)
+            range.setEnd(text, at + 1)
+            const box = range.getClientRects()[0]
+            if (!box) continue
+            const top = Math.round(box.top)
+            lines.set(top, (lines.get(top) ?? 0) + 1)
+          }
+        }
+        longest = Math.max(longest, ...lines.values())
+      }
+      return longest
+    })
+    expect(longest, `${width} px`).toBeGreaterThan(20)
+    expect(longest, `${width} px`).toBeLessThanOrEqual(78)
+  })
+})
+
 test('no star of the home lies behind a word', async ({ page }) => {
   await atEachWidth(page, '/', async (width) => {
     const touched = await page.evaluate(() => {

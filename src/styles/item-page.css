@@ -913,6 +913,17 @@
     height: 30px;
     font-size: 13px;
   }
+  /* A phone has no room for the four badges in one row (they take 375 to 450 px), so "Correio do jogo" was
+     left alone on the second line, like a badge that fell there (audit of 10/12/2026, finding 18). Here it is a
+     line of its own under the badges, written as on the cards of the shop: the envelope and the words. */
+  .it-badges .b-mail {
+    flex: 0 0 100%;
+    height: auto;
+    padding: 0 0 0 2px;
+    border: 0;
+    background: none;
+    font-weight: 600;
+  }
   .it-stage {
     height: 320px;
     border-radius: var(--radius-card);

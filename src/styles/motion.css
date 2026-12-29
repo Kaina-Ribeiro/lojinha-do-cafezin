@@ -183,19 +183,20 @@
     opacity: 1;
   }
 }
+/* The words of the home's title come in one after the other (HomeHero.tsx gives each its delay). Only `opacity`
+   and `transform`: the words used to come out of a blur, which drew the title again on every frame and left it
+   unreadable for 1.4 s (audit of 10/12/2026, finding 29). Now the last word is whole 0.8 s after the page. */
 .s-bw {
   display: inline-block;
-  animation: s-blur 0.8s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  animation: s-word 0.45s cubic-bezier(0.2, 0.7, 0.2, 1) both;
 }
-@keyframes s-blur {
+@keyframes s-word {
   from {
     opacity: 0;
-    filter: blur(12px);
     transform: translateY(-10px);
   }
   to {
     opacity: 1;
-    filter: none;
     transform: none;
   }
 }

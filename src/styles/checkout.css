@@ -366,10 +366,10 @@
   position: relative;
   isolation: isolate;
 }
-:is(.px-status i, .pd-chip.is-live i, .pd-chip.is-wait i) {
+:is(.px-status i, .pd-chip.is-live i, .pd-chip.is-sent i, .pd-chip.is-wait i) {
   position: relative;
 }
-:is(.px-status i, .pd-chip.is-live i, .pd-chip.is-wait i)::before {
+:is(.px-status i, .pd-chip.is-live i, .pd-chip.is-sent i, .pd-chip.is-wait i)::before {
   content: '';
   position: absolute;
   inset: 0;
@@ -382,6 +382,11 @@
 }
 .pd-chip.is-live i::before {
   background: #9a4a12;
+  opacity: 0.45;
+  animation-duration: 1.8s;
+}
+.pd-chip.is-sent i::before {
+  background: currentColor;
   opacity: 0.45;
   animation-duration: 1.8s;
 }

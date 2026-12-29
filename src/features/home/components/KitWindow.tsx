@@ -1,6 +1,11 @@
-// The kit window (#cats): the leather frame with the kit's piece-by-piece animation, its prices,
-// and the parchment of categories that filters the showcase (Main.dc.html; the phone version
-// scales the same scene, home.css). Positions and timings of the scene are the approved ones.
+// The kit window, the leather frame with the kit's piece-by-piece animation and its prices, and under it
+// the window of the categories (#cats), whose parchment filters the showcase that follows (Main.dc.html;
+// the phone version scales the same scene, home.css). Positions and timings of the scene are the approved
+// ones.
+//
+// The two are separate windows: the parchment used to lie inside the kit's frame, over its foot, and
+// "Categorias" read as part of the kit's offer (audit of 10/12/2026, finding 6). The window of the
+// categories is the catalog's (`ct-cwin`, catalog.css), so "Categorias" of the menu lands on the categories.
 //
 // The scene comes as a prop (features/catalog/components/KitScene, composed in app/page.tsx): a
 // feature may not import another feature's components.
@@ -14,7 +19,7 @@ import { Price } from '@/lib/ui/Price'
 import { CategoryButtons } from './CategoryButtons'
 import { Savings } from './KitMotion'
 
-/** The kit window with the categories; nothing when there is neither a kit nor a category. */
+/** The kit's window and the window of the categories; nothing when there is neither a kit nor a category. */
 export function KitWindow({
   kit,
   scene,
@@ -26,10 +31,12 @@ export function KitWindow({
   categories: HomeCategory[]
 }) {
   if (!kit && categories.length === 0) return null
+  const hasCategories = categories.length > 0
   return (
-    <section id="cats" className="hm-cats-sec">
-      <div className="kwin">
-        {kit ? (
+    // Without a category the menu's "Categorias" still has where to land.
+    <section id={hasCategories ? undefined : 'cats'} className="hm-cats-sec">
+      {kit ? (
+        <div className="kwin hm-kwin">
           <KitStage className="kitb kit1 kwood hm-kitb">
             <div className="k-grid" aria-hidden="true" />
             <div className="k-light" aria-hidden="true" />
@@ -57,12 +64,15 @@ export function KitWindow({
               </Link>
             </div>
           </KitStage>
-        ) : null}
-        {categories.length > 0 ? (
-          <CategoryButtons categories={categories} withKit={kit !== null} />
-        ) : null}
-        <LeatherFrame />
-      </div>
+          <LeatherFrame />
+        </div>
+      ) : null}
+      {hasCategories ? (
+        <div id="cats" className="kwin ct-cwin hm-cwin">
+          <CategoryButtons categories={categories} />
+          <LeatherFrame />
+        </div>
+      ) : null}
     </section>
   )
 }
